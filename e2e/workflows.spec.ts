@@ -229,7 +229,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(stdStaff.locator('.chord .note')).toHaveCount(2);
   });
 
-    test('Flow 11: Backspace steps back from a trailing rest to erase the previous note', async ({ page }) => {
+  test('Flow 11: Backspace steps back from a trailing rest to erase the previous note', async ({ page }) => {
     const statusBar = page.locator('.dorico-statusbar');
 
     // Type 'c' on Beat 1 -> caret advances to Beat 2 rest
@@ -241,6 +241,21 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     // Pressing Backspace steps back to Beat 1 and clears C3 into a rest
     await page.keyboard.press('Backspace');
     await expect(statusBar).toContainText('Rest (1/4)');
+  });
+
+  test('Flow 12: Time signature strictly prevents measure overflow when adding notes or rests', async ({ page }) => {
+    const m1StdStaff = page.locator('.sheet-page > svg .measure').first().locator('.staff').first();
+
+    // Select Beat 1 and press Space (insert rest) 6 times in a 4/4 bar
+    await page.locator('#note-init-1').first().locator('.notehead').click();
+    await page.keyboard.press('5'); // Quarter duration
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Space');
+    }
+
+    // Measure 1 Voice 1 must have at most 4 quarter rests (never 6+ overflowing rests)
+    const m1Rests = m1StdStaff.locator('.layer').first().locator('.rest');
+    await expect(m1Rests).toHaveCount(4);
   });
 
 

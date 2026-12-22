@@ -44,6 +44,49 @@ function durationInQuarterBeats(dur: DurationCode, dots = 0): number {
   return dots === 1 ? base * 1.5 : base;
 }
 
+function normalizeVoiceToMeter(voice: { events: ChordEvent[] }, ts: { beats: number; beatType: number }): void {
+  const maxBeats = ts.beats * (4 / ts.beatType);
+  const kept: ChordEvent[] = [];
+  let used = 0;
+
+  for (const ev of voice.events) {
+    if (used >= maxBeats - 0.001) break;
+    const evBeats = durationInQuarterBeats(ev.duration as DurationCode, ev.dots ?? 0);
+    if (used + evBeats <= maxBeats + 0.001) {
+      kept.push(ev);
+      used += evBeats;
+    } else if (ev.isRest) {
+      // Shrink an oversized trailing rest to fit the exact remaining beats in the bar
+      const rem = maxBeats - used;
+      const fitDur: DurationCode = rem >= 4 ? '1' : rem >= 2 ? '2' : rem >= 1 ? '4' : rem >= 0.5 ? '8' : '16';
+      kept.push({ ...ev, duration: fitDur, dots: undefined });
+      used += durationInQuarterBeats(fitDur, 0);
+    } else {
+      // Clamp a pitched note whose selected duration is longer than the remaining space in this bar
+      const rem = maxBeats - used;
+      const fitDur: DurationCode = rem >= 4 ? '1' : rem >= 2 ? '2' : rem >= 1 ? '4' : rem >= 0.5 ? '8' : '16';
+      kept.push({ ...ev, duration: fitDur, dots: undefined });
+      used += durationInQuarterBeats(fitDur, 0);
+    }
+  }
+
+  // Fill any remaining gap in the bar with exact standard rests
+  while (used < maxBeats - 0.001) {
+    const rem = maxBeats - used;
+    const restDur: DurationCode = rem >= 4 ? '1' : rem >= 2 ? '2' : rem >= 1 ? '4' : rem >= 0.5 ? '8' : '16';
+    kept.push({
+      id: createId('rest'),
+      duration: restDur,
+      isRest: true,
+      notes: [],
+    });
+    used += durationInQuarterBeats(restDur, 0);
+  }
+
+  voice.events = kept;
+}
+
+
 function createInitialScore(): Score {
   return {
     title: 'Untitled Classical Guitar Piece',
@@ -244,6 +287,9 @@ export class ScoreStore {
     this.commit((draft) => {
       for (const m of draft.measures) {
         for (const v of m.voices) {
+          const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+          normalizeVoiceToMeter(v, ts);
+
           for (const ev of v.events) {
             if (ev.id === targetId || ev.notes.some((n) => n.id === targetId)) {
               ev.duration = dur;
@@ -264,6 +310,9 @@ export class ScoreStore {
     this.commit((draft) => {
       for (const m of draft.measures) {
         for (const v of m.voices) {
+          const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+          normalizeVoiceToMeter(v, ts);
+
           for (const ev of v.events) {
             if (ev.id === targetId || ev.notes.some((n) => n.id === targetId)) {
               ev.dots = nextDots === 1 ? 1 : undefined;
@@ -390,34 +439,27 @@ export class ScoreStore {
         }
 
         const firstMeasure = draft.measures.at(0);
-        const ts = firstMeasure?.timeSignature ?? { beats: 4, beatType: 4 };
+        const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
         const maxQuarterBeats = ts.beats * (4 / ts.beatType);
         const enteredBeats = voice.events
           .slice(0, c.eventIndex + 1)
           .reduce((sum, ev) => sum + durationInQuarterBeats(ev.duration as DurationCode, ev.dots ?? 0), 0);
 
-        if (enteredBeats >= maxQuarterBeats) {
-          voice.events = voice.events.slice(0, c.eventIndex + 1);
-          if (c.measureIndex + 1 >= draft.measures.length) {
-            draft.measures.push({
-              number: draft.measures.length + 1,
-              voices: [
-                { voiceNumber: 1, events: [{ id: createId('rest'), duration: '1', isRest: true, notes: [] }] },
-                { voiceNumber: 2, events: [{ id: createId('rest'), duration: '1', isRest: true, notes: [] }] },
-              ],
-              barres: [],
-              slurs: [],
-            });
-          }
-        } else if (c.eventIndex + 1 >= voice.events.length) {
-          voice.events.push({
-            id: createId('rest'),
-            duration: dur,
-            isRest: true,
-            notes: [],
+        normalizeVoiceToMeter(voice, ts);
+
+        if (enteredBeats >= maxQuarterBeats - 0.001 && c.measureIndex + 1 >= draft.measures.length) {
+          draft.measures.push({
+            number: draft.measures.length + 1,
+            voices: [
+              { voiceNumber: 1, events: [{ id: createId('rest'), duration: '1', isRest: true, notes: [] }] },
+              { voiceNumber: 2, events: [{ id: createId('rest'), duration: '1', isRest: true, notes: [] }] },
+            ],
+            barres: [],
+            slurs: [],
           });
         }
         shouldAdvance = true;
+
       }
     });
 
@@ -441,6 +483,9 @@ export class ScoreStore {
       const voice = measure.voices.find((v) => v.voiceNumber === c.voiceNumber);
       if (!voice) return;
 
+      const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+      normalizeVoiceToMeter(voice, ts);
+
       const restEvent: ChordEvent = {
         id: createId('rest'),
         duration: dur,
@@ -455,20 +500,12 @@ export class ScoreStore {
       } else {
         voice.events.push(restEvent);
       }
-
-      if (c.eventIndex + 1 >= voice.events.length) {
-        voice.events.push({
-          id: createId('rest'),
-          duration: dur,
-          isRest: true,
-          notes: [],
-        });
-      }
     });
 
     this.selectedElementId.set(createdEventId);
     this.moveCaret(1);
   }
+  
   setAccidental(alter: -1 | 0 | 1): void {
     const targetId = this.selectedElementId();
     if (!targetId) return;
@@ -563,6 +600,9 @@ export class ScoreStore {
     this.commit((draft) => {
       for (const m of draft.measures) {
         for (const v of m.voices) {
+          const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+          normalizeVoiceToMeter(v, ts);
+
           for (const ev of v.events) {
             const noteIdx = ev.notes.findIndex((n) => n.id === targetId);
             if (noteIdx >= 0 && ev.notes.length > 1) {
