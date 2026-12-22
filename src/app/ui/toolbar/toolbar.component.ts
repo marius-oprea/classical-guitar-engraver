@@ -69,7 +69,11 @@ import { DurationCode, ScoreStore } from '../../state/score.store';
         </button>
 
         <button class="action-btn" (click)="store.addMeasure()" title="Append Measure (N)">
-          + Bar (N)
+          + Bar (N) 
+        </button>
+        
+        <button class="action-btn" (click)="store.resetScore()" title="Reset to Blank 1-Bar Score">
+          New
         </button>
 
         <button class="action-btn" (click)="printScore()" title="Export Vector PDF / Print">

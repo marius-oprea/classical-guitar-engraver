@@ -15,12 +15,14 @@ function escapeXml(unsafe: string): string {
 }
 
 function toRoman(num: number): string {
-  const map: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let n = Math.floor(Number(num) || 1);
   let res = '';
-  for (const [val, sym] of map) {
-    while (num >= val) { res += sym; num -= val; }
-  }
-  return res;
+  while (n >= 10) { res += 'X'; n -= 10; }
+  if (n >= 9) { res += 'IX'; n -= 9; }
+  if (n >= 5) { res += 'V'; n -= 5; }
+  if (n >= 4) { res += 'IV'; n -= 4; }
+  while (n >= 1) { res += 'I'; n -= 1; }
+  return res || 'I';
 }
 
 function renderStandardPitchAttrs(note: GuitarNote): string {
@@ -96,9 +98,7 @@ function renderMeasure(measure: Measure, score: Score): string {
           annotations.push(`      <fing startid="#${note.id}" place="left">${prefix}${note.lhFinger}</fing>`);
         }
         if (note.rhFinger) {
-          const targetXmlId = ev.notes.at(0)?.id ?? ev.id;
-          annotations.push(`      <dynam staff="1" startid="#${targetXmlId}">${ev.dynamic}</dynam>`);
-
+          annotations.push(`      <fing startid="#${note.id}" place="above">${note.rhFinger}</fing>`);
         }
         if (note.string) {
           annotations.push(`      <stringNumber startid="#${note.id}">${note.string}</stringNumber>`);
@@ -109,7 +109,7 @@ function renderMeasure(measure: Measure, score: Score): string {
 
   for (const barre of measure.barres) {
     const label = `${barre.type === 'half' ? '\u00BDC' : 'C'}${toRoman(barre.fret)}`;
-    annotations.push(`      <dir startid="#${barre.startEventId}" endid="#${barre.endEventId}" place="above" extender="true">${label}</dir>`);
+    annotations.push(`      <dir staff="1" tstamp="1" startid="#${barre.startEventId}" place="above"><rend fontstyle="normal">${label}</rend></dir>`);
   }
 
   for (const slur of measure.slurs) {

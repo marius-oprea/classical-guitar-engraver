@@ -543,9 +543,20 @@ export class ScoreStore {
     });
   }
 
-  deleteSelected(): void {
+  deleteSelected(stepBackIfEmpty = false): void {
     const targetId = this.selectedElementId();
     if (!targetId) return;
+
+    const s = this.score();
+    const c = this.caret();
+    const currentVoice = s.measures[c.measureIndex]?.voices.find((v) => v.voiceNumber === c.voiceNumber);
+    const currentEv = currentVoice?.events[c.eventIndex];
+
+    if (stepBackIfEmpty && currentEv?.isRest && (c.eventIndex > 0 || c.measureIndex > 0)) {
+      this.moveCaret(-1);
+      this.deleteSelected(false);
+      return;
+    }
 
     let nextSelectedId: string | null = null;
 
@@ -627,6 +638,22 @@ export class ScoreStore {
     this.caret.set({ measureIndex: newIndex, voiceNumber: 1, eventIndex: 0 });
     this.syncSelectionToCaret();
   }
+
+  resetScore(): void {
+    this.commit((draft) => {
+      const fresh = createInitialScore();
+      draft.title = fresh.title;
+      draft.composer = fresh.composer;
+      draft.showTablature = fresh.showTablature;
+      draft.tuning = fresh.tuning;
+      draft.measures = fresh.measures;
+      delete (draft as Score & { keySignature?: string }).keySignature;
+    });
+    this.caret.set({ measureIndex: 0, voiceNumber: 1, eventIndex: 0 });
+    this.selectedElementId.set('note-init-1');
+  }
+
+
   applyFingeringPopover(rawInput: string): void {
     const targetId = this.selectedElementId();
     if (!targetId) return;
@@ -671,23 +698,26 @@ export class ScoreStore {
   applyBarrePopover(rawInput: string): void {
     const c = this.caret();
     const cleaned = rawInput.trim().toUpperCase();
-    const isHalf = cleaned.startsWith('1/2') || cleaned.startsWith('½');
-    const withoutPrefix = cleaned
-      .replace(new RegExp('^(1/2|½)\\s*C?', 'i'), '')
-      .replace(new RegExp('^C', 'i'), '');
-    const numMatch = withoutPrefix.match(new RegExp('(\\d+)'));
-    const fret = numMatch ? Math.min(MAX_CLASSICAL_GUITAR_FRET, Math.max(1, Number(numMatch.at(1)))) : 1;
+    const isHalf = cleaned.includes('2C') || cleaned.startsWith('½');
+    const afterC = cleaned.includes('C') ? (cleaned.split('C').at(-1) ?? '') : cleaned;
+    const digitsOnly = afterC.replace(new RegExp('\\D', 'g'), '');
+    const parsedFret = digitsOnly ? Number(digitsOnly) : 1;
+    const fret = Number.isFinite(parsedFret)
+      ? Math.min(MAX_CLASSICAL_GUITAR_FRET, Math.max(1, parsedFret))
+      : 1;
 
     this.commit((draft) => {
       const measure = draft.measures[c.measureIndex];
       if (!measure) return;
       const voice = measure.voices.find((v) => v.voiceNumber === c.voiceNumber);
       const startEv = voice?.events[c.eventIndex];
-      const endEv = voice?.events[voice.events.length - 1] ?? startEv;
-      if (!startEv || !endEv) return;
+      if (!startEv) return;
+
+      const pitchedEvents = (voice?.events ?? []).filter((ev) => !ev.isRest && ev.notes.length > 0);
+      const lastPitchedEv = pitchedEvents.at(-1) ?? startEv;
 
       const startXmlId = startEv.notes.at(0)?.id ?? startEv.id;
-      const endXmlId = endEv.notes.at(0)?.id ?? endEv.id;
+      const endXmlId = lastPitchedEv.notes.at(0)?.id ?? startXmlId;
 
       const barre: BarreSpan = {
         id: createId('barre'),
@@ -700,6 +730,7 @@ export class ScoreStore {
     });
     this.popoverMode.set(null);
   }
+
 
 
   updateMetadata(title: string, composer: string): void {

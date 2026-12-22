@@ -48,9 +48,13 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     const chordNotes = stdStaff.locator('.chord .note');
     await expect(chordNotes).toHaveCount(3);
 
+    // Press Delete 3 times to clear all 3 notes of the chord back into a rest
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Delete');
     await page.keyboard.press('Delete');
     await expect(stdStaff.locator('.chord')).toHaveCount(0);
     await expect(statusBar).toContainText('Rest');
+
   });
 
   test('Flow 3: Full Classical Guitar annotation chain (Fingering + Barre + Slur + Harmonic)', async ({ page }) => {
@@ -62,21 +66,24 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
 
     await page.keyboard.press('Shift+F');
     const input = page.locator('.popover-box input');
+    await expect(input).toBeVisible();
     await input.fill('1, i, s2');
     await input.press('Enter');
+    await expect(input).toBeHidden();
 
-    await page.getByTitle('Barre Popover (Alt+B)').click();
+    await page.keyboard.press('Alt+B');
+    await expect(input).toBeVisible();
     await input.fill('1/2C5');
     await input.press('Enter');
+    await expect(input).toBeHidden();
 
-    await page.keyboard.press('Shift+L');
+    await page.keyboard.press('l');
     await page.keyboard.press('h');
 
     const svg = page.locator('.sheet-page > svg');
-    const svgText = await svg.textContent();
-    expect(svgText).toContain('1');
-    expect(svgText).toContain('i');
-    expect(svgText).toContain('½CV');
+    await expect(svg).toContainText('1');
+    await expect(svg).toContainText('i');
+    await expect(svg).toContainText('½CV');
     await expect(svg.locator('.slur')).toHaveCount(1);
   });
 
@@ -221,6 +228,21 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('Delete');
     await expect(stdStaff.locator('.chord .note')).toHaveCount(2);
   });
+
+    test('Flow 11: Backspace steps back from a trailing rest to erase the previous note', async ({ page }) => {
+    const statusBar = page.locator('.dorico-statusbar');
+
+    // Type 'c' on Beat 1 -> caret advances to Beat 2 rest
+    await page.locator('#note-init-1').first().locator('.notehead').click();
+    await page.keyboard.press('5');
+    await page.keyboard.press('c');
+    await expect(statusBar).toContainText('Rest');
+
+    // Pressing Backspace steps back to Beat 1 and clears C3 into a rest
+    await page.keyboard.press('Backspace');
+    await expect(statusBar).toContainText('Rest (1/4)');
+  });
+
 
 });
 

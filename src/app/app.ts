@@ -69,7 +69,7 @@ export class App {
       this.store.popoverMode.set('dynamic');
       return;
     }
-    if (event.shiftKey && key.toUpperCase() === 'L') {
+    if (key.toLowerCase() === 'l' && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
       this.store.toggleSlurToNext();
       return;
@@ -87,7 +87,7 @@ export class App {
 
     if (key === 'Backspace' || key === 'Delete') {
       event.preventDefault();
-      this.store.deleteSelected();
+      this.store.deleteSelected(key === 'Backspace');
       return;
     }
 
