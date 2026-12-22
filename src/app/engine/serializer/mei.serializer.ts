@@ -104,7 +104,7 @@ function renderMeasure(measure: Measure, score: Score, showTabStems = false): st
         if (combinedFing) {
           annotations.push(`      <fing staff="1" startid="#${note.id}" place="${defaultPlace}">${combinedFing}</fing>`);
         }
-        if (note.string) {
+        if (note.string && score.showStringNumbers) {
           const circled = circledStrings.at(note.string) ?? '';
           if (circled) {
             annotations.push(`      <dir staff="1" startid="#${note.id}" place="${defaultPlace}"><rend fontstyle="normal">${circled}</rend></dir>`);
@@ -138,8 +138,9 @@ export function scoreToMei(score: Score): string {
   const keySig = (score as Score & { keySignature?: string }).keySignature;
   const keySigAttr = keySig ? ` key.sig="${keySig}"` : '';
 
+  const tabStemAttr = score.showTabStems ? ' tab.staff-stem="true"' : '';
   const tabStaffDef = score.showTablature
-    ? `\n              <staffDef n="2" lines="6" notationtype="tab.guitar">
+    ? `\n              <staffDef n="2" lines="6" notationtype="tab.guitar"${tabStemAttr}>
                 <tuning>
                   <course n="1" pname="e" oct="4"/>
                   <course n="2" pname="b" oct="3"/>
@@ -150,6 +151,7 @@ export function scoreToMei(score: Score): string {
                 </tuning>
               </staffDef>`
     : '';
+
 
   const measuresXml = score.measures.map((m) => renderMeasure(m, score, score.showTabStems)).join('\n');
 

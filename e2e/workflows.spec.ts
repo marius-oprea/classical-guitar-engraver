@@ -285,5 +285,18 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(m1Rests).toHaveCount(0);
   });
 
+  test('Flow 14: User Manual & Quick-Start Guide opens via F1 / Guide button and switches tabs', async ({ page }) => {
+    await page.getByTitle('Open User Manual & Quick Start (F1)').click();
+    const modal = page.locator('.guide-modal');
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText('The Dorico Rhythm → Pitch Flow');
+
+    await modal.getByRole('button', { name: '3. All Keyboard & Mouse Controls' }).click();
+    await expect(modal).toContainText('Ctrl+Delete');
+
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+  });
+
 });
 

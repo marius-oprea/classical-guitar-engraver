@@ -4,15 +4,18 @@ import { ToolbarComponent } from './ui/toolbar/toolbar.component';
 import { ScoreCanvasComponent } from './ui/score-canvas/score-canvas.component';
 import { PopoverInputComponent } from './ui/popover-input/popover-input.component';
 import { Pitch } from './engine/model/score.model';
+import { HelpManualComponent } from './ui/help-manual/help-manual.component';
+
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [ToolbarComponent, ScoreCanvasComponent, PopoverInputComponent],
+  imports: [ToolbarComponent, ScoreCanvasComponent, PopoverInputComponent, HelpManualComponent],
   template: `
     <app-toolbar />
     <app-score-canvas />
     <app-popover-input />
+    <app-help-manual />
   `,
   styles: [`
     :host {
@@ -26,6 +29,17 @@ export class App {
 
   @HostListener('window:keydown', ['$event'])
   handleKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'F1') {
+      event.preventDefault();
+      this.store.toggleHelp();
+      return;
+    }
+    if (event.key === 'Escape' && this.store.helpOpen()) {
+      event.preventDefault();
+      this.store.helpOpen.set(false);
+      return;
+    }
+
     const tag = (event.target as HTMLElement)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || this.store.popoverMode()) {
       return;
@@ -85,9 +99,27 @@ export class App {
       return;
     }
 
+    if ((event.ctrlKey || event.metaKey) && (key === 'Backspace' || key === 'Delete')) {
+      event.preventDefault();
+      this.store.deleteCurrentMeasure();
+      return;
+    }
+
     if (key === 'Backspace' || key === 'Delete') {
       event.preventDefault();
       this.store.deleteSelected(key === 'Backspace');
+      return;
+    }
+
+
+    if (event.altKey && ['2', '3', '4', '5'].includes(key)) {
+      event.preventDefault();
+      this.store.setPreferredOctave(Number(key));
+      return;
+    }
+    if (event.altKey && key === '0') {
+      event.preventDefault();
+      this.store.setPreferredOctave(null);
       return;
     }
 

@@ -71,6 +71,32 @@ import { ScoreStore, DurationCode } from '../../state/score.store';
 
       <div class="group" aria-label="Classical Guitar Tools">
         <button
+          class="action-btn"
+          [class.active]="store.score().showStringNumbers"
+          (click)="store.toggleStringNumbers()"
+          title="Show/Hide Circled String Numbers ①–⑥ on Treble Staff"
+        >
+          Strings ①–⑥
+        </button>
+
+        <select
+          class="oct-select"
+          [value]="store.preferredOctave() ?? 'auto'"
+          (change)="onOctaveSelect(octSel.value)"
+          #octSel
+          title="Target Octave for Next Note (Alt+2..5, Alt+0 Auto)"
+        >
+          <option value="auto">Oct: Auto</option>
+          <option value="2">Oct 2 (Bass E2–B2)</option>
+          <option value="3">Oct 3 (Low C3–B3)</option>
+          <option value="4">Oct 4 (Mid C4–B4)</option>
+          <option value="5">Oct 5 (High C5–C6)</option>
+        </select>
+
+        <button class="icon-btn" (click)="store.transposeSelected('octaveDown')" title="Shift Selected Note -1 Octave (Shift+↓)">Oct -</button>
+        <button class="icon-btn" (click)="store.transposeSelected('octaveUp')" title="Shift Selected Note +1 Octave (Shift+↑)">Oct +</button>
+
+        <button
           class="voice-btn"
           (click)="store.cycleVoice()"
           title="Switch Voice: Melody V1 / Bass V2 (Key V)"
@@ -89,6 +115,9 @@ import { ScoreStore, DurationCode } from '../../state/score.store';
         <button class="action-btn" (click)="store.addMeasure()" title="Append Measure (Key N)">
           + Bar (N)
         </button>
+        <button class="action-btn" (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">
+          - Bar
+        </button>        
 
         <button class="action-btn" (click)="store.resetScore()" title="Reset to Blank 1-Bar Score">
           New
@@ -141,6 +170,7 @@ import { ScoreStore, DurationCode } from '../../state/score.store';
         <button class="action-btn" (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">⏱ Meter (⇧M)</button>
         <button class="action-btn" (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">🎼 Key (⇧K)</button>
         <button class="action-btn" (click)="store.popoverMode.set('dynamic')" title="Dynamic (Shift+D)">🔊 Dyn (⇧D)</button>
+        <button class="action-btn" (click)="store.toggleHelp()" title="Open User Manual & Quick Start (F1)">❓ Guide (F1)</button>
       </div>
     </div>
 
@@ -240,4 +270,8 @@ export class ToolbarComponent {
     { code: '16', label: '16th Note', glyph: '𝅘𝅥𝅯', keyHint: '3' },
     { code: '32', label: '32nd Note', glyph: '𝅘𝅥𝅰', keyHint: '2' },
   ];
+
+  onOctaveSelect(val: string): void {
+    this.store.setPreferredOctave(val === 'auto' ? null : Number(val));
+  }
 }

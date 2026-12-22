@@ -177,6 +177,12 @@ export class ScoreStore {
   readonly selectedElementId = signal<string | null>('note-init-1');
   readonly popoverMode = signal<PopoverMode>(null);
 
+  readonly helpOpen = signal<boolean>(false);
+
+  toggleHelp(): void {
+    this.helpOpen.update((v) => !v);
+  }
+
   readonly meiXml = computed(() => scoreToMei(this.score()));
 
   readonly activeVoiceLabel = computed(() => {
@@ -229,6 +235,19 @@ export class ScoreStore {
       pitchLabel: 'Ready',
     };
   });
+
+  readonly preferredOctave = signal<number | null>(null);
+
+  toggleStringNumbers(): void {
+    this.commit((draft) => {
+      draft.showStringNumbers = !draft.showStringNumbers;
+    });
+  }
+
+  setPreferredOctave(oct: number | null): void {
+    this.preferredOctave.set(oct);
+  }
+
 
   private getGuitarMidiBounds(): { minMidi: number; maxMidi: number } {
     const tuning = this.score().tuning ?? STANDARD_TUNING_MIDI;
@@ -712,6 +731,28 @@ export class ScoreStore {
     this.syncSelectionToCaret();
   }
 
+    deleteCurrentMeasure(): void {
+    const s = this.score();
+    const c = this.caret();
+    if (s.measures.length <= 1) {
+      this.resetScore();
+      return;
+    }
+
+    const targetIdx = Math.min(c.measureIndex, s.measures.length - 1);
+    this.commit((draft) => {
+      draft.measures.splice(targetIdx, 1);
+      draft.measures.forEach((m, idx) => {
+        m.number = idx + 1;
+      });
+    });
+
+    const nextIdx = Math.max(0, targetIdx - 1);
+    this.caret.set({ measureIndex: nextIdx, voiceNumber: c.voiceNumber, eventIndex: 0 });
+    this.syncSelectionToCaret();
+  }
+
+
   resetScore(): void {
     this.commit((draft) => {
       const fresh = createInitialScore();
@@ -934,9 +975,14 @@ export class ScoreStore {
   }
 
   private computeNearestOctave(step: Pitch['step'], c: CaretPosition): number {
+    const locked = this.preferredOctave();
+    if (locked !== null && this.isPitchPlayableOnGuitar({ step, octave: locked })) {
+      return locked;
+    }
     const s = this.score();
     const stepOrder: Record<Pitch['step'], number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
     const defaultOctave = c.voiceNumber === 2 ? 2 : 3;
+
 
     let refPitch: Pitch | null = null;
     for (let m = c.measureIndex; m >= 0 && !refPitch; m--) {
