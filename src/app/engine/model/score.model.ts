@@ -76,6 +76,7 @@ export interface Score {
   composer: string;
   arranger?: string;
   showTablature: boolean;     // Toggle linked 6-line TAB staff
+  showTabStems?: boolean;
   tuning: [number, number, number, number, number, number]; // MIDI note numbers for strings 1..6 (Standard: [64, 59, 55, 50, 45, 40])
   scordaturaLabel?: string;   // e.g., "â‘¥ = D"
   measures: Measure[];

@@ -24,6 +24,8 @@ export class VerovioService {
       pageMarginLeft: 100,
       pageMarginRight: 100,
       spacingStaff: 12,
+      spacingLinear: 0.45,
+      spacingNonLinear: 0.65,
       fingeringScale: 0.75,
     });
     this.isReady.set(true);

@@ -279,22 +279,42 @@ export class ScoreStore {
     });
   }
 
+  toggleTabStems(): void {
+    this.commit((draft) => {
+      draft.showTabStems = !draft.showTabStems;
+    });
+  }
+
   setDuration(dur: DurationCode): void {
     this.activeDuration.set(dur);
     const targetId = this.selectedElementId();
     if (!targetId) return;
 
     this.commit((draft) => {
+      const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+      const maxBeats = ts.beats * (4 / ts.beatType);
+
       for (const m of draft.measures) {
         for (const v of m.voices) {
-          const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
-          normalizeVoiceToMeter(v, ts);
-
+          let usedBefore = 0;
           for (const ev of v.events) {
             if (ev.id === targetId || ev.notes.some((n) => n.id === targetId)) {
-              ev.duration = dur;
+              const rem = Math.max(0.125, maxBeats - usedBefore);
+              const requestedBeats = durationInQuarterBeats(dur, ev.dots ?? 0);
+              if (requestedBeats <= rem + 0.001) {
+                ev.duration = dur;
+              } else {
+                const maxFitDur: DurationCode =
+                  rem >= 4 ? '1' : rem >= 2 ? '2' : rem >= 1 ? '4' : rem >= 0.5 ? '8' : rem >= 0.25 ? '16' : '32';
+                ev.duration = maxFitDur;
+                ev.dots = undefined;
+                this.activeDuration.set(maxFitDur);
+                this.activeDots.set(0);
+              }
+              normalizeVoiceToMeter(v, ts);
               return;
             }
+            usedBefore += durationInQuarterBeats(ev.duration as DurationCode, ev.dots ?? 0);
           }
         }
       }
@@ -308,16 +328,29 @@ export class ScoreStore {
     if (!targetId) return;
 
     this.commit((draft) => {
+      const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+      const maxBeats = ts.beats * (4 / ts.beatType);
+
       for (const m of draft.measures) {
         for (const v of m.voices) {
-          const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
-          normalizeVoiceToMeter(v, ts);
-
+          let usedBefore = 0;
           for (const ev of v.events) {
             if (ev.id === targetId || ev.notes.some((n) => n.id === targetId)) {
-              ev.dots = nextDots === 1 ? 1 : undefined;
+              if (nextDots === 0) {
+                ev.dots = undefined;
+                normalizeVoiceToMeter(v, ts);
+              } else {
+                const dottedBeats = durationInQuarterBeats(ev.duration as DurationCode, 1);
+                if (usedBefore + dottedBeats <= maxBeats + 0.001) {
+                  ev.dots = 1;
+                  normalizeVoiceToMeter(v, ts);
+                } else {
+                  this.activeDots.set(0);
+                }
+              }
               return;
             }
+            usedBefore += durationInQuarterBeats(ev.duration as DurationCode, ev.dots ?? 0);
           }
         }
       }
@@ -839,9 +872,11 @@ export class ScoreStore {
       const parsedUnit = Number(match.at(2));
       const beatType = [2, 4, 8, 16].includes(parsedUnit) ? parsedUnit : 4;
       this.commit((draft) => {
-        const firstMeasure = draft.measures.at(0);
-        if (firstMeasure) {
-          firstMeasure.timeSignature = { beats, beatType };
+        for (const m of draft.measures) {
+          m.timeSignature = { beats, beatType };
+          for (const v of m.voices) {
+            normalizeVoiceToMeter(v, { beats, beatType });
+          }
         }
       });
     }

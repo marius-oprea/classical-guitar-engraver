@@ -1,282 +1,243 @@
 import { Component, inject } from '@angular/core';
-import { DurationCode, ScoreStore } from '../../state/score.store';
+import { ScoreStore, DurationCode } from '../../state/score.store';
 
 @Component({
   selector: 'app-toolbar',
   standalone: true,
   template: `
-    <header class="dorico-topbar no-print">
-      <div class="brand">
-        <span class="logo">𝄞</span>
-        <strong>Classical Guitar Engraver</strong>
-      </div>
-
-      <div class="controls-group">
+    <header class="dorico-toolbar">
+      <div class="group">
         <button
           class="mode-btn"
           [class.active]="store.writeMode()"
           (click)="store.toggleWriteMode()"
-          title="Toggle Write Mode (Enter / Esc)">
-          {{ store.writeMode() ? '✎ Write Mode' : '✋ Select Mode' }}
+          title="Toggle Write / Select Mode (Enter or Esc)"
+        >
+          {{ store.writeMode() ? '✎ Write Mode' : '↖ Select Mode' }}
         </button>
 
-        <div class="divider"></div>
+        <button class="icon-btn" (click)="store.undo()" title="Undo (Ctrl+Z)">↶</button>
+        <button class="icon-btn" (click)="store.redo()" title="Redo (Ctrl+Y)">↷</button>
+      </div>
 
+      <div class="divider"></div>
+
+      <div class="group" aria-label="Pitch Entry">
+        @for (step of pitchSteps; track step) {
+          <button
+            class="pitch-btn"
+            (click)="store.insertPitch(step, $event.shiftKey)"
+            [title]="'Insert ' + step + ' (or Shift+Click for Chord)'"
+          >
+            {{ step }}
+          </button>
+        }
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="group" aria-label="Note Durations">
         @for (d of durations; track d.code) {
           <button
             class="dur-btn"
             [class.active]="store.activeDuration() === d.code"
             (click)="store.setDuration(d.code)"
-            [title]="d.label">
-            {{ d.symbol }}
+            [title]="d.label + ' (' + d.keyHint + ')'"
+          >
+            <span class="glyph">{{ d.glyph }}</span>
+            <span class="hint">{{ d.keyHint }}</span>
           </button>
         }
-
         <button
           class="dur-btn"
           [class.active]="store.activeDots() === 1"
           (click)="store.toggleDot()"
-          title="Dotted Note (.)">
-          •
+          title="Dotted Rhythm (Key .)"
+        >
+          <span class="glyph">•</span>
+          <span class="hint">.</span>
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="group" aria-label="Accidentals">
+        <button class="acc-btn" (click)="store.setAccidental(1)" title="Sharp (Key =)">♯</button>
+        <button class="acc-btn" (click)="store.setAccidental(0)" title="Natural (Key 0)">♮</button>
+        <button class="acc-btn" (click)="store.setAccidental(-1)" title="Flat (Key -)">♭</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="group" aria-label="Classical Guitar Tools">
+        <button
+          class="voice-btn"
+          (click)="store.cycleVoice()"
+          title="Switch Voice: Melody V1 / Bass V2 (Key V)"
+        >
+          {{ store.activeVoiceLabel() }}
         </button>
 
-        <div class="divider"></div>
+        <button class="action-btn" (click)="store.popoverMode.set('fingering')" title="Fingering & String Popover (Shift+F)">
+          🖐 Fingering (⇧F)
+        </button>
 
-        <button class="action-btn" (click)="store.setAccidental(1)" title="Sharp (= or +)">♯</button>
-        <button class="action-btn" (click)="store.setAccidental(-1)" title="Flat (-)">♭</button>
-        <button class="action-btn" (click)="store.setAccidental(0)" title="Natural (0)">♮</button>
+        <button class="action-btn" (click)="store.popoverMode.set('barre')" title="Barre Popover (Alt+B)">
+          🎸 Barre (Alt+B)
+        </button>
 
-        <div class="divider"></div>
+        <button class="action-btn" (click)="store.addMeasure()" title="Append Measure (Key N)">
+          + Bar (N)
+        </button>
 
-        <button class="action-btn" (click)="store.cycleVoice()" title="Switch Polyphonic Voice (V)">
-          {{ store.activeVoiceLabel() }}
+        <button class="action-btn" (click)="store.resetScore()" title="Reset to Blank 1-Bar Score">
+          New
         </button>
 
         <button
           class="action-btn"
           [class.active]="store.score().showTablature"
           (click)="store.toggleTablature()"
-          title="Toggle Linked 6-Line Tablature (Shift+T)">
-          TAB {{ store.score().showTablature ? 'ON' : 'OFF' }}
+          title="Show/Hide Linked 6-Line Tablature (Shift+T)"
+        >
+          {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
         </button>
 
-        <button class="action-btn" (click)="store.popoverMode.set('fingering')" title="Fingering/String Popover (Shift+F)">
-          Fingering (⇧F)
-        </button>
 
-        <button class="action-btn" (click)="store.popoverMode.set('barre')" title="Barre Popover (Alt+B)">
-          Barre (Alt+B)
-        </button>
-
-        <button class="action-btn" (click)="store.addMeasure()" title="Append Measure (N)">
-          + Bar (N) 
-        </button>
-        
-        <button class="action-btn" (click)="store.resetScore()" title="Reset to Blank 1-Bar Score">
-          New
-        </button>
-
-        <button class="action-btn" (click)="printScore()" title="Export Vector PDF / Print">
-          🖨 PDF
-        </button>
+        @if (store.score().showTablature) {
+          <button
+            class="action-btn"
+            [class.active]="store.score().showTabStems"
+            (click)="store.toggleTabStems()"
+            title="Show or Hide Rhythmic Stems on TAB"
+          >
+            TAB Stems
+          </button>
+        }
       </div>
     </header>
-
-    <div class="shortcut-strip no-print">
-      <span><b>A–G</b> Note</span>
-      <span><b>Shift+A–G</b> Chord</span>
-      <span><b>Space</b> Rest</span>
-      <span><b>Del</b> Clear</span>
-      <span><b>2–7</b> Rhythm</span>
-      <span><b>=/−/0</b> ♯/♭/♮</span>
-      <span><b>↑/↓</b> Pitch</span>
-      <span><b>⇧↑/↓</b> Octave</span>
-      <span><b>V</b> Voice</span>
-      <span><b>⇧F</b> Finger</span>
-      <span><b>Alt+B</b> Barre</span>
-      <span><b>Ctrl+Z</b> Undo</span>
-    </div>
-
-    <div class="metadata-bar no-print">
-      <label>Title:
+    <div class="metadata-bar">
+      <label class="meta-field">
+        <span>Title</span>
         <input
           type="text"
           [value]="store.score().title"
-          (change)="onMetaChange($event, 'title')"
+          (change)="store.updateMetadata(titleInput.value, composerInput.value)"
+          #titleInput
         />
       </label>
-      <label>Composer:
+      <label class="meta-field">
+        <span>Composer</span>
         <input
           type="text"
           [value]="store.score().composer"
-          (change)="onMetaChange($event, 'composer')"
+          (change)="store.updateMetadata(titleInput.value, composerInput.value)"
+          #composerInput
         />
       </label>
-      <button class="action-btn" (click)="store.toggleSlurToNext()" title="Hammer-on / Pull-off Slur (Shift+L)">Slur (⇧L)</button>
-      <button class="action-btn" (click)="store.toggleHarmonic()" title="Natural Harmonic Diamond (H)">Harmonic (H)</button>
-      <button class="action-btn" (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">Meter (⇧M)</button>
-      <button class="action-btn" (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">Key (⇧K)</button>
-      <button class="action-btn" (click)="store.popoverMode.set('dynamic')" title="Dynamic (Shift+D)">Dyn (⇧D)</button>
+      <div class="meta-actions">
+        <button class="action-btn" (click)="store.toggleSlurToNext()" title="Hammer-on / Pull-off Slur (Key L)">⌒ Slur (L)</button>
+        <button class="action-btn" (click)="store.toggleHarmonic()" title="Natural Harmonic (Key H)">◇ Harm (H)</button>
+        <button class="action-btn" (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">⏱ Meter (⇧M)</button>
+        <button class="action-btn" (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">🎼 Key (⇧K)</button>
+        <button class="action-btn" (click)="store.popoverMode.set('dynamic')" title="Dynamic (Shift+D)">🔊 Dyn (⇧D)</button>
+      </div>
     </div>
 
-    <footer class="dorico-statusbar no-print">
-      @if (store.selectedSummary(); as info) {
-        <span>Bar <b>{{ info.measureNumber }}</b></span>
-        <span>Voice <b>V{{ info.voiceNumber }}</b></span>
-        <span>Selection: <b>{{ info.pitchLabel }}</b></span>
-        @if (!info.isRest) {
-          <span>String <b>②→⑥: {{ info.string }}</b></span>
-          <span>Fret <b>{{ info.fret }}</b></span>
-          @if (info.lhFinger !== undefined) {
-            <span>LH: <b>{{ info.lhFinger }}</b></span>
+    <div class="shortcut-strip">
+      <span><strong>Notes:</strong> A–G (or click C–B)</span>
+      <span><strong>Chord:</strong> Shift+A–G</span>
+      <span><strong>Rest:</strong> Space</span>
+      <span><strong>Pitch:</strong> ↑/↓ (Shift+↑/↓ Oct)</span>
+      <span><strong>String:</strong> Ctrl+↑/↓</span>
+      <span><strong>Delete:</strong> Backspace</span>
+    </div>
+
+    <footer class="dorico-statusbar">
+      @if (store.selectedSummary(); as sel) {
+        <span class="status-pill">Bar {{ sel.measureNumber }}</span>
+        <span class="status-pill">Voice V{{ sel.voiceNumber }}</span>
+        <span class="status-pitch">Selection: {{ sel.pitchLabel }}</span>
+        @if (!sel.isRest) {
+          <span class="status-pill">String ①→⑥: {{ sel.string }}</span>
+          <span class="status-pill">Fret {{ sel.fret }}</span>
+          @if (sel.lhFinger !== undefined) {
+            <span class="status-pill">LH: {{ sel.lhFinger }}</span>
           }
-          @if (info.rhFinger) {
-            <span>RH: <b>{{ info.rhFinger }}</b></span>
+          @if (sel.rhFinger) {
+            <span class="status-pill">RH: {{ sel.rhFinger }}</span>
           }
         }
       }
     </footer>
   `,
   styles: [`
-    * {
-      box-sizing: border-box;
+    :host { display: block; width: 100%; box-sizing: border-box; }
+    .dorico-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 8px 12px; width: 100%; box-sizing: border-box;
+      background: #0f172a; color: #f8fafc;
+      border-bottom: 1px solid #334155; user-select: none;
     }
-    .dorico-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 8px 16px;
-      background: #0f172a;
-      color: #f8fafc;
-      border-bottom: 1px solid #1e293b;
-      width: 100%;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-    }
-    .logo {
-      font-size: 20px;
-      color: #38bdf8;
-    }
-    .controls-group {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .divider {
-      width: 1px;
-      height: 20px;
-      background: #334155;
-      margin: 0 4px;
-    }
+    .group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .divider { width: 1px; height: 24px; background: #334155; margin: 0 2px; }
     button {
-      background: #1e293b;
-      color: #e2e8f0;
-      border: 1px solid #334155;
-      border-radius: 5px;
-      padding: 5px 10px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all 0.12s ease;
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 5px; padding: 4px 8px; font-size: 12px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.12s ease;
     }
-    button:hover {
-      background: #334155;
-    }
-    button.active {
-      background: #0284c7;
-      border-color: #38bdf8;
-      color: #ffffff;
-      font-weight: 600;
-    }
-    .dur-btn {
-      font-size: 15px;
-      padding: 3px 9px;
-    }
-    .shortcut-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      padding: 5px 16px;
-      background: #1e293b;
-      color: #94a3b8;
-      font-size: 11px;
-    }
-    .shortcut-strip b {
-      color: #e2e8f0;
-    }
+    button:hover { background: #334155; border-color: #475569; }
+    button.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
+    .pitch-btn { color: #38bdf8; font-weight: 700; min-width: 26px; justify-content: center; }
+    .mode-btn.active { background: #ea580c; border-color: #fb923c; }
+    .voice-btn { background: #1e1b4b; border-color: #4338ca; color: #c7d2fe; font-weight: 600; }
+    .dur-btn { flex-direction: column; padding: 2px 7px; line-height: 1; }
+    .dur-btn .glyph { font-size: 15px; }
+    .dur-btn .hint { font-size: 9px; opacity: 0.7; }
+    .acc-btn { font-size: 14px; padding: 4px 8px; }
     .metadata-bar {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 6px 16px;
-      background: #f1f5f9;
-      border-bottom: 1px solid #cbd5e1;
-      font-size: 12px;
-      color: #334155;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 5px 12px; width: 100%; box-sizing: border-box;
+      background: #162032; border-bottom: 1px solid #334155; font-size: 11px; color: #cbd5e1;
     }
-    .metadata-bar input {
-      background: #ffffff;
-      border: 1px solid #94a3b8;
-      border-radius: 4px;
-      padding: 4px 8px;
-      font-size: 12px;
-      color: #0f172a;
-      margin-left: 4px;
+    .meta-field { display: inline-flex; align-items: center; gap: 6px; }
+    .meta-field input {
+      background: #0f172a; color: #f8fafc; border: 1px solid #334155;
+      border-radius: 4px; padding: 3px 8px; font-size: 12px; width: 170px;
     }
+    .meta-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+    .shortcut-strip {
+      display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 12px;
+      width: 100%; box-sizing: border-box; background: #1e293b; color: #94a3b8;
+      font-size: 11px; border-bottom: 1px solid #334155;
+    }
+    .shortcut-strip strong { color: #e2e8f0; }
     .dorico-statusbar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 40;
-      display: flex;
-      gap: 20px;
-      padding: 6px 16px;
-      background: #0f172a;
-      color: #94a3b8;
-      font-size: 12px;
-      border-top: 1px solid #334155;
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding: 6px 16px; background: #0f172a; color: #e2e8f0;
+      border-top: 1px solid #334155; font-size: 12px;
     }
-    .dorico-statusbar b {
-      color: #38bdf8;
+    .status-pill {
+      background: #1e293b; border: 1px solid #334155; padding: 2px 8px;
+      border-radius: 4px; font-weight: 500;
     }
-    @media print {
-      .no-print {
-        display: none !important;
-      }
-    }
+    .status-pitch { color: #38bdf8; font-weight: 700; font-size: 13px; }
   `]
 })
 export class ToolbarComponent {
   readonly store = inject(ScoreStore);
 
-  readonly durations: Array<{ code: DurationCode; symbol: string; label: string }> = [
-    { code: '1', symbol: '𝅝', label: 'Whole Note (7)' },
-    { code: '2', symbol: '𝅗𝅥', label: 'Half Note (6)' },
-    { code: '4', symbol: '♩', label: 'Quarter Note (5)' },
-    { code: '8', symbol: '♪', label: 'Eighth Note (4)' },
-    { code: '16', symbol: '𝅘𝅥𝅯', label: '16th Note (3)' },
-    { code: '32', symbol: '𝅘𝅥𝅰', label: '32nd Note (2)' },
+  readonly pitchSteps: Array<'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B'> = [
+    'C', 'D', 'E', 'F', 'G', 'A', 'B'
   ];
 
-  onMetaChange(event: Event, field: 'title' | 'composer'): void {
-    const val = (event.target as HTMLInputElement).value;
-    const s = this.store.score();
-    this.store.updateMetadata(
-      field === 'title' ? val : s.title,
-      field === 'composer' ? val : s.composer
-    );
-  }
-
-  printScore(): void {
-    window.print();
-  }
+  readonly durations: Array<{ code: DurationCode; label: string; glyph: string; keyHint: string }> = [
+    { code: '1', label: 'Whole Note', glyph: '𝅝', keyHint: '7' },
+    { code: '2', label: 'Half Note', glyph: '𝅗𝅥', keyHint: '6' },
+    { code: '4', label: 'Quarter Note', glyph: '𝅘𝅥', keyHint: '5' },
+    { code: '8', label: 'Eighth Note', glyph: '𝅘𝅥𝅮', keyHint: '4' },
+    { code: '16', label: '16th Note', glyph: '𝅘𝅥𝅯', keyHint: '3' },
+    { code: '32', label: '32nd Note', glyph: '𝅘𝅥𝅰', keyHint: '2' },
+  ];
 }
-

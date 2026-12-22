@@ -30,6 +30,9 @@ import { ScoreStore } from '../../state/score.store';
     </div>
   `,
   styles: [`
+    :host ::ng-deep .sheet-page > svg .staff:nth-of-type(2) .rest {
+      display: none;
+    }
     .engraving-viewport {
       display: flex;
       justify-content: center;
@@ -83,7 +86,7 @@ import { ScoreStore } from '../../state/score.store';
         fill: #000000 !important;
         stroke: #000000 !important;
       }
-    }
+    }      
   `]
 })
 export class ScoreCanvasComponent {

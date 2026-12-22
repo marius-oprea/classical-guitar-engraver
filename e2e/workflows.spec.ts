@@ -165,12 +165,16 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.locator('#note-init-1').first().locator('.notehead').click();
     await page.keyboard.press('Shift+M');
     const popover = page.locator('.popover-box input');
+    await expect(popover).toBeVisible();
     await popover.fill('3/4');
     await popover.press('Enter');
+    await expect(popover).toBeHidden();
 
     await page.keyboard.press('Shift+K');
+    await expect(popover).toBeVisible();
     await popover.fill('D');
     await popover.press('Enter');
+    await expect(popover).toBeHidden();
 
     const svg = page.locator('.sheet-page > svg');
     const svgText = await svg.textContent();
@@ -194,26 +198,26 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(statusBar).toContainText('E4');
   });
 
-    test('Flow 9: Ctrl+ArrowDown/ArrowUp shifts guitar string while preserving pitch & updating fret', async ({ page }) => {
+  test('Flow 9: Ctrl+ArrowDown/ArrowUp shifts guitar string while preserving pitch & updating fret', async ({ page }) => {
     const statusBar = page.locator('.dorico-statusbar');
 
-    // Select E4 on String 1 (Fret 0)
     await page.locator('#note-init-1').first().locator('.notehead').click();
     await expect(statusBar).toContainText('E4');
-    await expect(statusBar).toContainText('String ②→⑥: 1');
+    await expect(statusBar).toContainText('String ①→⑥: 1');
     await expect(statusBar).toContainText('Fret 0');
 
-    // Shift to String 2 -> same E4 pitch, now Fret 5!
+    // Shift to String 2 -> same E4 pitch, now Fret 5
     await page.keyboard.press('Control+ArrowDown');
     await expect(statusBar).toContainText('E4');
-    await expect(statusBar).toContainText('String ②→⑥: 2');
+    await expect(statusBar).toContainText('String ①→⑥: 2');
     await expect(statusBar).toContainText('Fret 5');
 
     // Shift back to String 1 -> Fret 0
     await page.keyboard.press('Control+ArrowUp');
-    await expect(statusBar).toContainText('String ②→⑥: 1');
+    await expect(statusBar).toContainText('String ①→⑥: 1');
     await expect(statusBar).toContainText('Fret 0');
   });
+
 
   test('Flow 10: Deleting one note from a multi-note chord keeps the remaining notes intact', async ({ page }) => {
     const stdStaff = page.locator('.sheet-page > svg .staff').first();
@@ -258,6 +262,28 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(m1Rests).toHaveCount(4);
   });
 
+
+  test('Flow 13: Upgrading a quarter note to a whole note mid-bar clamps to remaining beats in 4/4', async ({ page }) => {
+    const statusBar = page.locator('.dorico-statusbar');
+
+    // Enter quarter notes on Beat 1 (E4) and Beat 2 (G4), then enter a quarter note on Beat 3 (B4)
+    await page.locator('#note-init-1').first().locator('.notehead').click();
+    await page.keyboard.press('5');
+    await page.keyboard.press('e');
+    await page.keyboard.press('g');
+    await page.keyboard.press('b');
+
+    // Navigate back onto Beat 3 (B4) where only 2 beats remain in the 4/4 bar
+    await page.keyboard.press('ArrowLeft');
+    await expect(statusBar).toContainText('B4');
+
+    // Press '7' (Whole Note = 4 beats) -> must clamp to Half Note (2 beats) so total bar = 4 beats
+    await page.keyboard.press('7');
+
+    // Verify no trailing rest remains in Measure 1 (2 quarters + 1 half = full 4/4 bar)
+    const m1Rests = page.locator('.sheet-page > svg .measure').first().locator('.staff').first().locator('.layer').first().locator('.rest');
+    await expect(m1Rests).toHaveCount(0);
+  });
 
 });
 
