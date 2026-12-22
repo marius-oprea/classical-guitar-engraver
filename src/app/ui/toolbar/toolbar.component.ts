@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { ScoreStore, DurationCode } from '../../state/score.store';
+import { BarlineType } from '../../engine/model/score.model';
 
 @Component({
   selector: 'app-toolbar',
@@ -27,9 +28,9 @@ import { ScoreStore, DurationCode } from '../../state/score.store';
           <button
             class="pitch-btn"
             (click)="store.insertPitch(step, $event.shiftKey)"
-            [title]="'Insert ' + step + ' (or Shift+Click for Chord)'"
+            [title]="'Enter Note ' + step + ' (or Shift+Click to Stack Chord)'"
           >
-            {{ step }}
+            <span class="note-ico">♩</span>{{ step }}
           </button>
         }
       </div>
@@ -93,8 +94,8 @@ import { ScoreStore, DurationCode } from '../../state/score.store';
           <option value="5">Oct 5 (High C5–C6)</option>
         </select>
 
-        <button class="icon-btn" (click)="store.transposeSelected('octaveDown')" title="Shift Selected Note -1 Octave (Shift+↓)">Oct -</button>
-        <button class="icon-btn" (click)="store.transposeSelected('octaveUp')" title="Shift Selected Note +1 Octave (Shift+↑)">Oct +</button>
+        <button class="icon-btn" (click)="store.transposeSelected('octaveDown')" title="Shift Selected Note -1 Octave (Shift+↓)">⬇ Oct</button>
+        <button class="icon-btn" (click)="store.transposeSelected('octaveUp')" title="Shift Selected Note +1 Octave (Shift+↑)">⬆ Oct</button>
 
         <button
           class="voice-btn"
@@ -113,11 +114,29 @@ import { ScoreStore, DurationCode } from '../../state/score.store';
         </button>
 
         <button class="action-btn" (click)="store.addMeasure()" title="Append Measure (Key N)">
-          + Bar (N)
+          ➕ Bar (N)
         </button>
+
         <button class="action-btn" (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">
-          - Bar
-        </button>        
+          🗑️ Bar
+        </button>
+        
+        <button class="action-btn" (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)">
+          𝄆 |:
+        </button>
+
+        <select
+          class="oct-select"
+          (change)="onBarlineSelect(barSel.value)"
+          #barSel
+          title="Set Right Barline for Current Measure"
+        >
+          <option value="single">Barline: | (Single)</option>
+          <option value="dbl">Barline: || (Double)</option>
+          <option value="end">Barline: |] (Final)</option>
+          <option value="rptend">Barline: :| (Repeat End)</option>
+          <option value="rptboth">Barline: :|: (Repeat Both)</option>
+        </select>        
 
         <button class="action-btn" (click)="store.resetScore()" title="Reset to Blank 1-Bar Score">
           New
@@ -131,18 +150,6 @@ import { ScoreStore, DurationCode } from '../../state/score.store';
         >
           {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
         </button>
-
-
-        @if (store.score().showTablature) {
-          <button
-            class="action-btn"
-            [class.active]="store.score().showTabStems"
-            (click)="store.toggleTabStems()"
-            title="Show or Hide Rhythmic Stems on TAB"
-          >
-            TAB Stems
-          </button>
-        }
       </div>
     </header>
     <div class="metadata-bar">
@@ -274,4 +281,9 @@ export class ToolbarComponent {
   onOctaveSelect(val: string): void {
     this.store.setPreferredOctave(val === 'auto' ? null : Number(val));
   }
+
+  onBarlineSelect(val: string): void {
+    this.store.setRightBarline(val as BarlineType);
+  }
+
 }

@@ -65,6 +65,7 @@ function renderTabEvent(
   return `<tabGrp xml:id="${event.id}-tab" dur="${event.duration}"${dots}${stemAttr}>\n${notesXml}\n</tabGrp>`;
 }
 
+
 function renderMeasure(measure: Measure, score: Score, showTabStems = false): string {
   const tuning = score.tuning ?? STANDARD_TUNING_MIDI;
 
@@ -76,7 +77,7 @@ function renderMeasure(measure: Measure, score: Score, showTabStems = false): st
   let tabStaffXml = '';
   if (score.showTablature) {
     const tabLayers = measure.voices.map((v: Voice) => {
-      const eventsXml = v.events.map((ev) => renderTabEvent(ev, tuning, showTabStems)).join('\n        ');
+      const eventsXml = v.events.map((ev) => renderTabEvent(ev, tuning, score.showTabStems)).join('\n        ');
       return `      <layer n="${v.voiceNumber}">\n        ${eventsXml}\n      </layer>`;
     }).join('\n');
     tabStaffXml = `\n      <staff n="2">\n${tabLayers}\n      </staff>`;
@@ -123,7 +124,12 @@ function renderMeasure(measure: Measure, score: Score, showTabStems = false): st
     annotations.push(`      <slur staff="1" startid="#${slur.startNoteId}" endid="#${slur.endNoteId}"/>`);
   }
 
-  return `    <measure n="${measure.number}">
+  const isLastMeasure = measure.number === score.measures.length;
+  const rightBar = measure.rightBarline ?? (isLastMeasure ? 'end' : 'single');
+  const leftAttr = measure.leftBarline ? ` left="${measure.leftBarline}"` : '';
+  const rightAttr = rightBar !== 'single' ? ` right="${rightBar}"` : '';
+
+  return `    <measure n="${measure.number}"${leftAttr}${rightAttr}>
       <staff n="1">
 ${standardLayers}
       </staff>${tabStaffXml}
@@ -138,9 +144,8 @@ export function scoreToMei(score: Score): string {
   const keySig = (score as Score & { keySignature?: string }).keySignature;
   const keySigAttr = keySig ? ` key.sig="${keySig}"` : '';
 
-  const tabStemAttr = score.showTabStems ? ' tab.staff-stem="true"' : '';
   const tabStaffDef = score.showTablature
-    ? `\n              <staffDef n="2" lines="6" notationtype="tab.guitar"${tabStemAttr}>
+    ? `\n              <staffDef n="2" lines="6" notationtype="tab.guitar">
                 <tuning>
                   <course n="1" pname="e" oct="4"/>
                   <course n="2" pname="b" oct="3"/>

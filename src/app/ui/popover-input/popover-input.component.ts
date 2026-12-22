@@ -95,7 +95,7 @@ export class PopoverInputComponent {
   getPlaceholder(mode: string): string {
     switch (mode) {
       case 'fingering': return 'e.g. 1, i, s2 or -2';
-      case 'barre': return 'e.g. C2 or 1/2C5';
+      case 'barre': return 'e.g. C2, 1/2C5 (or empty to clear)';
       case 'meter': return 'e.g. 3/4, 4/4, 6/8';
       case 'key': return 'e.g. C, G, D, Am, Em';
       case 'dynamic': return 'e.g. pp, p, mp, mf, f, ff';

@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { BarlineType } from '../engine/model/score.model';
 import {
-  BarreSpan,
   ChordEvent,
   GuitarNote,
   GuitarString,
@@ -752,6 +752,24 @@ export class ScoreStore {
     this.syncSelectionToCaret();
   }
 
+    setRightBarline(barline: BarlineType): void {
+    const c = this.caret();
+    this.commit((draft) => {
+      const m = draft.measures[c.measureIndex];
+      if (!m) return;
+      m.rightBarline = barline;
+    });
+  }
+
+  toggleLeftRepeat(): void {
+    const c = this.caret();
+    this.commit((draft) => {
+      const m = draft.measures[c.measureIndex];
+      if (!m) return;
+      m.leftBarline = m.leftBarline === 'rptstart' ? undefined : 'rptstart';
+    });
+  }
+
 
   resetScore(): void {
     this.commit((draft) => {
@@ -812,13 +830,6 @@ export class ScoreStore {
   applyBarrePopover(rawInput: string): void {
     const c = this.caret();
     const cleaned = rawInput.trim().toUpperCase();
-    const isHalf = cleaned.includes('2C') || cleaned.startsWith('½');
-    const afterC = cleaned.includes('C') ? (cleaned.split('C').at(-1) ?? '') : cleaned;
-    const digitsOnly = afterC.replace(new RegExp('\\D', 'g'), '');
-    const parsedFret = digitsOnly ? Number(digitsOnly) : 1;
-    const fret = Number.isFinite(parsedFret)
-      ? Math.min(MAX_CLASSICAL_GUITAR_FRET, Math.max(1, parsedFret))
-      : 1;
 
     this.commit((draft) => {
       const measure = draft.measures[c.measureIndex];
@@ -827,25 +838,39 @@ export class ScoreStore {
       const startEv = voice?.events[c.eventIndex];
       if (!startEv) return;
 
+      const startXmlId = startEv.notes.at(0)?.id ?? startEv.id;
+
+      // Remove any existing barre starting on this note (prevents stacking & supports clearing)
+      measure.barres = measure.barres.filter((b) => b.startEventId !== startXmlId);
+
+      // If input is empty, '0', 'NONE', or 'CLEAR', leave it removed
+      if (!cleaned || cleaned === '0' || cleaned === 'NONE' || cleaned === 'CLEAR') {
+        return;
+      }
+
+      const isHalf = cleaned.includes('2C') || cleaned.startsWith('½');
+      const afterC = cleaned.includes('C') ? (cleaned.split('C').at(-1) ?? '') : cleaned;
+      const digitsOnly = afterC.replace(new RegExp('\\D', 'g'), '');
+      const parsedFret = digitsOnly ? Number(digitsOnly) : 1;
+      const fret = Number.isFinite(parsedFret)
+        ? Math.min(MAX_CLASSICAL_GUITAR_FRET, Math.max(1, parsedFret))
+        : 1;
+
       const pitchedEvents = (voice?.events ?? []).filter((ev) => !ev.isRest && ev.notes.length > 0);
       const lastPitchedEv = pitchedEvents.at(-1) ?? startEv;
-
-      const startXmlId = startEv.notes.at(0)?.id ?? startEv.id;
       const endXmlId = lastPitchedEv.notes.at(0)?.id ?? startXmlId;
 
-      const barre: BarreSpan = {
+      measure.barres.push({
         id: createId('barre'),
         fret,
         type: isHalf ? 'half' : 'full',
         startEventId: startXmlId,
         endEventId: endXmlId,
-      };
-      measure.barres.push(barre);
+      });
     });
+
     this.popoverMode.set(null);
   }
-
-
 
   updateMetadata(title: string, composer: string): void {
     this.commit((draft) => {

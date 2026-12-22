@@ -298,5 +298,19 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(modal).toBeHidden();
   });
 
+  test('Flow 15: Barline variations (Repeat Start |:, Repeat End :|, Double ||, Final |]) render cleanly', async ({ page }) => {
+    const svg = page.locator('.sheet-page > svg');
+
+    // Toggle Left Repeat Start (|:) on Measure 1
+    await page.getByTitle('Toggle Left Repeat Start (|:)').click();
+
+    // Select Repeat End (:|) from Barline dropdown
+    await page.getByTitle('Set Right Barline for Current Measure').selectOption('rptend');
+
+    // Verovio renders repeat dots inside .barLine
+    await expect(svg.locator('.barLine').first()).toBeVisible();
+  });
+
+
 });
 

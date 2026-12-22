@@ -69,7 +69,12 @@ export interface Measure {
   voices: Voice[];
   barres: BarreSpan[];
   slurs: SlurSpan[];
+  rightBarline?: BarlineType;
+  leftBarline?: 'rptstart';
 }
+
+export type BarlineType = 'single' | 'dbl' | 'end' | 'rptend' | 'rptboth';
+
 
 export interface Score {
   title: string;
