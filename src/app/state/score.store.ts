@@ -10,6 +10,7 @@ import {
   RightHandFinger,
   LeftHandFinger,  
   BarlineType,
+  PageNumberPosition,
 } from '../engine/model/score.model';
 import { GuitarStaffData } from '../engine/model/score.model';
 import {
@@ -948,10 +949,19 @@ export class ScoreStore {
     this.popoverMode.set(null);
   }
 
-  updateMetadata(title: string, composer: string): void {
+  updateMetadata(title: string, composer: string, subtitle?: string): void {
     this.commit((draft) => {
       draft.title = title.trim() || 'Untitled Classical Guitar Piece';
-      draft.composer = composer.trim() || 'Composer';
+      draft.composer = composer.trim();
+      if (subtitle !== undefined) {
+        draft.subtitle = subtitle.trim();
+      }
+    });
+  }
+
+  setPageNumberPosition(position: PageNumberPosition): void {
+    this.commit((draft) => {
+      draft.pageNumberPosition = position;
     });
   }
 

@@ -3,11 +3,11 @@ import { test, expect } from '@playwright/test';
 test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.sheet-page > svg')).toBeVisible();
+    await expect(page.locator('.svg-host > svg')).toBeVisible();
   });
 
   test('1. Initial render displays clean Standard Notation and toggles Linked 6-Line TAB', async ({ page }) => {
-    const svg = page.locator('.sheet-page > svg');
+    const svg = page.locator('.svg-host > svg');
     await expect(svg.locator('.staff')).toHaveCount(1);
     await expect(svg.locator('#rest-init-1').first()).toBeVisible();
 
@@ -27,7 +27,7 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
     const statusBar = page.locator('.engraver-statusbar');
     await expect(statusBar).toContainText('E4');
 
-    const tabStaff = page.locator('.sheet-page > svg .staff').nth(1);
+    const tabStaff = page.locator('.svg-host > svg .staff').nth(1);
     await expect(tabStaff).toContainText('0');
 
     await page.keyboard.press('ArrowUp');
@@ -43,7 +43,7 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
     await expect(statusBar).toContainText('C4');
 
     await page.keyboard.press('Control+z');
-    await expect(page.locator('.sheet-page > svg .notehead')).toHaveCount(0);
+    await expect(page.locator('.svg-host > svg .notehead')).toHaveCount(0);
 
     await page.keyboard.press('Control+y');
     await expect(statusBar).toContainText('C4');
@@ -72,13 +72,13 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
     await popoverInput.fill('2, m, s3');
     await popoverInput.press('Enter');
 
-    const svgText = await page.locator('.sheet-page > svg').textContent();
+    const svgText = await page.locator('.svg-host > svg').textContent();
     expect(svgText).toContain('2');
     expect(svgText).toContain('m');
   });
 
   test('6. Append Measure (N) adds a second bar', async ({ page }) => {
-    const measures = page.locator('.sheet-page > svg .measure');
+    const measures = page.locator('.svg-host > svg .measure');
     await expect(measures).toHaveCount(1);
     await page.keyboard.press('n');
     await expect(measures).toHaveCount(2);
@@ -121,7 +121,7 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowRight');
 
-    const halfNoteHead = page.locator('.sheet-page > svg .notehead').first();
+    const halfNoteHead = page.locator('.svg-host > svg .notehead').first();
     await halfNoteHead.click();
 
     const statusBar = page.locator('.engraver-statusbar');

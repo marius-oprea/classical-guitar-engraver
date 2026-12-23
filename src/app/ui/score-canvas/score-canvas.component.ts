@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   inject,
+  signal
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { VerovioService } from '../../engine/verovio.service';
@@ -212,4 +213,30 @@ export class ScoreCanvasComponent {
       this.store.selectElement(bestId);
     }
   }
+
+  readonly editingField = signal<'title' | 'subtitle' | 'composer' | null>(null);
+
+  startHeaderEdit(field: 'title' | 'subtitle' | 'composer'): void {
+    this.editingField.set(field);
+    setTimeout(() => {
+      const input = document.querySelector('.inline-header-input') as HTMLInputElement | null;
+      input?.focus();
+      input?.select();
+    }, 0);
+  }
+
+  commitHeaderEdit(field: 'title' | 'subtitle' | 'composer', value: string): void {
+    if (this.editingField() !== field) return;
+    const s = this.store.score();
+    if (field === 'title') {
+      this.store.updateMetadata(value, s.composer, s.subtitle);
+    } else if (field === 'subtitle') {
+      this.store.updateMetadata(s.title, s.composer, value);
+    } else {
+      this.store.updateMetadata(s.title, value, s.subtitle);
+    }
+    this.editingField.set(null);
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
 }

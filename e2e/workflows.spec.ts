@@ -3,11 +3,11 @@ import { test, expect } from '@playwright/test';
 test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.sheet-page > svg')).toBeVisible();
+    await expect(page.locator('.svg-host > svg')).toBeVisible();
   });
 
   test('Flow 1: Polyphonic melody (V1) + bass accompaniment (V2) engraving', async ({ page }) => {
-    const svg = page.locator('.sheet-page > svg');
+    const svg = page.locator('.svg-host > svg');
     const measures = svg.locator('.measure');
 
     await page.keyboard.press('5');
@@ -17,7 +17,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('e');
     await expect(measures).toHaveCount(2);
 
-    await page.locator('.sheet-page > svg .notehead').first().click();
+    await page.locator('.svg-host > svg .notehead').first().click();
     await page.keyboard.press('v');
     await page.keyboard.press('6');
     await page.keyboard.press('Alt+2');
@@ -30,7 +30,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 2: Chord stacking (Shift+Note) and Delete/Backspace clearing', async ({ page }) => {
-    const stdStaff = page.locator('.sheet-page > svg .staff').first();
+    const stdStaff = page.locator('.svg-host > svg .staff').first();
     const statusBar = page.locator('.engraver-statusbar');
 
     await page.keyboard.press('5');
@@ -53,7 +53,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('f');
-    await page.locator('.sheet-page > svg .notehead').first().click();
+    await page.locator('.svg-host > svg .notehead').first().click();
 
     await page.keyboard.press('Shift+F');
     const input = page.locator('.popover-box input');
@@ -71,7 +71,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('l');
     await page.keyboard.press('h');
 
-    const svg = page.locator('.sheet-page > svg');
+    const svg = page.locator('.svg-host > svg');
     await expect(svg).toContainText('1');
     await expect(svg).toContainText('i');
     await expect(svg).toContainText('½CV');
@@ -86,7 +86,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('.');
-    await expect(page.locator('.sheet-page > svg .dots')).toHaveCount(1);
+    await expect(page.locator('.svg-host > svg .dots')).toHaveCount(1);
 
     await page.keyboard.press('=');
     await expect(statusBar).toContainText('E♯4');
@@ -99,7 +99,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
 
   test('Flow 5: Auto-measure rollover and cross-measure ArrowLeft/ArrowRight navigation', async ({ page }) => {
     const statusBar = page.locator('.engraver-statusbar');
-    const measures = page.locator('.sheet-page > svg .measure');
+    const measures = page.locator('.svg-host > svg .measure');
 
     await page.keyboard.press('5');
     await page.keyboard.press('c');
@@ -136,16 +136,23 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(statusBar).toContainText('G4');
   });
 
-   test('Flow 7: Title/Composer metadata + Time Signature (Shift+M) + Key Signature (Shift+K)', async ({ page }) => {
-    const titleInput = page.locator('.engraver-topbar .meta-field input').nth(0);
-    const composerInput = page.locator('.engraver-topbar .meta-field input').nth(1);
-
+  test('Flow 7: Direct-on-page Title/Subtitle/Composer editing + Time Signature (Shift+M) + Key Signature (Shift+K)', async ({ page }) => {
+    await page.locator('.title-btn').click();
+    const titleInput = page.locator('.title-input');
     await titleInput.fill('Capricho Árabe');
     await titleInput.press('Enter');
-    await composerInput.fill('Francisco Tárrega');
-    await composerInput.press('Enter');
-    await composerInput.blur();
 
+    await page.locator('.subtitle-btn').click();
+    const subInput = page.locator('.subtitle-input');
+    await subInput.fill('Serenata — Andante');
+    await subInput.press('Enter');
+
+    await page.locator('.composer-btn').click();
+    const compInput = page.locator('.composer-input');
+    await compInput.fill('Francisco Tárrega');
+    await compInput.press('Enter');
+
+    await page.locator('.sheet-page').click({ position: { x: 80, y: 40 } });
     await page.keyboard.press('Shift+M');
     const popover = page.locator('.popover-box input');
     await expect(popover).toBeVisible();
@@ -159,11 +166,10 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await popover.press('Enter');
     await expect(popover).toBeHidden();
 
-    const svg = page.locator('.sheet-page > svg');
-    const svgText = await svg.textContent();
-    expect(svgText).toContain('Capricho Árabe');
-    expect(svgText).toContain('Francisco Tárrega');
-    await expect(svg.locator('.keySig')).toHaveCount(1);
+    await expect(page.locator('.title-btn')).toContainText('Capricho Árabe');
+    await expect(page.locator('.subtitle-btn')).toContainText('Serenata — Andante');
+    await expect(page.locator('.composer-btn')).toContainText('Francisco Tárrega');
+    await expect(page.locator('.svg-host > svg .keySig')).toHaveCount(1);
   });
 
   test('Flow 8: Select Mode (Escape) protects score from accidental note overwrites', async ({ page }) => {
@@ -203,7 +209,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 10: Deleting one note from a multi-note chord keeps the remaining notes intact', async ({ page }) => {
-    const stdStaff = page.locator('.sheet-page > svg .staff').first();
+    const stdStaff = page.locator('.svg-host > svg .staff').first();
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
@@ -226,7 +232,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 12: Time signature strictly prevents measure overflow when adding notes or rests', async ({ page }) => {
-    const m1StdStaff = page.locator('.sheet-page > svg .measure').first().locator('.staff').first();
+    const m1StdStaff = page.locator('.svg-host > svg .measure').first().locator('.staff').first();
     await page.keyboard.press('5');
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Space');
@@ -246,7 +252,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(statusBar).toContainText('B4');
 
     await page.keyboard.press('7');
-    const m1Rests = page.locator('.sheet-page > svg .measure').first().locator('.staff').first().locator('.layer').first().locator('.rest');
+    const m1Rests = page.locator('.svg-host > svg .measure').first().locator('.staff').first().locator('.layer').first().locator('.rest');
     await expect(m1Rests).toHaveCount(0);
   });
 
@@ -264,7 +270,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 15: Barline variations (Repeat Start |:, Repeat End :|, Double ||, Final |]) render cleanly', async ({ page }) => {
-    const svg = page.locator('.sheet-page > svg');
+    const svg = page.locator('.svg-host > svg');
     await page.getByTitle('Toggle Left Repeat Start (|:)').click();
     await page.getByTitle('Set Right Barline for Current Measure').selectOption('rptend');
     await expect(svg.locator('.barLine').first()).toBeVisible();
@@ -272,7 +278,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
 
   test('Flow 16: Insert Measure Before (Shift+N) and After (N) relative to cursor position', async ({ page }) => {
     const statusBar = page.locator('.engraver-statusbar');
-    const measures = page.locator('.sheet-page > svg .measure');
+    const measures = page.locator('.svg-host > svg .measure');
 
     await page.keyboard.press('5');
     await page.keyboard.press('e');
@@ -295,7 +301,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
 
   test('Flow 17: Clicking empty measures or rests selects them and system-start bars keep trailing rests', async ({ page }) => {
     const statusBar = page.locator('.engraver-statusbar');
-    const measures = page.locator('.sheet-page > svg .measure');
+    const measures = page.locator('.svg-host > svg .measure');
 
     // Append 3 measures (total 4 bars -> Bar 4 wraps onto Row 2)
     await page.keyboard.press('n');
@@ -320,7 +326,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
 
   test('Flow 18: Clicking empty staff space selects measure reliably and barline selector syncs per measure', async ({ page }) => {
     const statusBar = page.locator('.engraver-statusbar');
-    const measures = page.locator('.sheet-page > svg .measure');
+    const measures = page.locator('.svg-host > svg .measure');
     const barSelect = page.getByTitle('Set Right Barline for Current Measure');
 
     await page.keyboard.press('n');

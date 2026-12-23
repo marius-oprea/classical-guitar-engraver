@@ -84,16 +84,23 @@ export interface Measure {
 
 export type BarlineType = 'single' | 'dbl' | 'end' | 'rptend' | 'rptboth';
 
+export type PageNumberPosition = 'top-right' | 'bottom-center' | 'bottom-right' | 'hidden';
 
 export interface Score {
+  id?: string;
   title: string;
+  subtitle?: string;
   composer: string;
-  arranger?: string;
-  showTablature: boolean;     // Toggle linked 6-line TAB staff
-  showTabStems?: boolean;
-  showStringNumbers?: boolean;
+  pageNumberPosition?: PageNumberPosition;
+  tempoBpm?: number;
+  tuning: [number, number, number, number, number, number];
+  showTablature: boolean;
+  showTabStems: boolean;
+  showStringNumbers: boolean;
   isDuet?: boolean;
-  tuning: [number, number, number, number, number, number]; // MIDI note numbers for strings 1..6 (Standard: [64, 59, 55, 50, 45, 40])
-  scordaturaLabel?: string;   // e.g., "â‘¥ = D"
+  keySignature?: string;
   measures: Measure[];
 }
+
+
+

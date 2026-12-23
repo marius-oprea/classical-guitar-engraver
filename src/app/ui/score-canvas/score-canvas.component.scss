@@ -1,91 +1,122 @@
 .engraving-viewport {
   display: flex;
   justify-content: center;
-  padding: 28px 16px 80px;
+  padding: calc(var(--topbar-h, 52px) + 28px) 28px 68px 324px;
   background: var(--bg-desk);
-  min-height: calc(100vh - 96px);
+  min-height: 100vh;
+  box-sizing: border-box;
   overflow-y: auto;
+  transition: padding 0.18s ease;
 }
 
-.loading-banner {
-  padding: 24px 32px;
-  background: var(--sheet-paper);
-  border-radius: 8px;
+body:has(.engraver-sidebar.collapsed) .engraving-viewport {
+  padding-left: 80px;
+}
+
+.page-header-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 36px 4px;
+  gap: 4px;
+}
+
+.inline-header-btn {
+  background: transparent;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  color: var(--sheet-ink);
+  font-family: 'Times New Roman', Georgia, serif;
+  cursor: pointer;
+  padding: 2px 12px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.inline-header-btn:hover {
+  border-color: var(--accent-primary);
+  background: rgba(122, 46, 46, 0.04);
+}
+
+.inline-header-btn.is-placeholder {
+  opacity: 0.42;
+  font-size: 13px;
+}
+
+.title-btn,
+.title-input {
+  font-size: 26px;
   font-weight: 500;
-  color: var(--text-primary);
-  box-shadow: var(--sheet-shadow);
+  text-align: center;
+}
+
+.subtitle-btn,
+.subtitle-input {
+  font-size: 15px;
+  font-style: italic;
+  text-align: center;
+}
+
+.composer-row {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
+.composer-btn,
+.composer-input {
+  font-size: 15px;
+  text-align: right;
+}
+
+.inline-header-input {
+  background: var(--bg-btn);
+  color: var(--sheet-ink);
+  border: 1.5px solid var(--accent-primary);
+  border-radius: 6px;
+  font-family: 'Times New Roman', Georgia, serif;
+  padding: 3px 12px;
+  width: min(560px, 90%);
+  outline: none;
+}
+
+.composer-input {
+  width: min(280px, 60%);
+}
+
+:host ::ng-deep .sheet-page .pgHead {
+  display: none;
 }
 
 .sheet-page {
   background: var(--sheet-paper);
   width: 100%;
-  max-width: 980px;
+  max-width: 960px;
   min-height: 1120px;
   box-shadow: var(--sheet-shadow);
-  border-radius: 3px;
-  padding: 16px;
+  border-radius: 2px;
+  padding: 20px;
+  box-sizing: border-box;
+  scroll-margin-top: calc(var(--topbar-h, 52px) + 28px);
   cursor: default;
+  transition: background-color 0.2s ease;
 }
 
-:host ::ng-deep .sheet-page svg {
-  width: 100%;
-  height: auto;
-  display: block;
+.page-header-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 36px 4px;
+  gap: 4px;
+  scroll-margin-top: calc(var(--topbar-h, 52px) + 28px);
 }
 
-:host ::ng-deep .sheet-page > svg .staff:nth-of-type(2) .rest {
-  display: none;
-}
-
-:host ::ng-deep .sheet-page .measure-hit-area,
-:host ::ng-deep .sheet-page .hit-target {
-  stroke: none !important;
-  cursor: pointer;
-}
-
-:host ::ng-deep .sheet-page .measure:hover .measure-hit-area {
-  fill: rgba(120, 68, 43, 0.06);
-}
-
-:host ::ng-deep .sheet-page .note,
-:host ::ng-deep .sheet-page .rest,
-:host ::ng-deep .sheet-page .mRest,
-:host ::ng-deep .sheet-page .fing,
-:host ::ng-deep .sheet-page .dir,
-:host ::ng-deep .sheet-page .slur,
-:host ::ng-deep .sheet-page .dynam {
-  cursor: pointer;
-}
-
-:host ::ng-deep .sheet-page .note:hover,
-:host ::ng-deep .sheet-page .rest:hover,
-:host ::ng-deep .sheet-page .mRest:hover,
-:host ::ng-deep .sheet-page .fing:hover,
-:host ::ng-deep .sheet-page .dir:hover,
-:host ::ng-deep .sheet-page .slur:hover,
-:host ::ng-deep .sheet-page .dynam:hover {
-  fill: #0284c7;
-  stroke: #0284c7;
-}
-
-:host ::ng-deep .sheet-page .is-selected-caret {
-  fill: #0284c7 !important;
-  stroke: #0284c7 !important;
-}
 
 @media print {
-  .engraving-viewport {
-    padding: 0;
-    background: #ffffff;
+  .inline-header-btn.is-placeholder {
+    display: none;
   }
-  .sheet-page {
-    box-shadow: none;
-    max-width: 100%;
-    padding: 0;
-    background: #ffffff;
-  }
-  :host ::ng-deep .sheet-page .is-selected-caret {
-    fill: #000000 !important;
-    stroke: #000000 !important;
+  .inline-header-btn {
+    border-color: transparent !important;
   }
 }

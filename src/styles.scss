@@ -1,62 +1,101 @@
-:root,
-[data-theme='paper'] {
-  --bg-desk: #f3efe6;
-  --bg-toolbar: #faf7f0;
-  --bg-subbar: #f0ebe0;
-  --bg-strip: #e8e1d3;
-  --bg-btn: #ffffff;
-  --bg-btn-hover: #efe9dc;
-  --border-ui: #d6cebe;
-  --text-primary: #2b2520;
-  --text-muted: #6b6156;
-  --accent-primary: #78442b;
-  --accent-active-bg: #6b3e26;
-  --accent-active-border: #8c5335;
-  --accent-write: #b84a27;
-  --accent-voice-bg: #ebe4d8;
-  --accent-voice-text: #4a3525;
-  --sheet-paper: #fffdf9;
-  --sheet-shadow: 0 12px 32px rgba(58, 43, 30, 0.14);
+:root {
+  --topbar-h: 52px;
+  --sidebar-w: 292px;
 }
 
-[data-theme='studio'] {
-  --bg-desk: #1e2024;
-  --bg-toolbar: #272a30;
-  --bg-subbar: #2f333a;
-  --bg-strip: #22252a;
-  --bg-btn: #353941;
-  --bg-btn-hover: #434852;
-  --border-ui: #454b56;
-  --text-primary: #f1f3f5;
-  --text-muted: #a6adbb;
-  --accent-primary: #f59e0b;
-  --accent-active-bg: #0284c7;
-  --accent-active-border: #38bdf8;
-  --accent-write: #ea580c;
-  --accent-voice-bg: #2e3446;
-  --accent-voice-text: #cbd5e1;
-  --sheet-paper: #fcfbf7;
-  --sheet-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+@media (max-width: 1360px) {
+  :root {
+    --topbar-h: 96px;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --topbar-h: 138px;
+  }
+}
+
+:root,
+[data-theme='ivory'] {
+  --bg-desk: #EDE8DF;
+  --bg-toolbar: #F8F5EF;
+  --bg-subbar: #F8F5EF;
+  --bg-strip: #E5DFD4;
+  --bg-btn: #FFFFFF;
+  --bg-btn-hover: #EFECE5;
+  --border-ui: #DCD5C7;
+  --text-primary: #2B2723;
+  --text-muted: #6E665F;
+  --accent-primary: #7A2E2E;
+  --accent-active-bg: #7A2E2E;
+  --accent-active-border: #632222;
+  --accent-write: #7A2E2E;
+  --accent-voice-bg: #EBE6DC;
+  --accent-voice-text: #4A3F7A;
+  --sheet-paper: #FFFDF7;
+  --sheet-ink: #2B2723;
+  --sheet-shadow: 0 12px 32px rgba(43, 39, 35, 0.14);
+  --color-lhand: #1F5C8B;
+  --color-rhand: #8A4B0F;
+  --color-string: #4E6B2F;
+  --color-voice2: #4A3F7A;
+  --color-selection: #F3DEDA;
+  --color-selection-stroke: #7A2E2E;
+}
+
+[data-theme='rosewood'] {
+  --bg-desk: #171210;
+  --bg-toolbar: #221B18;
+  --bg-subbar: #221B18;
+  --bg-strip: #1C1614;
+  --bg-btn: #2E2521;
+  --bg-btn-hover: #3B302B;
+  --border-ui: #3E332E;
+  --text-primary: #F1E9DF;
+  --text-muted: #A89B8E;
+  --accent-primary: #D9A05B;
+  --accent-active-bg: #D9A05B;
+  --accent-active-border: #E5B478;
+  --accent-active-text: #171210;
+  --accent-write: #D9A05B;
+  --accent-voice-bg: #2E2521;
+  --accent-voice-text: #C3B2F0;
+  --sheet-paper: #2B2421;
+  --sheet-ink: #F1E9DF;
+  --sheet-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --color-lhand: #86BDE8;
+  --color-rhand: #F0A58C;
+  --color-string: #A9CB84;
+  --color-voice2: #C3B2F0;
+  --color-selection: #4A3822;
+  --color-selection-stroke: #D9A05B;
 }
 
 [data-theme='slate'] {
-  --bg-desk: #e2e8f0;
-  --bg-toolbar: #0f172a;
-  --bg-subbar: #162032;
-  --bg-strip: #1e293b;
-  --bg-btn: #1e293b;
-  --bg-btn-hover: #334155;
-  --border-ui: #334155;
-  --text-primary: #f8fafc;
-  --text-muted: #94a3b8;
-  --accent-primary: #38bdf8;
-  --accent-active-bg: #0284c7;
-  --accent-active-border: #38bdf8;
-  --accent-write: #ea580c;
-  --accent-voice-bg: #1e1b4b;
-  --accent-voice-text: #c7d2fe;
-  --sheet-paper: #ffffff;
-  --sheet-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+  --bg-desk: #E4E8EC;
+  --bg-toolbar: #F5F7F9;
+  --bg-subbar: #F5F7F9;
+  --bg-strip: #DCE2E8;
+  --bg-btn: #FFFFFF;
+  --bg-btn-hover: #EBF0F5;
+  --border-ui: #D0D7DE;
+  --text-primary: #1D2730;
+  --text-muted: #576574;
+  --accent-primary: #1F6F6B;
+  --accent-active-bg: #1F6F6B;
+  --accent-active-border: #175754;
+  --accent-write: #1F6F6B;
+  --accent-voice-bg: #E6ECEF;
+  --accent-voice-text: #7B2D73;
+  --sheet-paper: #FFFFFF;
+  --sheet-ink: #1D2730;
+  --sheet-shadow: 0 12px 30px rgba(29, 39, 48, 0.14);
+  --color-lhand: #2456A6;
+  --color-rhand: #A3421C;
+  --color-string: #5B6B12;
+  --color-voice2: #7B2D73;
+  --color-selection: #D5ECEA;
+  --color-selection-stroke: #1F6F6B;
 }
 
 html,
@@ -66,14 +105,16 @@ body {
   background: var(--bg-desk);
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  scroll-padding-top: calc(var(--topbar-h, 52px) + 28px);
   transition: background-color 0.2s ease, color 0.2s ease;
 }
+
 
 @media (pointer: coarse), (max-width: 1024px) {
   button,
   select,
   input {
-    min-height: 34px;
-    font-size: 13px;
+    min-height: 40px;
+    font-size: 13.5px;
   }
 }

@@ -128,9 +128,22 @@ export function scoreToMei(score: Score): string {
   const firstMeasure = score.measures.at(0);
   const beats = firstMeasure?.timeSignature?.beats ?? 4;
   const beatType = firstMeasure?.timeSignature?.beatType ?? 4;
-  const keySig = (score as Score & { keySignature?: string }).keySignature;
+  const keySig = score.keySignature;
   const keySigAttr = keySig ? ` key.sig="${keySig}"` : '';
   const meterAttr = ` meter.count="${beats}" meter.unit="${beatType}"`;
+  const pagePos = score.pageNumberPosition ?? 'top-right';
+
+  const subtitleXml = score.subtitle?.trim()
+    ? `\n              <rend halign="center" valign="top" fontsize="12pt" fontstyle="italic">${escapeXml(score.subtitle)}</rend>`
+    : '';
+  const topPageNumXml = pagePos === 'top-right'
+    ? `\n              <rend halign="right" valign="top" fontsize="10pt">1</rend>`
+    : '';
+  const pgFootXml = pagePos === 'bottom-center'
+    ? `\n            <pgFoot>\n              <rend halign="center" valign="bottom" fontsize="10pt">- 1 -</rend>\n            </pgFoot>`
+    : pagePos === 'bottom-right'
+      ? `\n            <pgFoot>\n              <rend halign="right" valign="bottom" fontsize="10pt">1</rend>\n            </pgFoot>`
+      : '';
 
   const buildTabDef = (n: number) => `
               <staffDef n="${n}" lines="6" notationtype="tab.guitar">
@@ -173,10 +186,10 @@ export function scoreToMei(score: Score): string {
       <mdiv>
         <score>
           <scoreDef${meterAttr}>
-            <pgHead>
-              <rend halign="center" valign="top" fontsize="18pt">${escapeXml(score.title)}</rend>
+            <pgHead>${topPageNumXml}
+              <rend halign="center" valign="top" fontsize="18pt">${escapeXml(score.title)}</rend>${subtitleXml}
               <rend halign="right" valign="bottom" fontsize="11pt">${escapeXml(score.composer)}</rend>
-            </pgHead>
+            </pgHead>${pgFootXml}
             <staffGrp${grpSymbolAttr}>
               ${staffDefs}
             </staffGrp>
@@ -190,7 +203,6 @@ ${measuresXml}
   </music>
 </mei>`;
 }
-
 
 function renderTabEvent(
   event: ChordEvent,

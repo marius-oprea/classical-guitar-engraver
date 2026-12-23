@@ -1,12 +1,15 @@
-<!-- Single-Row Compact Top Document Header -->
+<!-- Single-Row Studio Top Document Header -->
 <header class="engraver-topbar">
   <div class="topbar-left">
     <button
-      class="icon-btn"
+      class="icon-btn mobile-tools-btn"
       (click)="toggleSidebar()"
-      [title]="sidebarCollapsed() ? 'Expand Tool Panel' : 'Collapse Tool Panel for Full A4 View'"
+      title="Toggle Notation Tools Drawer"
     >
-      {{ sidebarCollapsed() ? '☰ Tools' : '◧ Hide' }}
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+      <span>Tools</span>
     </button>
 
     <button
@@ -15,36 +18,90 @@
       (click)="store.toggleWriteMode()"
       title="Toggle Write Mode / Select Mode (Esc)"
     >
-      {{ store.writeMode() ? '✎ Write' : '↖ Select' }}
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        @if (store.writeMode()) {
+          <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+        } @else {
+          <path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
+        }
+      </svg>
+      <span>{{ store.writeMode() ? 'Write' : 'Select' }}</span>
     </button>
 
-    <button class="icon-btn" (click)="store.undo()" title="Undo (Ctrl+Z)">↶</button>
-    <button class="icon-btn" (click)="store.redo()" title="Redo (Ctrl+Y)">↷</button>
+    <button class="icon-btn" (click)="store.undo()" title="Undo (Ctrl+Z)">
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 7v6h6M3 13a9 9 0 1 0 3-7.7L3 7"/>
+      </svg>
+    </button>
 
-    <label class="meta-field">
-      <input
-        type="text"
-        [value]="store.score().title"
-        (change)="store.updateMetadata(titleInput.value, store.score().composer)"
-        #titleInput
-        placeholder="Piece Title"
-        title="Piece Title"
-      />
-    </label>
-
-    <label class="meta-field">
-      <input
-        type="text"
-        [value]="store.score().composer"
-        (change)="store.updateMetadata(store.score().title, compInput.value)"
-        #compInput
-        placeholder="Composer"
-        title="Composer"
-      />
-    </label>
+    <button class="icon-btn" (click)="store.redo()" title="Redo (Ctrl+Y)">
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 7v6h-6M21 13a9 9 0 1 1-3-7.7L21 7"/>
+      </svg>
+    </button>
   </div>
 
+  <!-- Center Transport & Metronome Cluster -->
+  <div class="topbar-center">
+    <button
+      class="transport-btn"
+      [class.active]="isPlaying()"
+      (click)="togglePlayback()"
+      title="Play / Stop Score Audio Preview"
+    >
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        @if (isPlaying()) {
+          <rect x="6" y="6" width="12" height="12" rx="1"/>
+        } @else {
+          <polygon points="6 4 20 12 6 20 6 4"/>
+        }
+      </svg>
+      <span>{{ isPlaying() ? 'Stop' : 'Play' }}</span>
+    </button>
+
+    <label class="bpm-box" title="Playback & Metronome Tempo (BPM)">
+      <span class="bpm-label">BPM</span>
+      <input
+        type="number"
+        min="30"
+        max="240"
+        [value]="tempoBpm()"
+        (change)="updateTempo(bpmInput.value)"
+        #bpmInput
+      />
+    </label>
+
+    <button
+      class="transport-btn"
+      [class.active]="metronomeOn()"
+      (click)="toggleMetronome()"
+      title="Toggle Audible Metronome Click"
+    >
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2 6 21h12L12 2Z"/><path d="M12 15 18 7"/>
+      </svg>
+      <span>Metronome</span>
+    </button>
+  </div>
+
+  <!-- Right File, Export, View & Theme Cluster -->
   <div class="topbar-right">
+    <button class="action-btn" (click)="store.resetScore()" title="New Blank Score">New</button>
+    <button class="action-btn" (click)="openSaveMock()" title="Save Project (.guitar.json)">Save</button>
+    <button class="action-btn" (click)="openLoadMock()" title="Open Project (.guitar.json)">Open</button>
+
+    <select
+      class="oct-select"
+      (change)="openExportMock($any(expSel.value)); expSel.value = ''"
+      #expSel
+      title="Export Sheet Music (MEI, SVG, PDF)"
+    >
+      <option value="">Export...</option>
+      <option value="PDF">Export PDF / Print</option>
+      <option value="SVG">Export SVG Vector</option>
+      <option value="MEI">Export MEI 5.0 XML</option>
+    </select>
+
     <button
       class="action-btn"
       [class.active]="store.score().showTablature"
@@ -60,7 +117,7 @@
       (click)="store.toggleDuet()"
       title="Toggle 2-Guitar Duet Mode (Student + Teacher)"
     >
-      {{ store.score().isDuet ? '🎸🎸 Duet ON' : '🎸 Solo' }}
+      {{ store.score().isDuet ? 'Duet ON' : 'Solo' }}
     </button>
 
     @if (store.score().isDuet) {
@@ -78,23 +135,42 @@
       [value]="theme()"
       (change)="setTheme(themeSel.value)"
       #themeSel
-      title="Switch Visual Theme (Warm Paper, Studio Dark, Classic Slate)"
+      title="Switch Visual Theme"
     >
-      <option value="paper">🎨 Paper</option>
-      <option value="studio">🎨 Studio Dark</option>
-      <option value="slate">🎨 Slate</option>
+      <option value="ivory">Ivory Manuscript</option>
+      <option value="rosewood">Rosewood Night</option>
+      <option value="slate">Slate Studio</option>
     </select>
 
-    <button class="action-btn" (click)="store.resetScore()" title="Clear Score & Start New Piece">New</button>
-    <button class="action-btn" (click)="store.toggleHelp()" title="Open User Manual & Quick Start (F1)">❓ Guide (F1)</button>
+    <button class="action-btn" (click)="store.toggleHelp()" title="Open User Manual & Quick Start (F1)">Guide</button>
   </div>
 </header>
-
 <!-- Collapsible Left Engraving Side Panel -->
 <aside class="engraver-sidebar" [class.collapsed]="sidebarCollapsed()" aria-label="Engraving Tools">
+  <div class="sidebar-header">
+    @if (!sidebarCollapsed()) {
+      <span class="sidebar-brand">Notation Tools</span>
+    }
+    <button
+      class="panel-toggle-btn"
+      (click)="toggleSidebar()"
+      [title]="sidebarCollapsed() ? 'Show Notation Tools Panel' : 'Hide Notation Tools Panel'"
+    >
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        @if (sidebarCollapsed()) {
+          <path d="m9 18 6-6-6-6"/>
+        } @else {
+          <path d="m15 18-6-6 6-6"/>
+        }
+      </svg>
+      @if (!sidebarCollapsed()) {
+        <span>Hide</span>
+      }
+    </button>
+  </div>
+
   @if (sidebarCollapsed()) {
     <div class="collapsed-strip">
-      <button (click)="toggleSidebar()" title="Expand Tool Panel">»</button>
       @for (d of durations; track d.code) {
         <button
           [class.active]="store.activeDuration() === d.code"
@@ -128,10 +204,10 @@
         </div>
         <div class="row-2">
           <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">
-            • Dot (.)
+            <span>• Dot (.)</span>
           </button>
           <button (click)="store.insertRest()" title="Insert Rest (Space)">
-            𝄽 Rest (Space)
+            <span>𝄽 Rest (Space)</span>
           </button>
         </div>
       </section>
@@ -146,11 +222,11 @@
               (click)="store.insertPitch(step, $event.shiftKey)"
               [title]="'Enter Note ' + step + ' (or Shift+Click to Stack Chord)'"
             >
-              ♩{{ step }}
+              {{ step }}
             </button>
           }
           <button (click)="store.deleteSelected(true)" title="Delete Selected Note or Symbol (Delete/Backspace)">
-            ⌫ Del
+            <span>Del</span>
           </button>
         </div>
         <div class="grid-3">
@@ -164,12 +240,12 @@
       <section class="panel-card">
         <div class="panel-title">Voice, Octave &amp; String</div>
         <button class="voice-btn full-w" (click)="store.cycleVoice()" title="Switch Voice 1 / Voice 2 (Key V)">
-          {{ store.activeVoiceLabel() }}
+          <span>{{ store.activeVoiceLabel() }}</span>
         </button>
 
         <div class="row-2">
-          <button (click)="store.transposeSelected('octaveDown')" title="Shift -1 Octave (Shift+↓)">⬇ Oct</button>
-          <button (click)="store.transposeSelected('octaveUp')" title="Shift +1 Octave (Shift+↑)">⬆ Oct</button>
+          <button (click)="store.transposeSelected('octaveDown')" title="Shift -1 Octave (Shift+↓)">-Oct</button>
+          <button (click)="store.transposeSelected('octaveUp')" title="Shift +1 Octave (Shift+↑)">+Oct</button>
         </div>
 
         <select
@@ -206,8 +282,8 @@
       <section class="panel-card">
         <div class="panel-title">Guitar Techniques</div>
         <div class="row-2">
-          <button (click)="store.popoverMode.set('fingering')" title="Fingering & String (Shift+F)">🖐️ Finger (⇧F)</button>
-          <button (click)="store.popoverMode.set('barre')" title="Barre Cejilla (Alt+B)">➖ Barre (⌥B)</button>
+          <button (click)="store.popoverMode.set('fingering')" title="Fingering & String (Shift+F)">Finger (⇧F)</button>
+          <button (click)="store.popoverMode.set('barre')" title="Barre Cejilla (Alt+B)">Barre (⌥B)</button>
         </div>
         <div class="row-2">
           <button (click)="store.toggleSlurToNext()" title="Slur / Hammer-on / Pull-off (Key L)">⌒ Slur (L)</button>
@@ -219,11 +295,11 @@
       <section class="panel-card">
         <div class="panel-title">Measures &amp; Score</div>
         <div class="row-2">
-          <button (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Insert / Shift+N)">⬅➕ Bar</button>
-          <button (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (Key N)">➕ Bar ➡</button>
+          <button (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Insert / Shift+N)">+ Bar Before</button>
+          <button (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (Key N)">+ Bar After</button>
         </div>
         <div class="row-3">
-          <button (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">🗑️ Bar</button>
+          <button (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">Del Bar</button>
           <button (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)">𝄆 |:</button>
           <button
             [class.active]="store.selectedMeasureRightBarline() === 'rptend'"
@@ -247,16 +323,59 @@
           <option value="rptboth">Barline: :|: (Repeat Both)</option>
         </select>
         <div class="row-3">
-          <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">⏱️ Meter</button>
-          <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">🎼 Key</button>
-          <button (click)="store.popoverMode.set('dynamic')" title="Dynamic Marking (Shift+D)">🔊 Dyn</button>
+          <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">Meter</button>
+          <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">Key</button>
+          <button (click)="store.popoverMode.set('dynamic')" title="Dynamic Marking (Shift+D)">Dyn</button>
+
+          <select
+            class="oct-select full-w"
+            [value]="store.score().pageNumberPosition ?? 'top-right'"
+            (change)="store.setPageNumberPosition($any(pgSel.value))"
+            #pgSel
+            title="Page Number Visibility & Position"
+          >
+            <option value="top-right">Page #: Top-Right</option>
+            <option value="bottom-center">Page #: Bottom-Center</option>
+            <option value="bottom-right">Page #: Bottom-Right</option>
+            <option value="hidden">Page #: Hidden</option>
+          </select>
+
         </div>
+      </section>
+
+      <!-- 6. Guitar Tuning & Reference Pitch (v1.0 Instrument Setup) -->
+      <section class="panel-card">
+        <div class="panel-title">Guitar Tuning &amp; A4 Pitch</div>
+        <select
+          class="oct-select full-w"
+          [value]="activeTuningId()"
+          (change)="onTuningSelect(tunSel.value)"
+          #tunSel
+          title="Select Guitar String Tuning / Scordatura"
+        >
+          @for (t of tuningPresets; track t.id) {
+            <option [value]="t.id">{{ t.label }}</option>
+          }
+        </select>
+
+        <select
+          class="oct-select full-w"
+          [value]="referencePitchHz()"
+          (change)="setReferencePitch(hzSel.value)"
+          #hzSel
+          title="Select Concert Reference Pitch Frequency (A4)"
+        >
+          <option value="440">Pitch: A4 = 440 Hz (Standard)</option>
+          <option value="432">Pitch: A4 = 432 Hz (Verdi)</option>
+          <option value="442">Pitch: A4 = 442 Hz (Orchestral)</option>
+          <option value="415">Pitch: A4 = 415 Hz (Baroque)</option>
+        </select>
       </section>
     </div>
   }
 </aside>
 
-<!-- Bottom Live Selection Status Bar -->
+<!-- Bottom Live Selection & Instrument Status Bar -->
 <footer class="engraver-statusbar">
   <span class="status-pill">Bar {{ store.caret().measureIndex + 1 }}</span>
   <span class="status-pill">Voice V{{ store.caret().voiceNumber }}</span>
@@ -265,4 +384,28 @@
     <span class="status-pill">String ①→⑥: {{ store.selectedSummary().string }}</span>
     <span class="status-pill">Fret {{ store.selectedSummary().fret }}</span>
   }
+  <span class="status-pill">A4 = {{ referencePitchHz() }} Hz</span>
+  <span class="status-pill">{{ tempoBpm() }} BPM</span>
 </footer>
+
+<!-- Mock Preview Modal for Upcoming v1.0 File / Export / Audio / Tuning Features -->
+@if (mockDialog(); as dlg) {
+  <div class="mock-backdrop" (click)="closeMockDialog()">
+    <div class="mock-modal" (click)="$event.stopPropagation()">
+      <div class="mock-header">
+        <h3>{{ dlg.title }}</h3>
+        <button class="icon-btn" (click)="closeMockDialog()" title="Close Dialog">✕</button>
+      </div>
+      <p class="mock-subtitle">{{ dlg.subtitle }}</p>
+      <ul class="mock-list">
+        @for (item of dlg.details; track item) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+      <div class="mock-actions">
+        <button (click)="closeMockDialog()">Cancel</button>
+        <button class="active" (click)="closeMockDialog()">{{ dlg.primaryLabel }}</button>
+      </div>
+    </div>
+  </div>
+}

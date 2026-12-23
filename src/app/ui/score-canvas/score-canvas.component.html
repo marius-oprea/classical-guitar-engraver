@@ -1,12 +1,84 @@
-<div class="engraving-viewport">
+<main class="engraving-viewport" (click)="onCanvasClick($event)">
   @if (!verovio.isReady()) {
-    <div class="loading-banner">Loading Bravura &amp; Verovio Engraving Engine...</div>
-  } @else {
-    <div
-      #svgHost
-      class="sheet-page"
-      [innerHTML]="renderedSvg()"
-      (click)="onCanvasClick($event)">
-    </div>
+    <div class="loading-banner">Initializing Classical Guitar Engraving Engine...</div>
   }
-</div>
+
+  <div class="sheet-page" [hidden]="!verovio.isReady()">
+    <!-- Direct-on-Page Clickable Header Zones (Matches Engraving Font & Alignment) -->
+    <div class="page-header-overlay">
+      @if (editingField() === 'title') {
+        <input
+          class="inline-header-input title-input"
+          type="text"
+          [value]="store.score().title"
+          (keydown.enter)="commitHeaderEdit('title', titleBox.value)"
+          (keydown.escape)="editingField.set(null)"
+          (blur)="commitHeaderEdit('title', titleBox.value)"
+          #titleBox
+          autofocus
+        />
+      } @else {
+        <button
+          type="button"
+          class="inline-header-btn title-btn"
+          (click)="$event.stopPropagation(); startHeaderEdit('title')"
+          title="Click to Edit Piece Title Directly on Page"
+        >
+          {{ store.score().title || 'Click to add Title' }}
+        </button>
+      }
+
+      @if (editingField() === 'subtitle') {
+        <input
+          class="inline-header-input subtitle-input"
+          type="text"
+          [value]="store.score().subtitle ?? ''"
+          placeholder="Subtitle / Opus / Tempo (e.g. Op. 35, No. 22 — Andante)"
+          (keydown.enter)="commitHeaderEdit('subtitle', subBox.value)"
+          (keydown.escape)="editingField.set(null)"
+          (blur)="commitHeaderEdit('subtitle', subBox.value)"
+          #subBox
+          autofocus
+        />
+      } @else {
+        <button
+          type="button"
+          class="inline-header-btn subtitle-btn"
+          [class.is-placeholder]="!store.score().subtitle"
+          (click)="$event.stopPropagation(); startHeaderEdit('subtitle')"
+          title="Click to Add or Edit Subtitle / Opus"
+        >
+          {{ store.score().subtitle || '+ Add Subtitle / Opus' }}
+        </button>
+      }
+
+      <div class="composer-row">
+        @if (editingField() === 'composer') {
+          <input
+            class="inline-header-input composer-input"
+            type="text"
+            [value]="store.score().composer"
+            placeholder="Composer / Arranger"
+            (keydown.enter)="commitHeaderEdit('composer', compBox.value)"
+            (keydown.escape)="editingField.set(null)"
+            (blur)="commitHeaderEdit('composer', compBox.value)"
+            #compBox
+            autofocus
+          />
+        } @else {
+          <button
+            type="button"
+            class="inline-header-btn composer-btn"
+            [class.is-placeholder]="!store.score().composer"
+            (click)="$event.stopPropagation(); startHeaderEdit('composer')"
+            title="Click to Edit Composer Directly on Page"
+          >
+            {{ store.score().composer || '+ Add Composer' }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div #svgHost class="svg-host" [innerHTML]="renderedSvg()"></div>
+  </div>
+</main>
