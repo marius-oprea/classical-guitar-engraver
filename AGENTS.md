@@ -6,6 +6,12 @@
 - **Chat Code-Block Guardrails:**
   - Keep every code block under ~120 lines (split larger files into short sequential parts: Part 1, Part 2A, Part 2B) so markdown fences never truncate.
   - Avoid forward-slash literals `/` inside regexes (use `new RegExp(...)` or `.split(...)`) and avoid bracketed array indexing in large snippets (use `.at(0)` / `.at(-1)` or `Array<T>`) so markdown formatting never alters code.
+- **Component File Structure (Mandatory):** Every Angular component MUST separate its TypeScript logic, markup, and styles into three dedicated sibling files:
+  - `<component-name>.component.ts` (using `templateUrl: './<component-name>.component.html'` and `styleUrl: './<component-name>.component.scss'`)
+  - `<component-name>.component.html`
+  - `<component-name>.component.scss`
+  Never use inline `template` or `styles` strings in `.component.ts` files.
+
 
 ## 2. Domain & Music Engraving Architecture
 - **Sounding-Pitch AST + Treble 8vb Transposition:**

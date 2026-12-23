@@ -8,23 +8,22 @@
   - **Vitest Unit Suite (`ng test --watch=false`):** **3/3 green** (`src/app/app.spec.ts`).
   - **Playwright E2E Suite (`npx playwright test --reporter=list`):** **25/25 green** (`e2e/engraver.spec.ts` 9/9 + `e2e/workflows.spec.ts` 16/16).
   - **Production Build & CI/CD Deployment:** Configured `angular.json` (`dist/guitar-engraver/browser`, PWA `ngsw-config.json`, `externalDependencies`, `15mb`/`20mb` budgets) and `.github/workflows/jekyll-gh-pages.yml`.
-- **Current Phase:** Core engraving engine, `<mRest>` system breaks, conditional `[` bracket, 2-Guitar Duet Mode (`Gtr I` / `Gtr II`), cursor-relative measure insertion, barline variations, octave selector, and `F1` User Manual are 100% verified and green. Ready either for more real-world testing or proceeding to **Project Persistence (`FileSystemService`)**.
+- **Settled Architectural Rule (Component Separation):**
+  - User is refactoring all existing components to separate `.component.ts`, `.component.html`, and `.component.scss` files. All future component edits and new components MUST use external `templateUrl` and `styleUrl` files—never inline `template` or `styles`.
 
 ## 2. Verified Files & Completed Capabilities
 1. `.github/workflows/jekyll-gh-pages.yml` & `angular.json` — Production PWA build & GitHub Pages deployment pipeline.
-2. `src/app/engine/model/score.model.ts` — Complete AST (`Score` with `isDuet`, `Measure` with `guitar2: GuitarStaffData`, `leftBarline` & `rightBarline: BarlineType`, `Voice`, `ChordEvent`, `GuitarNote`, `BarreSpan`, `SlurSpan`, `BarlineType`).
+2. `src/app/engine/model/score.model.ts` — Complete AST (`Score` with `isDuet`, `Measure` with `guitar2: GuitarStaffData`, `leftBarline` & `rightBarline: BarlineType`).
 3. `src/app/engine/guitar/fretboard.util.ts` — Sounding-pitch MIDI math (`E2 = 40` to `C6 = 84`), `calculateFret()`, and `findBestStringForPitch()`.
 4. `src/app/engine/serializer/mei.serializer.ts` — MEI 5.0 serializer with `<mRest>` for whole-measure rests, conditional `<staffGrp symbol="bracket">` (only when `totalStaves > 1`), `Gtr. I` / `Gtr. II` duet staves, `<measure left="..." right="...">` barline variations, Treble 8vb clef, `key.sig` on `<staffDef>`, `<tuning>` (`course n="1..6"`) + `<tabGrp>`, separated Voice 1/2 fingerings, and Unicode circled string numbers.
 5. `src/app/engine/verovio.service.ts` — Verovio WASM 6.5.0 wrapper with Bravura font and wider horizontal spacing.
 6. `src/app/state/score.store.ts` — Signals-based Dorico state store supporting `guitarIndex: 1 | 2` (`getStaffData`, `createBlankMeasure`, `selectElement`, `selectElementById`, `syncSelectionToCaret`, `insertPitch`, `insertRest`, `toggleDuet`, `cycleGuitar`), 50-step Undo/Redo, `insertMeasureBefore()`, `insertMeasureAfter()`, `setRightBarline()`, `toggleLeftRepeat()`, `normalizeVoiceToMeter()`, strict remaining-beat clamping, and popovers.
-7. `src/app/ui/score-canvas/score-canvas.component.ts` (`.notehead, .rest, .mRest` hit-target & caret selectors), `src/app/ui/toolbar/toolbar.component.ts`, `src/app/ui/popover-input/popover-input.component.ts`, `src/app/ui/help-manual/help-manual.component.ts` (`F1`), and `src/app/app.ts`.
+7. `src/app/ui/score-canvas/score-canvas.component.{ts,html,scss}`, `src/app/ui/toolbar/toolbar.component.{ts,html,scss}`, `src/app/ui/popover-input/popover-input.component.{ts,html,scss}`, `src/app/ui/help-manual/help-manual.component.{ts,html,scss}` (`F1`), and `src/app/app.{ts,html,scss}`.
 8. `src/app/app.spec.ts` (3/3 Vitest unit tests), `e2e/engraver.spec.ts` (9/9 E2E tests), & `e2e/workflows.spec.ts` (16/16 E2E tests).
 
 ## 3. Next Immediate Steps (Where to Resume)
-1. Implement **Project Persistence (`src/app/state/file-system.service.ts`)**:
+1. Confirm `ng test --watch=false` and `npx playwright test --reporter=list` remain **3/3** and **25/25 green** after splitting the existing components into `.component.ts`, `.component.html`, and `.component.scss`.
+2. Proceed to **Project Persistence (`src/app/state/file-system.service.ts`)** (with external `.html` and `.scss` for any UI controls):
    - Save/Load `.json` score project files locally (`Ctrl+S` / `Ctrl+O` + toolbar buttons)
    - Export `.mei` XML and `.svg` vector sheet music files
    - Automatic `localStorage` autosave recovery on browser refresh (respecting `New` reset).
-2. Future Milestones after Persistence:
-   - Multi-page print layout & PDF export
-   - Built-in WebAudio classical guitar playback with live cursor follow.

@@ -1,0 +1,12 @@
+<div class="engraving-viewport">
+  @if (!verovio.isReady()) {
+    <div class="loading-banner">Loading Bravura &amp; Verovio Engraving Engine...</div>
+  } @else {
+    <div
+      #svgHost
+      class="sheet-page"
+      [innerHTML]="renderedSvg()"
+      (click)="onCanvasClick($event)">
+    </div>
+  }
+</div>

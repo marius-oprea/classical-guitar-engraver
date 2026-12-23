@@ -6,23 +6,12 @@ import { PopoverInputComponent } from './ui/popover-input/popover-input.componen
 import { Pitch } from './engine/model/score.model';
 import { HelpManualComponent } from './ui/help-manual/help-manual.component';
 
-
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [ToolbarComponent, ScoreCanvasComponent, PopoverInputComponent, HelpManualComponent],
-  template: `
-    <app-toolbar />
-    <app-score-canvas />
-    <app-popover-input />
-    <app-help-manual />
-  `,
-  styles: [`
-    :host {
-      display: block;
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    }
-  `]
+  templateUrl: './app.html',
+  styleUrl: './app.scss'
 })
 export class App {
   readonly store = inject(ScoreStore);

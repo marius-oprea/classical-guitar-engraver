@@ -15,79 +15,8 @@ import { ScoreStore } from '../../state/score.store';
   selector: 'app-score-canvas',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="engraving-viewport">
-      @if (!verovio.isReady()) {
-        <div class="loading-banner">Loading Bravura &amp; Verovio Engraving Engine...</div>
-      } @else {
-        <div
-          #svgHost
-          class="sheet-page"
-          [innerHTML]="renderedSvg()"
-          (click)="onCanvasClick($event)">
-        </div>
-      }
-    </div>
-  `,
-  styles: [`
-    :host ::ng-deep .sheet-page > svg .staff:nth-of-type(2) .rest {
-      display: none;
-    }
-    .engraving-viewport {
-      display: flex;
-      justify-content: center;
-      padding: 28px 16px 80px;
-      background: #e2e8f0;
-      min-height: calc(100vh - 96px);
-      overflow-y: auto;
-    }
-    .loading-banner {
-      padding: 24px 32px;
-      background: #ffffff;
-      border-radius: 8px;
-      font-weight: 500;
-      color: #334155;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    }
-    .sheet-page {
-      background: #ffffff;
-      width: 100%;
-      max-width: 980px;
-      min-height: 1120px;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
-      border-radius: 2px;
-      padding: 12px;
-      cursor: default;
-    }
-    :host ::ng-deep .sheet-page svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-    :host ::ng-deep .sheet-page .note,
-    :host ::ng-deep .sheet-page .rest {
-      cursor: pointer;
-    }
-    :host ::ng-deep .sheet-page .is-selected-caret {
-      fill: #0284c7 !important;
-      stroke: #0284c7 !important;
-    }
-    @media print {
-      .engraving-viewport {
-        padding: 0;
-        background: #ffffff;
-      }
-      .sheet-page {
-        box-shadow: none;
-        max-width: 100%;
-        padding: 0;
-      }
-      :host ::ng-deep .sheet-page .is-selected-caret {
-        fill: #000000 !important;
-        stroke: #000000 !important;
-      }
-    }      
-  `]
+  templateUrl: './score-canvas.component.html',
+  styleUrl: './score-canvas.component.scss'
 })
 export class ScoreCanvasComponent {
   readonly verovio = inject(VerovioService);

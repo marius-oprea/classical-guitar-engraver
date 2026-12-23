@@ -1,0 +1,23 @@
+@if (store.popoverMode(); as mode) {
+  <div class="popover-backdrop" (click)="close()">
+    <div class="popover-box" (click)="$event.stopPropagation()">
+      <span class="badge">
+        @switch (mode) {
+          @case ('fingering') { 🖐 Fingering / String }
+          @case ('barre') { 🎸 Barre (C / 1/2C) }
+          @case ('meter') { ⏱ Time Signature }
+          @case ('key') { 🎼 Key Signature }
+          @case ('dynamic') { 🔊 Dynamic }
+        }
+      </span>
+      <input
+        #popoverField
+        type="text"
+        [placeholder]="getPlaceholder(mode)"
+        (keydown.enter)="submit(popoverField.value)"
+        (keydown.escape)="close()"
+      />
+      <button (click)="submit(popoverField.value)">Apply</button>
+    </div>
+  </div>
+}
