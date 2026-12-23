@@ -113,8 +113,12 @@ import { BarlineType } from '../../engine/model/score.model';
           🎸 Barre (Alt+B)
         </button>
 
-        <button class="action-btn" (click)="store.addMeasure()" title="Append Measure (Key N)">
-          ➕ Bar (N)
+        <button class="action-btn" (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Insert or Shift+N)">
+          ⬅➕ Bar
+        </button>
+
+        <button class="action-btn" (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (Key N)">
+          ➕ Bar ➡
         </button>
 
         <button class="action-btn" (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">
@@ -150,6 +154,26 @@ import { BarlineType } from '../../engine/model/score.model';
         >
           {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
         </button>
+
+        <button
+          class="action-btn"
+          [class.active]="store.score().isDuet"
+          (click)="store.toggleDuet()"
+          title="Toggle 2-Guitar Duet Mode (Student + Teacher)"
+        >
+          {{ store.score().isDuet ? '🎸🎸 Duet ON' : '🎸 Solo' }}
+        </button>
+
+        @if (store.score().isDuet) {
+          <button
+            class="voice-btn"
+            (click)="store.cycleGuitar()"
+            title="Switch Active Guitar Staff (Guitar I / Guitar II)"
+          >
+            {{ store.caret().guitarIndex === 2 ? 'Gtr II' : 'Gtr I' }}
+          </button>
+        }
+
       </div>
     </header>
     <div class="metadata-bar">

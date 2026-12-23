@@ -20,6 +20,8 @@ const STEP_SEMITONES: Record<Pitch['step'], number> = {
   B: 11,
 };
 
+export const MAX_CLASSICAL_GUITAR_FRET = 20;
+
 /**
  * Converts a sounding Classical Guitar pitch to MIDI note number.
  * MEI 5.0 encodes sounding pitch directly; Verovio's Treble 8vb clef
@@ -39,4 +41,24 @@ export function calculateFret(
   const fret = soundingMidi - openStringMidi;
   return fret >= 0 ? fret : null;
 }
+
+export function findBestStringForPitch(
+  pitch: Pitch,
+  preferredString: GuitarString,
+  tuning: [number, number, number, number, number, number] = STANDARD_TUNING_MIDI
+): GuitarString | null {
+  const prefFret = calculateFret(pitch, preferredString, tuning);
+  if (prefFret !== null && prefFret >= 0 && prefFret <= 7) {
+    return preferredString;
+  }
+  const order: GuitarString[] = preferredString >= 4 ? [6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6];
+  for (const s of order) {
+    const f = calculateFret(pitch, s, tuning);
+    if (f !== null && f >= 0 && f <= MAX_CLASSICAL_GUITAR_FRET) {
+      return s;
+    }
+  }
+  return null;
+}
+
 

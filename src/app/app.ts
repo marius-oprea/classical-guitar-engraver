@@ -111,6 +111,22 @@ export class App {
       return;
     }
 
+     if (key === 'Insert' && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      this.store.insertMeasureBefore();
+      return;
+    }
+
+    if (!event.ctrlKey && !event.altKey && key.toLowerCase() === 'n') {
+      event.preventDefault();
+      if (event.shiftKey) {
+        this.store.insertMeasureBefore();
+      } else {
+        this.store.insertMeasureAfter();
+      }
+      return;
+    }
+
 
     if (event.altKey && ['2', '3', '4', '5'].includes(key)) {
       event.preventDefault();

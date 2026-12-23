@@ -36,6 +36,14 @@ describe('Classical Guitar Engraver - Unit Suite', () => {
     store.insertPitch('E');
     store.insertPitch('F');
 
+    const meiStdOnly = scoreToMei(store.score());
+    expect(meiStdOnly).toContain('clef.dis="8"');
+
+    store.toggleTablature();
+    const meiWithTab = scoreToMei(store.score());
+    expect(meiWithTab).toContain('notationtype="tab.guitar"');
+
+
     const m1Voice1 = store.score().measures.at(0)?.voices.at(0);
     expect(m1Voice1?.events.length).toBe(4);
 

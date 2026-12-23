@@ -27,6 +27,12 @@ export interface GuitarNote {
   technique?: TechnicalTechnique;
 }
 
+export interface GuitarStaffData {
+  voices: Voice[];
+  barres: BarreSpan[];
+  slurs: SlurSpan[];
+}
+
 export interface ChordEvent {
   id: string;
   duration: '1' | '2' | '4' | '8' | '16' | '32' | '64';
@@ -71,6 +77,7 @@ export interface Measure {
   slurs: SlurSpan[];
   rightBarline?: BarlineType;
   leftBarline?: 'rptstart';
+  guitar2?: GuitarStaffData;
 }
 
 export type BarlineType = 'single' | 'dbl' | 'end' | 'rptend' | 'rptboth';
@@ -83,6 +90,7 @@ export interface Score {
   showTablature: boolean;     // Toggle linked 6-line TAB staff
   showTabStems?: boolean;
   showStringNumbers?: boolean;
+  isDuet?: boolean;
   tuning: [number, number, number, number, number, number]; // MIDI note numbers for strings 1..6 (Standard: [64, 59, 55, 50, 45, 40])
   scordaturaLabel?: string;   // e.g., "â‘¥ = D"
   measures: Measure[];

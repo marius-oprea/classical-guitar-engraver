@@ -36,6 +36,9 @@ function renderStandardPitchAttrs(note: GuitarNote): string {
 function renderStandardEvent(event: ChordEvent): string {
   const dots = event.dots ? ` dots="${event.dots}"` : '';
   if (event.isRest || event.notes.length === 0) {
+    if (event.duration === '1' && !event.dots) {
+      return `<mRest xml:id="${event.id}"/>`;
+    }
     return `<rest xml:id="${event.id}" dur="${event.duration}"${dots}/>`;
   }
   if (event.notes.length === 1) {
@@ -45,6 +48,75 @@ function renderStandardEvent(event: ChordEvent): string {
   const notesXml = event.notes.map((n) => `  <note ${renderStandardPitchAttrs(n)}/>`).join('\n');
   return `<chord xml:id="${event.id}" dur="${event.duration}"${dots}>\n${notesXml}\n</chord>`;
 }
+
+function renderGuitarStaves(
+  staffData: { voices: Voice[]; barres: Measure['barres']; slurs: Measure['slurs'] },
+  stdStaffNum: number,
+  tabStaffNum: number | null,
+  score: Score,
+  annotations: string[]
+): string {
+  const tuning = score.tuning ?? STANDARD_TUNING_MIDI;
+  const circledStrings = ['', '①', '②', '③', '④', '⑤', '⑥'];
+
+  // Suppress Voice 2's redundant whole-measure rest when Voice 2 has no pitched notes
+  const visibleVoices = staffData.voices.filter((v) => {
+    if (v.voiceNumber === 1) return true;
+    const isEmptyBar = v.events.length === 1 && v.events.at(0)?.isRest && v.events.at(0)?.duration === '1';
+    return !isEmptyBar;
+  });
+
+  const standardLayers = visibleVoices.map((v: Voice) => {
+    const eventsXml = v.events.map(renderStandardEvent).join('\n        ');
+    return `      <layer n="${v.voiceNumber}">\n        ${eventsXml}\n      </layer>`;
+  }).join('\n');
+
+  let out = `      <staff n="${stdStaffNum}">\n${standardLayers}\n      </staff>`;
+
+  if (tabStaffNum !== null) {
+    const tabLayers = visibleVoices.map((v: Voice) => {
+      const eventsXml = v.events.map((ev) => renderTabEvent(ev, tuning)).join('\n        ');
+      return `      <layer n="${v.voiceNumber}">\n        ${eventsXml}\n      </layer>`;
+    }).join('\n');
+    out += `\n      <staff n="${tabStaffNum}">\n${tabLayers}\n      </staff>`;
+  }
+
+  for (const voice of visibleVoices) {
+    const isBassVoice = voice.voiceNumber === 2 || voice.voiceNumber === 4;
+    const defaultPlace = isBassVoice ? 'below' : 'above';
+    for (const ev of voice.events) {
+      if (ev.dynamic) {
+        const targetXmlId = ev.notes.at(0)?.id ?? ev.id;
+        annotations.push(`      <dynam staff="${stdStaffNum}" startid="#${targetXmlId}">${ev.dynamic}</dynam>`);
+      }
+      for (const note of ev.notes) {
+        const rhLabel = note.rhFinger ?? '';
+        const lhLabel = note.lhFinger !== undefined ? `${note.guideFinger ? '-' : ''}${note.lhFinger}` : '';
+        const combinedFing = [rhLabel, lhLabel].filter(Boolean).join(' ');
+        if (combinedFing) {
+          annotations.push(`      <fing staff="${stdStaffNum}" startid="#${note.id}" place="${defaultPlace}">${combinedFing}</fing>`);
+        }
+        if (note.string && score.showStringNumbers) {
+          const circled = circledStrings.at(note.string) ?? '';
+          if (circled) {
+            annotations.push(`      <dir staff="${stdStaffNum}" startid="#${note.id}" place="${defaultPlace}"><rend fontstyle="normal">${circled}</rend></dir>`);
+          }
+        }
+      }
+    }
+  }
+
+  for (const barre of staffData.barres) {
+    const label = `${barre.type === 'half' ? '\u00BDC' : 'C'}${toRoman(barre.fret)}`;
+    annotations.push(`      <dir staff="${stdStaffNum}" tstamp="1" startid="#${barre.startEventId}" place="above"><rend fontstyle="normal">${label}</rend></dir>`);
+  }
+  for (const slur of staffData.slurs) {
+    annotations.push(`      <slur staff="${stdStaffNum}" startid="#${slur.startNoteId}" endid="#${slur.endNoteId}"/>`);
+  }
+
+  return out;
+}
+
 
 function renderTabEvent(
   event: ChordEvent,
@@ -66,62 +138,15 @@ function renderTabEvent(
 }
 
 
-function renderMeasure(measure: Measure, score: Score, showTabStems = false): string {
-  const tuning = score.tuning ?? STANDARD_TUNING_MIDI;
-
-  const standardLayers = measure.voices.map((v: Voice) => {
-    const eventsXml = v.events.map(renderStandardEvent).join('\n        ');
-    return `      <layer n="${v.voiceNumber}">\n        ${eventsXml}\n      </layer>`;
-  }).join('\n');
-
-  let tabStaffXml = '';
-  if (score.showTablature) {
-    const tabLayers = measure.voices.map((v: Voice) => {
-      const eventsXml = v.events.map((ev) => renderTabEvent(ev, tuning, score.showTabStems)).join('\n        ');
-      return `      <layer n="${v.voiceNumber}">\n        ${eventsXml}\n      </layer>`;
-    }).join('\n');
-    tabStaffXml = `\n      <staff n="2">\n${tabLayers}\n      </staff>`;
-  }
-
+function renderMeasure(measure: Measure, score: Score): string {
   const annotations: string[] = [];
-  const circledStrings = ['', '①', '②', '③', '④', '⑤', '⑥'];
+  const g1TabNum = score.showTablature ? 2 : null;
+  let stavesXml = renderGuitarStaves(measure, 1, g1TabNum, score, annotations);
 
-  for (const voice of measure.voices) {
-    const isBassVoice = voice.voiceNumber === 2 || voice.voiceNumber === 4;
-    const defaultPlace = isBassVoice ? 'below' : 'above';
-
-    for (const ev of voice.events) {
-      if (ev.dynamic) {
-        const targetXmlId = ev.notes.at(0)?.id ?? ev.id;
-        annotations.push(`      <dynam staff="1" startid="#${targetXmlId}">${ev.dynamic}</dynam>`);
-      }
-      if (ev.arpeggio && ev.arpeggio !== 'none') {
-        annotations.push(`      <arpeg staff="1" startid="#${ev.id}" order="${ev.arpeggio}"/>`);
-      }
-      for (const note of ev.notes) {
-        const rhLabel = note.rhFinger ?? '';
-        const lhLabel = note.lhFinger !== undefined ? `${note.guideFinger ? '-' : ''}${note.lhFinger}` : '';
-        const combinedFing = [rhLabel, lhLabel].filter(Boolean).join(' ');
-        if (combinedFing) {
-          annotations.push(`      <fing staff="1" startid="#${note.id}" place="${defaultPlace}">${combinedFing}</fing>`);
-        }
-        if (note.string && score.showStringNumbers) {
-          const circled = circledStrings.at(note.string) ?? '';
-          if (circled) {
-            annotations.push(`      <dir staff="1" startid="#${note.id}" place="${defaultPlace}"><rend fontstyle="normal">${circled}</rend></dir>`);
-          }
-        }
-      }
-    }
-  }
-
-  for (const barre of measure.barres) {
-    const label = `${barre.type === 'half' ? '\u00BDC' : 'C'}${toRoman(barre.fret)}`;
-    annotations.push(`      <dir staff="1" tstamp="1" startid="#${barre.startEventId}" place="above"><rend fontstyle="normal">${label}</rend></dir>`);
-  }
-
-  for (const slur of measure.slurs) {
-    annotations.push(`      <slur staff="1" startid="#${slur.startNoteId}" endid="#${slur.endNoteId}"/>`);
+  if (score.isDuet && measure.guitar2) {
+    const g2StdNum = score.showTablature ? 3 : 2;
+    const g2TabNum = score.showTablature ? 4 : null;
+    stavesXml += '\n' + renderGuitarStaves(measure.guitar2, g2StdNum, g2TabNum, score, annotations);
   }
 
   const isLastMeasure = measure.number === score.measures.length;
@@ -130,9 +155,7 @@ function renderMeasure(measure: Measure, score: Score, showTabStems = false): st
   const rightAttr = rightBar !== 'single' ? ` right="${rightBar}"` : '';
 
   return `    <measure n="${measure.number}"${leftAttr}${rightAttr}>
-      <staff n="1">
-${standardLayers}
-      </staff>${tabStaffXml}
+${stavesXml}
 ${annotations.join('\n')}
     </measure>`;
 }
@@ -144,8 +167,8 @@ export function scoreToMei(score: Score): string {
   const keySig = (score as Score & { keySignature?: string }).keySignature;
   const keySigAttr = keySig ? ` key.sig="${keySig}"` : '';
 
-  const tabStaffDef = score.showTablature
-    ? `\n              <staffDef n="2" lines="6" notationtype="tab.guitar">
+  const buildTabDef = (n: number) => `
+              <staffDef n="${n}" lines="6" notationtype="tab.guitar">
                 <tuning>
                   <course n="1" pname="e" oct="4"/>
                   <course n="2" pname="b" oct="3"/>
@@ -154,11 +177,21 @@ export function scoreToMei(score: Score): string {
                   <course n="5" pname="a" oct="2"/>
                   <course n="6" pname="e" oct="2"/>
                 </tuning>
-              </staffDef>`
-    : '';
+              </staffDef>`;
 
+  const g1Label = score.isDuet ? ' label="Gtr. I"' : '';
+  let staffDefs = `<staffDef n="1" lines="5" clef.shape="G" clef.line="2" clef.dis="8" clef.dis.place="below"${g1Label}${keySigAttr}/>`;
+  if (score.showTablature) staffDefs += buildTabDef(2);
 
-  const measuresXml = score.measures.map((m) => renderMeasure(m, score, score.showTabStems)).join('\n');
+  if (score.isDuet) {
+    const g2Num = score.showTablature ? 3 : 2;
+    staffDefs += `\n              <staffDef n="${g2Num}" lines="5" clef.shape="G" clef.line="2" clef.dis="8" clef.dis.place="below" label="Gtr. II"${keySigAttr}/>`;
+    if (score.showTablature) staffDefs += buildTabDef(4);
+  }
+
+  const totalStaves = (score.isDuet ? 2 : 1) * (score.showTablature ? 2 : 1);
+  const grpSymbolAttr = totalStaves > 1 ? ' symbol="bracket"' : '';
+  const measuresXml = score.measures.map((m) => renderMeasure(m, score)).join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <mei xmlns="http://music-encoding.org" meiversion="5.0">
@@ -179,8 +212,8 @@ export function scoreToMei(score: Score): string {
               <rend halign="center" valign="top" fontsize="18pt">${escapeXml(score.title)}</rend>
               <rend halign="right" valign="bottom" fontsize="11pt">${escapeXml(score.composer)}</rend>
             </pgHead>
-            <staffGrp symbol="bracket">
-              <staffDef n="1" lines="5" clef.shape="G" clef.line="2" clef.dis="8" clef.dis.place="below"${keySigAttr}/>${tabStaffDef}
+            <staffGrp${grpSymbolAttr}>
+              ${staffDefs}
             </staffGrp>
           </scoreDef>
           <section>

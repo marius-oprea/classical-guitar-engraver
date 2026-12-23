@@ -1,27 +1,36 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { BarlineType } from '../engine/model/score.model';
 import {
+  Score,
+  Measure,
+  Voice,
+  Pitch,
   ChordEvent,
   GuitarNote,
   GuitarString,
-  LeftHandFinger,
-  Pitch,
   RightHandFinger,
-  Score,
+  LeftHandFinger,  
+  BarlineType,
 } from '../engine/model/score.model';
-import { STANDARD_TUNING_MIDI, calculateFret, pitchToMidi } from '../engine/guitar/fretboard.util';
+import { GuitarStaffData } from '../engine/model/score.model';
+import {
+  calculateFret,
+  findBestStringForPitch,
+  pitchToMidi,
+  STANDARD_TUNING_MIDI,
+  MAX_CLASSICAL_GUITAR_FRET,
+} from '../engine/guitar/fretboard.util';
+
 import { scoreToMei } from '../engine/serializer/mei.serializer';
 
 export type DurationCode = '1' | '2' | '4' | '8' | '16' | '32' | '64';
 export type PopoverMode = 'fingering' | 'barre' | 'meter' | 'key' | 'dynamic' | null;
 export type DynamicCode = 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff' | 'cresc' | 'dim';
 
-export const MAX_CLASSICAL_GUITAR_FRET = 20;
-
 export interface CaretPosition {
   measureIndex: number;
   voiceNumber: 1 | 2 | 3 | 4;
   eventIndex: number;
+  guitarIndex?: 1 | 2;
 }
 
 export interface SelectedNoteSummary {
@@ -91,8 +100,10 @@ function createInitialScore(): Score {
   return {
     title: 'Untitled Classical Guitar Piece',
     composer: 'Composer',
-    showTablature: true,
-    tuning: [...STANDARD_TUNING_MIDI] as [number, number, number, number, number, number],
+    showTablature: false,
+    showTabStems: false,
+    showStringNumbers: false,
+    tuning: [...STANDARD_TUNING_MIDI],
     measures: [
       {
         number: 1,
@@ -101,55 +112,13 @@ function createInitialScore(): Score {
           {
             voiceNumber: 1,
             events: [
-              {
-                id: 'ev-init-1',
-                duration: '4',
-                notes: [
-                  {
-                    id: 'note-init-1',
-                    pitch: { step: 'E', octave: 4 },
-                    string: 1,
-                    lhFinger: 0,
-                    rhFinger: 'a',
-                  },
-                ],
-              },
-              {
-                id: 'ev-init-2',
-                duration: '4',
-                isRest: true,
-                notes: [],
-              },
-              {
-                id: 'ev-init-3',
-                duration: '2',
-                isRest: true,
-                notes: [],
-              },
+              { id: 'rest-init-1', duration: '1', isRest: true, notes: [] },
             ],
           },
           {
             voiceNumber: 2,
             events: [
-              {
-                id: 'ev-init-b1',
-                duration: '2',
-                notes: [
-                  {
-                    id: 'note-init-b1',
-                    pitch: { step: 'E', octave: 2 },
-                    string: 6,
-                    lhFinger: 0,
-                    rhFinger: 'p',
-                  },
-                ],
-              },
-              {
-                id: 'ev-init-b2',
-                duration: '2',
-                isRest: true,
-                notes: [],
-              },
+              { id: 'rest-init-b1', duration: '1', isRest: true, notes: [] },
             ],
           },
         ],
@@ -174,7 +143,8 @@ export class ScoreStore {
     voiceNumber: 1,
     eventIndex: 0,
   });
-  readonly selectedElementId = signal<string | null>('note-init-1');
+  readonly selectedElementId = signal<string | null>('rest-init-1');
+
   readonly popoverMode = signal<PopoverMode>(null);
 
   readonly helpOpen = signal<boolean>(false);
@@ -189,6 +159,10 @@ export class ScoreStore {
     const v = this.caret().voiceNumber;
     return v === 1 ? 'V1 (Melody ↑)' : v === 2 ? 'V2 (Bass ↓)' : 'V' + v;
   });
+
+  private getStaffData(measure: Measure, guitarIndex?: 1 | 2): GuitarStaffData {
+    return guitarIndex === 2 && measure.guitar2 ? measure.guitar2 : measure;
+  }
 
   readonly selectedSummary = computed<SelectedNoteSummary>(() => {
     const s = this.score();
@@ -384,27 +358,39 @@ export class ScoreStore {
     this.syncSelectionToCaret();
   }
 
-  selectElementById(id: string): void {
+  selectElement(rawSvgId: string): void {
+    const cleanId = rawSvgId.replace(new RegExp('-tab$'), '');
     const s = this.score();
+
     for (let mIdx = 0; mIdx < s.measures.length; mIdx++) {
       const m = s.measures[mIdx];
-      for (const v of m.voices) {
-        for (let eIdx = 0; eIdx < v.events.length; eIdx++) {
-          const ev = v.events[eIdx];
-          if (ev.id === id || ev.notes.some((n) => n.id === id)) {
-            this.caret.set({
-              measureIndex: mIdx,
-              voiceNumber: v.voiceNumber,
-              eventIndex: eIdx,
-            });
-            this.selectedElementId.set(id);
-            this.activeDuration.set(ev.duration as DurationCode);
-            this.activeDots.set((ev.dots ?? 0) as 0 | 1);
-            return;
+      const staves: Array<{ gIdx: 1 | 2; data: GuitarStaffData }> = [{ gIdx: 1, data: m }];
+      if (s.isDuet && m.guitar2) {
+        staves.push({ gIdx: 2, data: m.guitar2 });
+      }
+
+      for (const st of staves) {
+        for (const v of st.data.voices) {
+          for (let eIdx = 0; eIdx < v.events.length; eIdx++) {
+            const ev = v.events[eIdx];
+            if (ev.id === cleanId || ev.notes.some((n) => n.id === cleanId)) {
+              this.selectedElementId.set(cleanId);
+              this.caret.set({
+                measureIndex: mIdx,
+                voiceNumber: v.voiceNumber,
+                eventIndex: eIdx,
+                guitarIndex: st.gIdx,
+              });
+              return;
+            }
           }
         }
       }
     }
+  }
+
+  selectElementById(id: string): void {
+    this.selectElement(id);
   }
 
   moveCaret(delta: -1 | 1): void {
@@ -439,122 +425,121 @@ export class ScoreStore {
     this.syncSelectionToCaret();
   }
   private syncSelectionToCaret(): void {
-    const s = this.score();
     const c = this.caret();
-    const voice = s.measures[c.measureIndex]?.voices.find((v) => v.voiceNumber === c.voiceNumber);
-    const ev = voice?.events[c.eventIndex];
+    const m = this.score().measures[c.measureIndex];
+    if (!m) return;
+    const staff = this.getStaffData(m, c.guitarIndex);
+    const v = staff.voices.find((voice) => voice.voiceNumber === c.voiceNumber);
+    const ev = v?.events[c.eventIndex];
     if (!ev) return;
-    const firstNote = ev.notes.at(0);
-    this.selectedElementId.set(firstNote ? firstNote.id : ev.id);
+    this.selectedElementId.set(ev.notes.at(0)?.id ?? ev.id);
   }
 
 
-  insertPitch(step: Pitch['step'], addToChord = false): void {
+  insertPitch(step: Pitch['step'], stackChord = false): void {
+    if (!this.writeMode()) return;
     const c = this.caret();
+    const tuning = this.score().tuning ?? STANDARD_TUNING_MIDI;
     const dur = this.activeDuration();
     const dots = this.activeDots();
     const octave = this.computeNearestOctave(step, c);
+    const pitch: Pitch = { step, octave, alter: 0 };
 
-    let createdNoteId = '';
+    if (!this.isPitchPlayableOnGuitar(pitch)) return;
+
     let shouldAdvance = false;
 
     this.commit((draft) => {
       const measure = draft.measures[c.measureIndex];
       if (!measure) return;
-      let voice = measure.voices.find((v) => v.voiceNumber === c.voiceNumber);
-      if (!voice) {
-        voice = { voiceNumber: c.voiceNumber, events: [] };
-        measure.voices.push(voice);
-      }
+      const staff = this.getStaffData(measure, c.guitarIndex);
+      const voice = staff.voices.find((v) => v.voiceNumber === c.voiceNumber);
+      if (!voice) return;
 
+      const defaultStr: GuitarString = c.voiceNumber === 2 ? 6 : 1;
+      const bestStr = findBestStringForPitch(pitch, defaultStr, tuning) ?? defaultStr;
       const newNote: GuitarNote = {
         id: createId('note'),
-        pitch: { step, octave },
-        string: this.guessGuitarString(step, octave),
+        pitch,
+        string: bestStr,
       };
-      createdNoteId = newNote.id;
 
-      const existing = voice.events[c.eventIndex];
-      if (addToChord && existing && !existing.isRest) {
-        existing.notes.push(newNote);
-      } else {
-        const newEvent: ChordEvent = {
-          id: createId('ev'),
-          duration: dur,
-          ...(dots ? { dots } : {}),
-          notes: [newNote],
-        };
-        if (existing) {
-          voice.events[c.eventIndex] = newEvent;
-        } else {
-          voice.events.push(newEvent);
+      const targetEvent = voice.events[c.eventIndex];
+      if (stackChord && targetEvent && !targetEvent.isRest) {
+        const exists = targetEvent.notes.some(
+          (n) => n.pitch.step === pitch.step && n.pitch.octave === pitch.octave && (n.pitch.alter ?? 0) === (pitch.alter ?? 0)
+        );
+        if (!exists) {
+          targetEvent.notes.push(newNote);
+          this.selectedElementId.set(newNote.id);
         }
-
-        const firstMeasure = draft.measures.at(0);
-        const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
-        const maxQuarterBeats = ts.beats * (4 / ts.beatType);
-        const enteredBeats = voice.events
-          .slice(0, c.eventIndex + 1)
-          .reduce((sum, ev) => sum + durationInQuarterBeats(ev.duration as DurationCode, ev.dots ?? 0), 0);
-
-        normalizeVoiceToMeter(voice, ts);
-
-        if (enteredBeats >= maxQuarterBeats - 0.001 && c.measureIndex + 1 >= draft.measures.length) {
-          draft.measures.push({
-            number: draft.measures.length + 1,
-            voices: [
-              { voiceNumber: 1, events: [{ id: createId('rest'), duration: '1', isRest: true, notes: [] }] },
-              { voiceNumber: 2, events: [{ id: createId('rest'), duration: '1', isRest: true, notes: [] }] },
-            ],
-            barres: [],
-            slurs: [],
-          });
-        }
-        shouldAdvance = true;
-
+        return;
       }
+
+      const newEvent: ChordEvent = {
+        id: createId('ev'),
+        duration: dur,
+        dots: dots === 1 ? 1 : undefined,
+        isRest: false,
+        notes: [newNote],
+      };
+
+      if (c.eventIndex < voice.events.length) {
+        voice.events[c.eventIndex] = newEvent;
+      } else {
+        voice.events.push(newEvent);
+      }
+
+      const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+      const maxQuarterBeats = ts.beats * (4 / ts.beatType);
+      const enteredBeats = voice.events
+        .slice(0, c.eventIndex + 1)
+        .reduce((sum, ev) => sum + durationInQuarterBeats(ev.duration as DurationCode, ev.dots ?? 0), 0);
+
+      normalizeVoiceToMeter(voice, ts);
+
+      if (enteredBeats >= maxQuarterBeats - 0.001 && c.measureIndex + 1 >= draft.measures.length) {
+        draft.measures.push(this.createBlankMeasure(draft.measures.length + 1, ts));
+      }
+      shouldAdvance = true;
     });
 
-    if (createdNoteId) {
-      this.selectedElementId.set(createdNoteId);
-      if (shouldAdvance) {
-        this.moveCaret(1);
-      }
+    if (shouldAdvance) {
+      this.moveCaret(1);
     }
   }
 
   insertRest(): void {
+    if (!this.writeMode()) return;
     const c = this.caret();
     const dur = this.activeDuration();
     const dots = this.activeDots();
-    let createdEventId = '';
 
     this.commit((draft) => {
       const measure = draft.measures[c.measureIndex];
       if (!measure) return;
-      const voice = measure.voices.find((v) => v.voiceNumber === c.voiceNumber);
+      const staff = this.getStaffData(measure, c.guitarIndex);
+      const voice = staff.voices.find((v) => v.voiceNumber === c.voiceNumber);
       if (!voice) return;
-
-      const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
-      normalizeVoiceToMeter(voice, ts);
 
       const restEvent: ChordEvent = {
         id: createId('rest'),
         duration: dur,
-        ...(dots ? { dots } : {}),
+        dots: dots === 1 ? 1 : undefined,
         isRest: true,
         notes: [],
       };
-      createdEventId = restEvent.id;
 
-      if (voice.events[c.eventIndex]) {
+      if (c.eventIndex < voice.events.length) {
         voice.events[c.eventIndex] = restEvent;
       } else {
         voice.events.push(restEvent);
       }
+
+      const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+      normalizeVoiceToMeter(voice, ts);
     });
 
-    this.selectedElementId.set(createdEventId);
     this.moveCaret(1);
   }
   
@@ -707,31 +692,74 @@ export class ScoreStore {
   }
 
 
-  addMeasure(): void {
-    this.commit((draft) => {
-      const nextNum = draft.measures.length + 1;
-      draft.measures.push({
-        number: nextNum,
-        voices: [
-          {
-            voiceNumber: 1,
-            events: [{ id: createId('rest'), duration: '1', isRest: true, notes: [] }],
-          },
-          {
-            voiceNumber: 2,
-            events: [{ id: createId('rest'), duration: '1', isRest: true, notes: [] }],
-          },
-        ],
+  private createBlankMeasure(measureNumber: number, ts?: { beats: number; beatType: number }): Measure {
+    const activeTs = ts ?? this.score().measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+    const makeVoices = (): Voice[] => {
+      const v1: Voice = { voiceNumber: 1, events: [] };
+      const v2: Voice = { voiceNumber: 2, events: [] };
+      normalizeVoiceToMeter(v1, activeTs);
+      normalizeVoiceToMeter(v2, activeTs);
+      return [v1, v2];
+    };
+
+    const measure: Measure = {
+      number: measureNumber,
+      timeSignature: { ...activeTs },
+      voices: makeVoices(),
+      barres: [],
+      slurs: [],
+    };
+
+    if (this.score().isDuet) {
+      measure.guitar2 = {
+        voices: makeVoices(),
         barres: [],
         slurs: [],
+      };
+    }
+
+    return measure;
+  }
+
+  insertMeasureBefore(): void {
+    const c = this.caret();
+    const targetIdx = Math.max(0, c.measureIndex);
+
+    this.commit((draft) => {
+      const refTs = draft.measures[targetIdx]?.timeSignature ?? draft.measures.at(0)?.timeSignature;
+      const blank = this.createBlankMeasure(targetIdx + 1, refTs);
+      draft.measures.splice(targetIdx, 0, blank);
+      draft.measures.forEach((m, idx) => {
+        m.number = idx + 1;
       });
     });
-    const newIndex = this.score().measures.length - 1;
-    this.caret.set({ measureIndex: newIndex, voiceNumber: 1, eventIndex: 0 });
+
+    this.caret.set({ measureIndex: targetIdx, voiceNumber: c.voiceNumber, eventIndex: 0 });
     this.syncSelectionToCaret();
   }
 
-    deleteCurrentMeasure(): void {
+  insertMeasureAfter(): void {
+    const c = this.caret();
+    const insertIdx = Math.min(this.score().measures.length, c.measureIndex + 1);
+
+    this.commit((draft) => {
+      const refTs = draft.measures[c.measureIndex]?.timeSignature ?? draft.measures.at(0)?.timeSignature;
+      const blank = this.createBlankMeasure(insertIdx + 1, refTs);
+      draft.measures.splice(insertIdx, 0, blank);
+      draft.measures.forEach((m, idx) => {
+        m.number = idx + 1;
+      });
+    });
+
+    this.caret.set({ measureIndex: insertIdx, voiceNumber: c.voiceNumber, eventIndex: 0 });
+    this.syncSelectionToCaret();
+  }
+
+  addMeasure(): void {
+    this.insertMeasureAfter();
+  }
+
+  deleteCurrentMeasure(): void {
     const s = this.score();
     const c = this.caret();
     if (s.measures.length <= 1) {
@@ -770,21 +798,21 @@ export class ScoreStore {
     });
   }
 
-
   resetScore(): void {
     this.commit((draft) => {
       const fresh = createInitialScore();
       draft.title = fresh.title;
       draft.composer = fresh.composer;
       draft.showTablature = fresh.showTablature;
+      draft.showTabStems = fresh.showTabStems;
+      draft.showStringNumbers = fresh.showStringNumbers;
       draft.tuning = fresh.tuning;
       draft.measures = fresh.measures;
       delete (draft as Score & { keySignature?: string }).keySignature;
     });
     this.caret.set({ measureIndex: 0, voiceNumber: 1, eventIndex: 0 });
-    this.selectedElementId.set('note-init-1');
+    this.selectedElementId.set('rest-init-1');
   }
-
 
   applyFingeringPopover(rawInput: string): void {
     const targetId = this.selectedElementId();
@@ -999,6 +1027,34 @@ export class ScoreStore {
     this.popoverMode.set(null);
   }
 
+    toggleDuet(): void {
+    this.commit((draft) => {
+      draft.isDuet = !draft.isDuet;
+      if (draft.isDuet) {
+        const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+        for (const m of draft.measures) {
+          if (!m.guitar2) {
+            const blank = this.createBlankMeasure(m.number, ts);
+            m.guitar2 = { voices: blank.voices, barres: [], slurs: [] };
+          }
+        }
+      }
+    });
+    if (!this.score().isDuet) {
+      this.caret.update((c) => ({ ...c, guitarIndex: 1 }));
+    }
+  }
+
+  cycleGuitar(): void {
+    if (!this.score().isDuet) return;
+    this.caret.update((c) => ({
+      ...c,
+      guitarIndex: c.guitarIndex === 2 ? 1 : 2,
+      eventIndex: 0,
+    }));
+    this.syncSelectionToCaret();
+  }
+
   private computeNearestOctave(step: Pitch['step'], c: CaretPosition): number {
     const locked = this.preferredOctave();
     if (locked !== null && this.isPitchPlayableOnGuitar({ step, octave: locked })) {
@@ -1006,8 +1062,7 @@ export class ScoreStore {
     }
     const s = this.score();
     const stepOrder: Record<Pitch['step'], number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
-    const defaultOctave = c.voiceNumber === 2 ? 2 : 3;
-
+    const defaultOctave = c.voiceNumber === 2 ? 2 : 4;
 
     let refPitch: Pitch | null = null;
     for (let m = c.measureIndex; m >= 0 && !refPitch; m--) {
