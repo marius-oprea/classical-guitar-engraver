@@ -229,8 +229,8 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Space');
     }
-    const m1Rests = m1StdStaff.locator('.layer').first().locator('.rest');
-    await expect(m1Rests).toHaveCount(4);
+    const m1WholeRests = m1StdStaff.locator('.layer').first().locator('.mRest');
+    await expect(m1WholeRests).toHaveCount(1);
   });
 
   test('Flow 13: Upgrading a quarter note to a whole note mid-bar clamps to remaining beats in 4/4', async ({ page }) => {
@@ -306,13 +306,36 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(statusBar).toContainText('Bar 4');
     await expect(statusBar).toContainText('Rest');
 
-    // Enter a half note (C5) on Beat 1 of Bar 4 -> remaining 2 beats render visible quarter rests
+    // Enter a half note (C5) on Beat 1 of Bar 4 -> remaining 2 beats render 1 clean half rest
     await page.keyboard.press('6');
     await page.keyboard.press('c');
-    await expect(measures.nth(3).locator('.rest')).toHaveCount(2);
+    await expect(measures.nth(3).locator('.rest')).toHaveCount(1);
 
     // Click an empty measure (Bar 2) -> caret moves cleanly to Bar 2
     await measures.nth(1).click();
     await expect(statusBar).toContainText('Bar 2');
+  });
+
+  test('Flow 18: Clicking empty staff space selects measure reliably and barline selector syncs per measure', async ({ page }) => {
+    const statusBar = page.locator('.dorico-statusbar');
+    const measures = page.locator('.sheet-page > svg .measure');
+    const barSelect = page.getByTitle('Set Right Barline for Current Measure');
+
+    await page.keyboard.press('n');
+    await page.keyboard.press('n');
+    await expect(measures).toHaveCount(3);
+
+    // Click top-left empty staff space of Measure 2 and set Repeat End (:|)
+    await measures.nth(1).click({ position: { x: 20, y: 15 } });
+    await expect(statusBar).toContainText('Bar 2');
+    await barSelect.selectOption('rptend');
+    await expect(barSelect).toHaveValue('rptend');
+
+    // Click Measure 3 -> barline selector resets to 'single' so 'rptend' can be chosen again!
+    await measures.nth(2).click({ position: { x: 20, y: 15 } });
+    await expect(statusBar).toContainText('Bar 3');
+    await expect(barSelect).toHaveValue('single');
+    await barSelect.selectOption('rptend');
+    await expect(barSelect).toHaveValue('rptend');
   });
 });

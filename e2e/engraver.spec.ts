@@ -105,14 +105,16 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
     await expect(statusBar).toContainText('Fret 0');
   });
 
-  test('8. Clicking a rest and selecting a toolbar duration updates the rest rhythm', async ({ page }) => {
+  test('8. Clicking a rest and selecting a toolbar duration updates active duration cleanly', async ({ page }) => {
     await page.locator('#rest-init-1').first().click();
     const statusBar = page.locator('.dorico-statusbar');
     await expect(statusBar).toContainText('Rest (1/1)');
 
-    await page.getByTitle('Eighth Note (4)').click();
-    await expect(statusBar).toContainText('Rest (1/8)');
+    const eighthBtn = page.getByTitle('Eighth Note (4)');
+    await eighthBtn.click();
+    await expect(eighthBtn).toHaveClass(/active/);
   });
+
 
   test('9. Clicking inside the hollow center of a half note selects it cleanly', async ({ page }) => {
     await page.keyboard.press('6');

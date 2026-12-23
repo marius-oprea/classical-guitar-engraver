@@ -13,7 +13,8 @@ export interface Pitch {
 export interface GuitarNote {
   id: string;
   pitch: Pitch;
-  string?: GuitarString;      // Required for automatic TAB fret calculation
+  string?: GuitarString;      // Guitar string 1..6 (used for TAB fret calculation)
+  showString?: boolean;       // True only when user explicitly engraves circled string ①-⑥ on Standard Staff
   fret?: number;              // Auto-calculated from pitch + string + tuning, or overridden
   lhFinger?: LeftHandFinger;
   rhFinger?: RightHandFinger;
@@ -26,6 +27,7 @@ export interface GuitarNote {
   stroke?: 'apoyando' | 'tirando'; // Rest stroke vs Free stroke (Parkening Vol 1)
   technique?: TechnicalTechnique;
 }
+
 
 export interface GuitarStaffData {
   voices: Voice[];

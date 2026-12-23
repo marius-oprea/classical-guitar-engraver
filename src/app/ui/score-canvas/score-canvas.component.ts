@@ -53,16 +53,54 @@ export class ScoreCanvasComponent {
    * always registers cleanly.
    */
   private injectHitTargets(svg: SVGSVGElement): void {
-    const targets = svg.querySelectorAll('.notehead, .rest, .mRest');
+    // 1. Measure hit rect locked strictly to the 5 staff lines (uniform height regardless of C6/E2 ledger lines)
+    svg.querySelectorAll('.measure').forEach((measureEl) => {
+      if (measureEl.querySelector('.measure-hit-area')) return;
+      try {
+        const mBox = (measureEl as SVGGraphicsElement).getBBox();
+        const staffLines = Array.from(measureEl.querySelectorAll('.staffLine')) as SVGGraphicsElement[];
+        let topY = mBox.y;
+        let bottomY = mBox.y + mBox.height;
+
+        if (staffLines.length > 0) {
+          topY = Infinity;
+          bottomY = -Infinity;
+          for (const line of staffLines) {
+            const lb = line.getBBox();
+            if (lb.y < topY) topY = lb.y;
+            if (lb.y + lb.height > bottomY) bottomY = lb.y + lb.height;
+          }
+        }
+
+        const height = Math.max(bottomY - topY, 40);
+        if (mBox.width <= 0 || height <= 0) return;
+
+        const rect = document.createElementNS(measureEl.namespaceURI!, 'rect');
+        rect.setAttribute('class', 'measure-hit-area');
+        rect.setAttribute('x', String(mBox.x));
+        rect.setAttribute('y', String(topY - 40));
+        rect.setAttribute('width', String(mBox.width));
+        rect.setAttribute('height', String(height + 80));
+        rect.setAttribute('fill', 'transparent');
+        rect.setAttribute('stroke', 'none');
+        rect.setAttribute('pointer-events', 'all');
+        measureEl.insertBefore(rect, measureEl.firstChild);
+      } catch {
+        // Ignore unrendered measure geometry
+      }
+    });
+
+    // 2. Notehead, rest, whole-measure rest, and annotation hit targets
+    const targets = svg.querySelectorAll('.notehead, .rest, .mRest, .fing, .dir, .slur, .dynam');
     targets.forEach((el) => {
       if (el.querySelector('.hit-target')) return;
       try {
         const bbox = (el as SVGGraphicsElement).getBBox();
         const isRest = el.classList.contains('rest') || el.classList.contains('mRest');
-        const minW = isRest ? 28 : 14;
-        const minH = isRest ? 28 : 14;
-        const w = Math.max(bbox.width + 6, minW);
-        const h = Math.max(bbox.height + 6, minH);
+        const minW = isRest ? 28 : 16;
+        const minH = isRest ? 28 : 16;
+        const w = Math.max(bbox.width + 8, minW);
+        const h = Math.max(bbox.height + 8, minH);
         const cx = bbox.x + bbox.width / 2;
         const cy = bbox.y + bbox.height / 2;
 
@@ -73,6 +111,7 @@ export class ScoreCanvasComponent {
         rect.setAttribute('width', String(w));
         rect.setAttribute('height', String(h));
         rect.setAttribute('fill', 'transparent');
+        rect.setAttribute('stroke', 'none');
         rect.setAttribute('pointer-events', 'all');
         el.appendChild(rect);
       } catch {
@@ -87,6 +126,12 @@ export class ScoreCanvasComponent {
     host.querySelectorAll('.is-selected-caret').forEach((el) => el.classList.remove('is-selected-caret'));
     host.querySelectorAll('.dorico-caret-line').forEach((el) => el.remove());
 
+    const annId = this.store.selectedAnnotationId();
+    if (annId) {
+      const annEl = host.querySelector(`[id="${annId}"]`);
+      annEl?.classList.add('is-selected-caret');
+    }
+
     if (!selectedId) return;
     const cleanId = selectedId.replace(/-tab$/, '');
     const primaryEl = host.querySelector(`[id="${cleanId}"]`) as SVGGraphicsElement | null;
@@ -99,14 +144,21 @@ export class ScoreCanvasComponent {
       const bbox = primaryEl.getBBox();
       const parentStaff = primaryEl.closest('.staff') as SVGGraphicsElement | null;
       if (bbox.width > 0 && parentStaff) {
-        const staffBox = parentStaff.getBBox();
+        const staffLines = Array.from(parentStaff.querySelectorAll('.staffLine')) as SVGGraphicsElement[];
+        let topY = parentStaff.getBBox().y;
+        let bottomY = topY + parentStaff.getBBox().height;
+        if (staffLines.length > 0) {
+          topY = Math.min(...staffLines.map((l) => l.getBBox().y));
+          bottomY = Math.max(...staffLines.map((l) => l.getBBox().y + l.getBBox().height));
+        }
+
         const line = document.createElementNS(primaryEl.namespaceURI!, 'line');
         const xPos = Math.max(0, bbox.x - 60);
         line.setAttribute('class', 'dorico-caret-line');
         line.setAttribute('x1', String(xPos));
         line.setAttribute('x2', String(xPos));
-        line.setAttribute('y1', String(staffBox.y - 120));
-        line.setAttribute('y2', String(staffBox.y + staffBox.height + 120));
+        line.setAttribute('y1', String(topY - 120));
+        line.setAttribute('y2', String(bottomY + 120));
         line.setAttribute('stroke', '#f97316');
         line.setAttribute('stroke-width', '36');
         parentStaff.appendChild(line);
@@ -118,7 +170,15 @@ export class ScoreCanvasComponent {
     const target = event.target as Element | null;
     if (!target) return;
 
-    // 1. Direct click on a note, chord, rest, or whole-measure rest
+    // 1. Direct click on an annotation symbol (fingering, string number, barre, slur, dynamic)
+    const annEl = target.closest('.fing, .dir, .slur, .dynam');
+    const annId = annEl?.getAttribute('id') ?? annEl?.getAttribute('xml:id');
+    if (annId) {
+      this.store.selectAnnotation(annId);
+      return;
+    }
+
+    // 2. Direct click on a note, chord, rest, or whole-measure rest
     const musicalEl = target.closest('.note, .rest, .mRest, .chord');
     const rawId = musicalEl?.getAttribute('id') ?? musicalEl?.getAttribute('xml:id');
     if (rawId) {
@@ -126,20 +186,30 @@ export class ScoreCanvasComponent {
       return;
     }
 
-    // 2. Fallback: clicking anywhere inside a measure selects its active rest or first event
+    // 3. Clicking anywhere inside a measure -> select horizontally nearest note or rest
     const measureEl = target.closest('.measure');
-    if (measureEl) {
-      const restEl = measureEl.querySelector('.mRest, .rest');
-      const restId = restEl?.getAttribute('id') ?? restEl?.getAttribute('xml:id');
-      if (restId) {
-        this.store.selectElement(restId);
-        return;
+    if (!measureEl) return;
+
+    const candidates = Array.from(measureEl.querySelectorAll('.note, .rest, .mRest'));
+    if (candidates.length === 0) return;
+
+    let bestId: string | null = null;
+    let bestDist = Infinity;
+
+    for (const el of candidates) {
+      const id = el.getAttribute('id') ?? el.getAttribute('xml:id');
+      if (!id) continue;
+      const rect = el.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const dist = Math.abs(event.clientX - centerX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestId = id;
       }
-      const firstNote = measureEl.querySelector('.note');
-      const noteId = firstNote?.getAttribute('id') ?? firstNote?.getAttribute('xml:id');
-      if (noteId) {
-        this.store.selectElement(noteId);
-      }
+    }
+
+    if (bestId) {
+      this.store.selectElement(bestId);
     }
   }
 }

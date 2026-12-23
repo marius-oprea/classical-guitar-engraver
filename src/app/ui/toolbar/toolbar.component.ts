@@ -31,4 +31,9 @@ export class ToolbarComponent {
   onBarlineSelect(val: string): void {
     this.store.setRightBarline(val as BarlineType);
   }
+
+  onNoteStringSelect(val: string): void {
+    if (!val) return;
+    this.store.applyFingeringPopover(val);
+  }
 }

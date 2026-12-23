@@ -63,14 +63,21 @@
   <div class="divider"></div>
 
   <div class="group" aria-label="Classical Guitar Tools">
-    <button
-      class="action-btn"
-      [class.active]="store.score().showStringNumbers"
-      (click)="store.toggleStringNumbers()"
-      title="Show/Hide Circled String Numbers ①–⑥ on Treble Staff"
+    <select
+      class="oct-select"
+      (change)="onNoteStringSelect(strSel.value); strSel.value = ''"
+      #strSel
+      title="Assign Circled String Number ①–⑥ to Selected Note (or Ctrl+↑/↓)"
     >
-      Strings ①–⑥
-    </button>
+      <option value="">String ①–⑥...</option>
+      <option value="s1">① String 1 (E4)</option>
+      <option value="s2">② String 2 (B3)</option>
+      <option value="s3">③ String 3 (G3)</option>
+      <option value="s4">④ String 4 (D3)</option>
+      <option value="s5">⑤ String 5 (A2)</option>
+      <option value="s6">⑥ String 6 (E2)</option>
+      <option value="s0">Clear String Mark</option>
+    </select>
 
     <select
       class="oct-select"
@@ -121,8 +128,18 @@
       𝄆 |:
     </button>
 
+    <button
+      class="action-btn"
+      [class.active]="store.selectedMeasureRightBarline() === 'rptend'"
+      (click)="store.setRightBarline(store.selectedMeasureRightBarline() === 'rptend' ? 'single' : 'rptend')"
+      title="Toggle Right Repeat End (:|)"
+    >
+      :| 𝄇
+    </button>
+
     <select
       class="oct-select"
+      [value]="store.selectedMeasureRightBarline()"
       (change)="onBarlineSelect(barSel.value)"
       #barSel
       title="Set Right Barline for Current Measure"
@@ -132,7 +149,8 @@
       <option value="end">Barline: |] (Final)</option>
       <option value="rptend">Barline: :| (Repeat End)</option>
       <option value="rptboth">Barline: :|: (Repeat Both)</option>
-    </select>        
+    </select>
+  
 
     <button class="action-btn" (click)="store.resetScore()" title="Reset to Blank 1-Bar Score">
       New

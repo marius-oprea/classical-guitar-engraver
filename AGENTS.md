@@ -11,6 +11,9 @@
   - `<component-name>.component.html`
   - `<component-name>.component.scss`
   Never use inline `template` or `styles` strings in `.component.ts` files.
+- **Complete Code Blocks Only (Mandatory):** Never provide partial middle snippets or out-of-context lines. Always output **complete methods** (from signature to closing brace), **complete SCSS rules/files**, or **complete small files** so every edit has unambiguous start and end boundaries.
+- **Keep User Manual Synced (`help-manual.component.html`):** Whenever a feature, shortcut, or UI behavior is added or changed, proactively provide the updated `src/app/ui/help-manual/help-manual.component.html` so the in-app manual (`F1` / `❓ Guide`) always matches the live application.
+
 
 
 ## 2. Domain & Music Engraving Architecture

@@ -53,34 +53,20 @@ function durationInQuarterBeats(dur: DurationCode, dots = 0): number {
   return dots === 1 ? base * 1.5 : base;
 }
 
-function normalizeVoiceToMeter(voice: { events: ChordEvent[] }, ts: { beats: number; beatType: number }): void {
+function normalizeVoiceToMeter(voice: Voice, ts: { beats: number; beatType: number }): void {
   const maxBeats = ts.beats * (4 / ts.beatType);
   const kept: ChordEvent[] = [];
   let used = 0;
 
   for (const ev of voice.events) {
-    if (used >= maxBeats - 0.001) break;
-    const evBeats = durationInQuarterBeats(ev.duration as DurationCode, ev.dots ?? 0);
-    if (used + evBeats <= maxBeats + 0.001) {
+    if (ev.isRest) continue;
+    const durVal = durationInQuarterBeats(ev.duration as DurationCode, ev.dots ?? 0);
+    if (used + durVal <= maxBeats + 0.001) {
       kept.push(ev);
-      used += evBeats;
-    } else if (ev.isRest) {
-      // Shrink an oversized trailing rest to fit the exact remaining beats in the bar
-      const rem = maxBeats - used;
-      const fitDur: DurationCode = rem >= 4 ? '1' : rem >= 2 ? '2' : rem >= 1 ? '4' : rem >= 0.5 ? '8' : '16';
-      kept.push({ ...ev, duration: fitDur, dots: undefined });
-      used += durationInQuarterBeats(fitDur, 0);
-    } else {
-      // Clamp a pitched note whose selected duration is longer than the remaining space in this bar
-      const rem = maxBeats - used;
-      const fitDur: DurationCode = rem >= 4 ? '1' : rem >= 2 ? '2' : rem >= 1 ? '4' : rem >= 0.5 ? '8' : '16';
-      kept.push({ ...ev, duration: fitDur, dots: undefined });
-      used += durationInQuarterBeats(fitDur, 0);
+      used += durVal;
     }
   }
 
-  // Fill any remaining gap in the bar with exact standard rests
-  // Empty bar -> single whole-measure rest (<mRest>)
   if (kept.length === 0) {
     kept.push({
       id: createId('rest'),
@@ -92,34 +78,41 @@ function normalizeVoiceToMeter(voice: { events: ChordEvent[] }, ts: { beats: num
     return;
   }
 
-  // Bar with notes/rests -> fill remaining gap with clean beat-unit rests
-  const beatUnitDur: DurationCode = ts.beatType === 8 ? '8' : ts.beatType === 2 ? '2' : '4';
-  const beatUnitVal = durationInQuarterBeats(beatUnitDur, 0);
+  const pushRest = (dur: DurationCode) => {
+    kept.push({ id: createId('rest'), duration: dur, isRest: true, notes: [] });
+    used += durationInQuarterBeats(dur, 0);
+  };
 
   while (used < maxBeats - 0.001) {
     const rem = maxBeats - used;
-    const restDur: DurationCode =
-      rem >= beatUnitVal - 0.001
-        ? beatUnitDur
-        : rem >= 1
-          ? '4'
-          : rem >= 0.5
-            ? '8'
-            : rem >= 0.25
-              ? '16'
-              : '32';
-    kept.push({
-      id: createId('rest'),
-      duration: restDur,
-      isRest: true,
-      notes: [],
-    });
-    used += durationInQuarterBeats(restDur, 0);
+    const beatOffset = used % 1;
+
+    // Complete fractional beat first (32nd -> 16th -> 8th)
+    if (beatOffset > 0.001) {
+      const remInBeat = Math.min(rem, 1 - beatOffset);
+      if (remInBeat >= 0.5 - 0.001) { pushRest('8'); continue; }
+      if (remInBeat >= 0.25 - 0.001) { pushRest('16'); continue; }
+      pushRest('32');
+      continue;
+    }
+
+    // Standard engraving grouping: combine beats 1+2 or 3+4 into a half rest in 4/4 or 2/2
+    const onHalfBarBoundary = Math.abs(used % 2) < 0.001;
+    if ((ts.beats === 4 || ts.beats === 2) && ts.beatType === 4 && onHalfBarBoundary && rem >= 2 - 0.001) {
+      pushRest('2');
+    } else if (rem >= 1 - 0.001) {
+      pushRest('4');
+    } else if (rem >= 0.5 - 0.001) {
+      pushRest('8');
+    } else if (rem >= 0.25 - 0.001) {
+      pushRest('16');
+    } else {
+      pushRest('32');
+    }
   }
 
   voice.events = kept;
 }
-
 
 function createInitialScore(): Score {
   return {
@@ -184,6 +177,13 @@ export class ScoreStore {
     const v = this.caret().voiceNumber;
     return v === 1 ? 'V1 (Melody ↑)' : v === 2 ? 'V2 (Bass ↓)' : 'V' + v;
   });
+
+  readonly selectedMeasureRightBarline = computed<BarlineType>(() => {
+    const c = this.caret();
+    const m = this.score().measures[c.measureIndex];
+    return m?.rightBarline ?? 'single';
+  });
+
 
   private getStaffData(measure: Measure, guitarIndex?: 1 | 2): GuitarStaffData {
     return guitarIndex === 2 && measure.guitar2 ? measure.guitar2 : measure;
@@ -643,6 +643,7 @@ export class ScoreStore {
   }
 
   deleteSelected(stepBackIfEmpty = false): void {
+    if (this.deleteSelectedAnnotation()) return;
     const targetId = this.selectedElementId();
     if (!targetId) return;
 
@@ -688,34 +689,6 @@ export class ScoreStore {
       this.selectedElementId.set(nextSelectedId);
     }
   }
-
-    shiftSelectedString(delta: -1 | 1): void {
-    const targetId = this.selectedElementId();
-    if (!targetId) return;
-    const tuning = this.score().tuning ?? STANDARD_TUNING_MIDI;
-
-    this.commit((draft) => {
-      for (const m of draft.measures) {
-        for (const v of m.voices) {
-          for (const ev of v.events) {
-            const note = ev.notes.find((n) => n.id === targetId);
-            if (!note) continue;
-
-            const currentStr = note.string ?? 1;
-            const nextStr = (currentStr + delta) as GuitarString;
-            if (nextStr < 1 || nextStr > 6) return;
-
-            const newFret = calculateFret(note.pitch, nextStr, tuning);
-            if (newFret !== null && newFret <= MAX_CLASSICAL_GUITAR_FRET) {
-              note.string = nextStr;
-            }
-            return;
-          }
-        }
-      }
-    });
-  }
-
 
   private createBlankMeasure(measureNumber: number, ts?: { beats: number; beatType: number }): Measure {
     const activeTs = ts ?? this.score().measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
@@ -839,45 +812,95 @@ export class ScoreStore {
     this.selectedElementId.set('rest-init-1');
   }
 
-  applyFingeringPopover(rawInput: string): void {
-    const targetId = this.selectedElementId();
-    if (!targetId) return;
+    applyFingeringPopover(rawInput: string): void {
+    const selId = this.selectedElementId();
+    if (!selId) {
+      this.popoverMode.set(null);
+      return;
+    }
 
     const tokens = rawInput
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const guideRegex = new RegExp('^-[0-4]$');
-    const fingerRegex = new RegExp('^[0-4]$');
-    const rhRegex = new RegExp('^[pimac]$', 'i');
-    const stringRegex = new RegExp('^s[1-6]$', 'i');
-
     this.commit((draft) => {
       for (const m of draft.measures) {
-        for (const v of m.voices) {
-          for (const ev of v.events) {
-            const note = ev.notes.find((n) => n.id === targetId);
-            if (!note) continue;
+        const staves: GuitarStaffData[] = [m];
+        if (draft.isDuet && m.guitar2) staves.push(m.guitar2);
+        for (const st of staves) {
+          for (const v of st.voices) {
+            for (const ev of v.events) {
+              const targetNote = ev.notes.find((n) => n.id === selId) ?? (ev.id === selId ? ev.notes.at(0) : undefined);
+              if (!targetNote) continue;
 
-            for (const tok of tokens) {
-              if (guideRegex.test(tok)) {
-                note.guideFinger = true;
-                note.lhFinger = Number(tok.charAt(1)) as LeftHandFinger;
-              } else if (fingerRegex.test(tok)) {
-                note.guideFinger = false;
-                note.lhFinger = Number(tok) as LeftHandFinger;
-              } else if (rhRegex.test(tok)) {
-                note.rhFinger = tok.toLowerCase() as RightHandFinger;
-              } else if (stringRegex.test(tok)) {
-                note.string = Number(tok.charAt(1)) as GuitarString;
+              for (const tok of tokens) {
+                const lower = tok.toLowerCase();
+                if (lower === 'clear' || lower === 'none') {
+                  delete targetNote.lhFinger;
+                  delete targetNote.rhFinger;
+                  targetNote.guideFinger = false;
+                  targetNote.showString = false;
+                } else if (lower === 's0') {
+                  targetNote.showString = false;
+                } else if (lower.startsWith('s') && ['1', '2', '3', '4', '5', '6'].includes(lower.slice(1))) {
+                  const newStr = Number(lower.slice(1)) as GuitarString;
+                  const newFret = calculateFret(targetNote.pitch, newStr, draft.tuning ?? STANDARD_TUNING_MIDI);
+                  if (newFret !== null) {
+                    targetNote.string = newStr;
+                    targetNote.fret = newFret;
+                    targetNote.showString = true;
+                  }
+                } else if (['p', 'i', 'm', 'a', 'c'].includes(lower)) {
+                  targetNote.rhFinger = lower as RightHandFinger;
+                } else if (tok.startsWith('-') && ['1', '2', '3', '4'].includes(tok.slice(1))) {
+                  targetNote.lhFinger = Number(tok.slice(1)) as LeftHandFinger;
+                  targetNote.guideFinger = true;
+                } else if (['0', '1', '2', '3', '4'].includes(tok)) {
+                  targetNote.lhFinger = Number(tok) as LeftHandFinger;
+                  targetNote.guideFinger = false;
+                }
               }
             }
           }
         }
       }
     });
+
     this.popoverMode.set(null);
+  }
+
+  shiftSelectedString(delta: -1 | 1): void {
+    const selId = this.selectedElementId();
+    if (!selId) return;
+    const tuning = this.score().tuning ?? STANDARD_TUNING_MIDI;
+
+    this.commit((draft) => {
+      for (const m of draft.measures) {
+        const staves: GuitarStaffData[] = [m];
+        if (draft.isDuet && m.guitar2) staves.push(m.guitar2);
+        for (const st of staves) {
+          for (const v of st.voices) {
+            for (const ev of v.events) {
+              const note = ev.notes.find((n) => n.id === selId) ?? (ev.id === selId ? ev.notes.at(0) : undefined);
+              if (!note) continue;
+              const curStr = note.string ?? 1;
+              let candidate = curStr + delta;
+              while (candidate >= 1 && candidate <= 6) {
+                const fret = calculateFret(note.pitch, candidate as GuitarString, tuning);
+                if (fret !== null) {
+                  note.string = candidate as GuitarString;
+                  note.fret = fret;
+                  note.showString = true;
+                  return;
+                }
+                candidate += delta;
+              }
+            }
+          }
+        }
+      }
+    });
   }
 
   applyBarrePopover(rawInput: string): void {
@@ -1034,25 +1057,33 @@ export class ScoreStore {
 
   applyDynamicPopover(rawInput: string): void {
     const c = this.caret();
-    const cleaned = rawInput.trim().toLowerCase().replace(new RegExp('\\.$'), '') as DynamicCode;
-    const validDynamics: Array<DynamicCode> = ['pp', 'p', 'mp', 'mf', 'f', 'ff', 'cresc', 'dim'];
-    if (!validDynamics.includes(cleaned)) {
-      this.popoverMode.set(null);
-      return;
-    }
+    const cleaned = rawInput.trim().toLowerCase();
+    const valid = ['pp', 'p', 'mp', 'mf', 'f', 'ff', 'cresc', 'dim'] as const;
 
     this.commit((draft) => {
-      const measure = draft.measures[c.measureIndex];
-      const voice = measure?.voices.find((v) => v.voiceNumber === c.voiceNumber);
-      const ev = voice?.events[c.eventIndex];
-      if (ev) {
-        ev.dynamic = cleaned;
+      const m = draft.measures[c.measureIndex];
+      if (!m) return;
+      const staff = this.getStaffData(m, c.guitarIndex);
+      const v = staff.voices.find((voice) => voice.voiceNumber === c.voiceNumber);
+      const ev = v?.events[c.eventIndex];
+      if (!ev) return;
+
+      if (!cleaned || cleaned === 'clear' || cleaned === 'none' || cleaned === '0') {
+        delete ev.dynamic;
+        return;
+      }
+
+      const match = valid.find((d) => d === cleaned);
+      if (match) {
+        ev.dynamic = match;
       }
     });
+
     this.popoverMode.set(null);
   }
 
-    toggleDuet(): void {
+
+  toggleDuet(): void {
     this.commit((draft) => {
       draft.isDuet = !draft.isDuet;
       if (draft.isDuet) {
@@ -1128,5 +1159,56 @@ export class ScoreStore {
     if (approxMidi >= 50) return 4;
     if (approxMidi >= 45) return 5;
     return 6;
+  }
+
+  readonly selectedAnnotationId = signal<string | null>(null);
+
+  selectAnnotation(annId: string): void {
+    this.selectedAnnotationId.set(annId);
+  }
+
+  deleteSelectedAnnotation(): boolean {
+    const annId = this.selectedAnnotationId();
+    if (!annId) return false;
+
+    this.commit((draft) => {
+      for (const m of draft.measures) {
+        const staves: GuitarStaffData[] = [m];
+        if (draft.isDuet && m.guitar2) staves.push(m.guitar2);
+        for (const st of staves) {
+          if (annId.startsWith('barre-')) {
+            const targetBarreId = annId.slice('barre-'.length);
+            st.barres = st.barres.filter((b) => b.id !== targetBarreId);
+          } else if (annId.startsWith('slur-')) {
+            const targetSlurId = annId.slice('slur-'.length);
+            st.slurs = st.slurs.filter((s) => s.id !== targetSlurId);
+          } else if (annId.startsWith('dyn-')) {
+            const targetEvId = annId.slice('dyn-'.length);
+            for (const v of st.voices) {
+              const ev = v.events.find((e) => e.id === targetEvId);
+              if (ev) delete ev.dynamic;
+            }
+          } else if (annId.startsWith('fing-') || annId.startsWith('str-')) {
+            const noteId = annId.replace(/^(fing|str)-/, '');
+            for (const v of st.voices) {
+              for (const ev of v.events) {
+                const note = ev.notes.find((n) => n.id === noteId);
+                if (!note) continue;
+                if (annId.startsWith('fing-')) {
+                  delete note.lhFinger;
+                  delete note.rhFinger;
+                  note.guideFinger = false;
+                } else {
+                  note.showString = false;
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    this.selectedAnnotationId.set(null);
+    return true;
   }
 }

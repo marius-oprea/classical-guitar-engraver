@@ -1,6 +1,3 @@
-:host ::ng-deep .sheet-page > svg .staff:nth-of-type(2) .rest {
-  display: none;
-}
 .engraving-viewport {
   display: flex;
   justify-content: center;
@@ -9,6 +6,7 @@
   min-height: calc(100vh - 96px);
   overflow-y: auto;
 }
+
 .loading-banner {
   padding: 24px 32px;
   background: #ffffff;
@@ -17,6 +15,7 @@
   color: #334155;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
+
 .sheet-page {
   background: #ffffff;
   width: 100%;
@@ -27,19 +26,53 @@
   padding: 12px;
   cursor: default;
 }
+
 :host ::ng-deep .sheet-page svg {
   width: 100%;
   height: auto;
   display: block;
 }
-:host ::ng-deep .sheet-page .note,
-:host ::ng-deep .sheet-page .rest {
+
+:host ::ng-deep .sheet-page > svg .staff:nth-of-type(2) .rest {
+  display: none;
+}
+
+:host ::ng-deep .sheet-page .measure-hit-area,
+:host ::ng-deep .sheet-page .hit-target {
+  stroke: none !important;
   cursor: pointer;
 }
+
+:host ::ng-deep .sheet-page .measure:hover .measure-hit-area {
+  fill: rgba(56, 189, 248, 0.05);
+}
+
+:host ::ng-deep .sheet-page .note,
+:host ::ng-deep .sheet-page .rest,
+:host ::ng-deep .sheet-page .mRest,
+:host ::ng-deep .sheet-page .fing,
+:host ::ng-deep .sheet-page .dir,
+:host ::ng-deep .sheet-page .slur,
+:host ::ng-deep .sheet-page .dynam {
+  cursor: pointer;
+}
+
+:host ::ng-deep .sheet-page .note:hover,
+:host ::ng-deep .sheet-page .rest:hover,
+:host ::ng-deep .sheet-page .mRest:hover,
+:host ::ng-deep .sheet-page .fing:hover,
+:host ::ng-deep .sheet-page .dir:hover,
+:host ::ng-deep .sheet-page .slur:hover,
+:host ::ng-deep .sheet-page .dynam:hover {
+  fill: #0284c7;
+  stroke: #0284c7;
+}
+
 :host ::ng-deep .sheet-page .is-selected-caret {
   fill: #0284c7 !important;
   stroke: #0284c7 !important;
 }
+
 @media print {
   .engraving-viewport {
     padding: 0;
@@ -54,4 +87,4 @@
     fill: #000000 !important;
     stroke: #000000 !important;
   }
-}      
+}
