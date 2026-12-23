@@ -80,9 +80,34 @@ function normalizeVoiceToMeter(voice: { events: ChordEvent[] }, ts: { beats: num
   }
 
   // Fill any remaining gap in the bar with exact standard rests
+  // Empty bar -> single whole-measure rest (<mRest>)
+  if (kept.length === 0) {
+    kept.push({
+      id: createId('rest'),
+      duration: '1',
+      isRest: true,
+      notes: [],
+    });
+    voice.events = kept;
+    return;
+  }
+
+  // Bar with notes/rests -> fill remaining gap with clean beat-unit rests
+  const beatUnitDur: DurationCode = ts.beatType === 8 ? '8' : ts.beatType === 2 ? '2' : '4';
+  const beatUnitVal = durationInQuarterBeats(beatUnitDur, 0);
+
   while (used < maxBeats - 0.001) {
     const rem = maxBeats - used;
-    const restDur: DurationCode = rem >= 4 ? '1' : rem >= 2 ? '2' : rem >= 1 ? '4' : rem >= 0.5 ? '8' : '16';
+    const restDur: DurationCode =
+      rem >= beatUnitVal - 0.001
+        ? beatUnitDur
+        : rem >= 1
+          ? '4'
+          : rem >= 0.5
+            ? '8'
+            : rem >= 0.25
+              ? '16'
+              : '32';
     kept.push({
       id: createId('rest'),
       duration: restDur,

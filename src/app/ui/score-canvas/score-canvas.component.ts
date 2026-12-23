@@ -37,8 +37,11 @@ export class ScoreCanvasComponent {
     effect(() => {
       this.renderedSvg();
       const selectedId = this.store.selectedElementId();
+      this.store.writeMode();
       setTimeout(() => {
-        this.injectHitTargets();
+        const svg = this.svgHost?.nativeElement.querySelector('svg') as SVGSVGElement | null;
+        if (!svg) return;
+        this.injectHitTargets(svg);
         this.highlightSelectedElement(selectedId);
       }, 0);
     });
@@ -49,32 +52,34 @@ export class ScoreCanvasComponent {
    * so clicking the hollow interior of half notes, whole notes, or diamond harmonics
    * always registers cleanly.
    */
-  private injectHitTargets(): void {
-    const host = this.svgHost?.nativeElement;
-    if (!host) return;
-
-    host.querySelectorAll('.notehead, .rest').forEach((el) => {
+  private injectHitTargets(svg: SVGSVGElement): void {
+    const targets = svg.querySelectorAll('.notehead, .rest, .mRest');
+    targets.forEach((el) => {
       if (el.querySelector('.hit-target')) return;
-      const graphicsEl = el as SVGGraphicsElement;
-      if (typeof graphicsEl.getBBox !== 'function') return;
+      try {
+        const bbox = (el as SVGGraphicsElement).getBBox();
+        const isRest = el.classList.contains('rest') || el.classList.contains('mRest');
+        const minW = isRest ? 28 : 14;
+        const minH = isRest ? 28 : 14;
+        const w = Math.max(bbox.width + 6, minW);
+        const h = Math.max(bbox.height + 6, minH);
+        const cx = bbox.x + bbox.width / 2;
+        const cy = bbox.y + bbox.height / 2;
 
-      const bbox = graphicsEl.getBBox();
-      if (bbox.width <= 0 || bbox.height <= 0) return;
-
-      const pad = 40;
-      const rect = document.createElementNS(el.namespaceURI!, 'rect');
-      rect.setAttribute('class', 'hit-target');
-      rect.setAttribute('x', String(bbox.x - pad));
-      rect.setAttribute('y', String(bbox.y - pad));
-      rect.setAttribute('width', String(bbox.width + pad * 2));
-      rect.setAttribute('height', String(bbox.height + pad * 2));
-      rect.setAttribute('fill', 'transparent');
-      rect.setAttribute('stroke', 'none');
-      rect.setAttribute('pointer-events', 'all');
-      el.appendChild(rect);
+        const rect = document.createElementNS(el.namespaceURI!, 'rect');
+        rect.setAttribute('class', 'hit-target');
+        rect.setAttribute('x', String(cx - w / 2));
+        rect.setAttribute('y', String(cy - h / 2));
+        rect.setAttribute('width', String(w));
+        rect.setAttribute('height', String(h));
+        rect.setAttribute('fill', 'transparent');
+        rect.setAttribute('pointer-events', 'all');
+        el.appendChild(rect);
+      } catch {
+        // Ignore elements without rendered geometry
+      }
     });
   }
-
 
   private highlightSelectedElement(selectedId: string | null): void {
     const host = this.svgHost?.nativeElement;
@@ -109,13 +114,32 @@ export class ScoreCanvasComponent {
     }
   }
 
-
   onCanvasClick(event: MouseEvent): void {
-    const target = event.target as HTMLElement;
-    const musicalEl = target.closest('.note, .rest, .chord');
-    if (musicalEl?.id) {
-      const cleanId = musicalEl.id.replace(/-tab$/, '');
-      this.store.selectElementById(cleanId);
+    const target = event.target as Element | null;
+    if (!target) return;
+
+    // 1. Direct click on a note, chord, rest, or whole-measure rest
+    const musicalEl = target.closest('.note, .rest, .mRest, .chord');
+    const rawId = musicalEl?.getAttribute('id') ?? musicalEl?.getAttribute('xml:id');
+    if (rawId) {
+      this.store.selectElement(rawId);
+      return;
+    }
+
+    // 2. Fallback: clicking anywhere inside a measure selects its active rest or first event
+    const measureEl = target.closest('.measure');
+    if (measureEl) {
+      const restEl = measureEl.querySelector('.mRest, .rest');
+      const restId = restEl?.getAttribute('id') ?? restEl?.getAttribute('xml:id');
+      if (restId) {
+        this.store.selectElement(restId);
+        return;
+      }
+      const firstNote = measureEl.querySelector('.note');
+      const noteId = firstNote?.getAttribute('id') ?? firstNote?.getAttribute('xml:id');
+      if (noteId) {
+        this.store.selectElement(noteId);
+      }
     }
   }
 }

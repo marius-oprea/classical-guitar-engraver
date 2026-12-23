@@ -290,4 +290,29 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(measures).toHaveCount(3);
     await expect(statusBar).toContainText('Bar 3');
   });
+
+  test('Flow 17: Clicking empty measures or rests selects them and system-start bars keep trailing rests', async ({ page }) => {
+    const statusBar = page.locator('.dorico-statusbar');
+    const measures = page.locator('.sheet-page > svg .measure');
+
+    // Append 3 measures (total 4 bars -> Bar 4 wraps onto Row 2)
+    await page.keyboard.press('n');
+    await page.keyboard.press('n');
+    await page.keyboard.press('n');
+    await expect(measures).toHaveCount(4);
+
+    // Click directly on Bar 4 (first measure on Row 2) -> selects Bar 4 rest
+    await measures.nth(3).click();
+    await expect(statusBar).toContainText('Bar 4');
+    await expect(statusBar).toContainText('Rest');
+
+    // Enter a half note (C5) on Beat 1 of Bar 4 -> remaining 2 beats render visible quarter rests
+    await page.keyboard.press('6');
+    await page.keyboard.press('c');
+    await expect(measures.nth(3).locator('.rest')).toHaveCount(2);
+
+    // Click an empty measure (Bar 2) -> caret moves cleanly to Bar 2
+    await measures.nth(1).click();
+    await expect(statusBar).toContainText('Bar 2');
+  });
 });
