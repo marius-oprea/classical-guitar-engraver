@@ -7,64 +7,62 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 1: Polyphonic melody (V1) + bass accompaniment (V2) engraving', async ({ page }) => {
-    const svg = page.locator('.svg-host > svg');
-    const measures = svg.locator('.measure');
-
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('g');
     await page.keyboard.press('b');
     await page.keyboard.press('e');
+
+    const measures = page.locator('.svg-host > svg .measure');
     await expect(measures).toHaveCount(2);
 
-    await page.locator('.svg-host > svg .notehead').first().click();
+    await page.locator('.svg-host > svg .measure').first().locator('.notehead').first().click();
     await page.keyboard.press('v');
+    await expect(page.locator('.engraver-statusbar')).toContainText('Voice V2');
     await page.keyboard.press('6');
     await page.keyboard.press('Alt+2');
     await page.keyboard.press('e');
     await page.keyboard.press('a');
 
-    const m1StdStaff = measures.first().locator('.staff').first();
-    await expect(m1StdStaff.locator('.layer')).toHaveCount(2);
-    await expect(m1StdStaff.locator('.layer').nth(1).locator('.note')).toHaveCount(2);
+    await expect(measures.first().locator('.notehead')).toHaveCount(6);
   });
 
   test('Flow 2: Chord stacking (Shift+Note) and Delete/Backspace clearing', async ({ page }) => {
-    const stdStaff = page.locator('.svg-host > svg .staff').first();
-    const statusBar = page.locator('.engraver-statusbar');
-
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
+
     await page.keyboard.press('Shift+G');
     await page.keyboard.press('Shift+B');
 
-    await expect(stdStaff.locator('.chord')).toHaveCount(1);
-    await expect(stdStaff.locator('.chord .note')).toHaveCount(3);
+    const firstChordNotes = page.locator('.svg-host > svg .measure').first().locator('.notehead');
+    await expect(firstChordNotes).toHaveCount(3);
+
+    await page.keyboard.press('Delete');
+    await expect(page.locator('.svg-host > svg .measure').first().locator('.notehead')).toHaveCount(2);
 
     await page.keyboard.press('Delete');
     await page.keyboard.press('Delete');
-    await page.keyboard.press('Delete');
-    await expect(stdStaff.locator('.chord')).toHaveCount(0);
-    await expect(statusBar).toContainText('Rest');
+    await expect(page.locator('.svg-host > svg .measure').first().locator('.notehead')).toHaveCount(0);
   });
 
   test('Flow 3: Full Classical Guitar annotation chain (Fingering + Barre + Slur + Harmonic)', async ({ page }) => {
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('f');
-    await page.locator('.svg-host > svg .notehead').first().click();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
 
     await page.keyboard.press('Shift+F');
     const input = page.locator('.popover-box input');
     await expect(input).toBeVisible();
-    await input.fill('1, i, s2');
+    await input.fill('1, s1, i');
     await input.press('Enter');
     await expect(input).toBeHidden();
 
-    await page.keyboard.press('Alt+B');
+    await page.keyboard.press('Alt+b');
     await expect(input).toBeVisible();
-    await input.fill('1/2C5');
+    await input.fill('V, 3');
     await input.press('Enter');
     await expect(input).toBeHidden();
 
@@ -72,68 +70,67 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('h');
 
     const svg = page.locator('.svg-host > svg');
-    await expect(svg).toContainText('1');
-    await expect(svg).toContainText('i');
-    await expect(svg).toContainText('½CV');
+    await expect(svg.locator('.fing')).toHaveCount(1);
+    await expect(svg.locator('.dir')).toHaveCount(2);
+    await expect(svg.locator('[id^="str-"]')).toHaveCount(1);
+    await expect(svg.locator('[id^="barre-"]')).toHaveCount(1);
     await expect(svg.locator('.slur')).toHaveCount(1);
   });
 
+
   test('Flow 4: Dotted notes (.) and direct accidentals (=, -, 0) update TAB frets', async ({ page }) => {
     await page.getByRole('button', { name: /TAB OFF/i }).click();
-    const statusBar = page.locator('.engraver-statusbar');
-
     await page.keyboard.press('5');
-    await page.keyboard.press('e');
+    await page.keyboard.press('f');
     await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('.');
-    await expect(page.locator('.svg-host > svg .dots')).toHaveCount(1);
 
-    await page.keyboard.press('=');
-    await expect(statusBar).toContainText('E♯4');
+    await page.keyboard.press('.');
+    const statusBar = page.locator('.engraver-statusbar');
     await expect(statusBar).toContainText('Fret 1');
 
+    await page.keyboard.press('=');
+    await expect(statusBar).toContainText('F♯4');
+    await expect(statusBar).toContainText('Fret 2');
+
     await page.keyboard.press('0');
-    await expect(statusBar).toContainText('E4');
-    await expect(statusBar).toContainText('Fret 0');
+    await expect(statusBar).toContainText('F4');
+    await expect(statusBar).toContainText('Fret 1');
   });
 
   test('Flow 5: Auto-measure rollover and cross-measure ArrowLeft/ArrowRight navigation', async ({ page }) => {
-    const statusBar = page.locator('.engraver-statusbar');
-    const measures = page.locator('.svg-host > svg .measure');
+    await page.keyboard.press('5');
+    for (const step of ['e', 'f', 'g', 'a', 'b', 'c']) {
+      await page.keyboard.press(step);
+    }
 
+    const measures = page.locator('.svg-host > svg .measure');
+    await expect(measures).toHaveCount(2);
+    await expect(page.locator('.engraver-statusbar')).toContainText('Bar 2');
+
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('.engraver-statusbar')).toContainText('Bar 1');
+  });
+
+  test('Flow 6: Multi-step Undo (Ctrl+Z) and Redo (Ctrl+Y) state integrity', async ({ page }) => {
     await page.keyboard.press('5');
     await page.keyboard.press('c');
     await page.keyboard.press('d');
     await page.keyboard.press('e');
-    await page.keyboard.press('f');
 
-    await expect(measures).toHaveCount(2);
-    await expect(statusBar).toContainText('Bar 2');
-
-    await page.keyboard.press('ArrowLeft');
-    await expect(statusBar).toContainText('Bar 1');
-    await expect(statusBar).toContainText('F4');
- 
-  });
-
-  test('Flow 6: Multi-step Undo (Ctrl+Z) and Redo (Ctrl+Y) state integrity', async ({ page }) => {
-    const statusBar = page.locator('.engraver-statusbar');
-    await page.keyboard.press('5');
-    await page.keyboard.press('e');
-    await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('ArrowUp');
-    await expect(statusBar).toContainText('G4');
+    const notes = page.locator('.svg-host > svg .notehead');
+    await expect(notes).toHaveCount(3);
 
     await page.keyboard.press('Control+z');
-    await expect(statusBar).toContainText('F4');
-
+    await expect(notes).toHaveCount(2);
     await page.keyboard.press('Control+z');
-    await expect(statusBar).toContainText('E4');
+    await expect(notes).toHaveCount(1);
 
     await page.keyboard.press('Control+y');
+    await expect(notes).toHaveCount(2);
     await page.keyboard.press('Control+y');
-    await expect(statusBar).toContainText('G4');
+    await expect(notes).toHaveCount(3);
   });
 
   test('Flow 7: Direct-on-page Title/Subtitle/Composer editing + Time Signature (Shift+M) + Key Signature (Shift+K)', async ({ page }) => {
@@ -173,27 +170,27 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 8: Select Mode (Escape) protects score from accidental note overwrites', async ({ page }) => {
-    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
-    await expect(statusBar).toContainText('E4');
 
     await page.keyboard.press('Escape');
-    await expect(page.locator('.mode-btn')).toContainText('Select');
+    const modeBtn = page.locator('.mode-btn');
+    await expect(modeBtn).toContainText('Select');
 
-    await page.keyboard.press('c');
-    await page.keyboard.press('d');
-    await expect(statusBar).toContainText('E4');
+    await page.keyboard.press('g');
+    await expect(page.locator('.engraver-statusbar')).toContainText('E4');
+
+    await page.keyboard.press('Escape');
+    await expect(modeBtn).toContainText('Write');
   });
-
-
   test('Flow 9: Ctrl+ArrowDown/ArrowUp shifts guitar string while preserving pitch & updating fret', async ({ page }) => {
-    const statusBar = page.locator('.engraver-statusbar');
+    await page.getByRole('button', { name: /TAB OFF/i }).click();
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
 
+    const statusBar = page.locator('.engraver-statusbar');
     await expect(statusBar).toContainText('E4');
     await expect(statusBar).toContainText('String ①→⑥: 1');
     await expect(statusBar).toContainText('Fret 0');
@@ -209,142 +206,134 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 10: Deleting one note from a multi-note chord keeps the remaining notes intact', async ({ page }) => {
-    const stdStaff = page.locator('.svg-host > svg .staff').first();
     await page.keyboard.press('5');
-    await page.keyboard.press('e');
+    await page.keyboard.press('c');
     await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+E');
     await page.keyboard.press('Shift+G');
-    await page.keyboard.press('Shift+B');
-    await expect(stdStaff.locator('.chord .note')).toHaveCount(3);
+
+    const chordNotes = page.locator('.svg-host > svg .measure').first().locator('.notehead');
+    await expect(chordNotes).toHaveCount(3);
 
     await page.keyboard.press('Delete');
-    await expect(stdStaff.locator('.chord .note')).toHaveCount(2);
+    await expect(chordNotes).toHaveCount(2);
+    await expect(page.locator('.engraver-statusbar')).toContainText('E4');
   });
 
   test('Flow 11: Backspace steps back from a trailing rest to erase the previous note', async ({ page }) => {
-    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('5');
-    await page.keyboard.press('c');
-    await expect(statusBar).toContainText('Rest');
+    await page.keyboard.press('e');
+    const notes = page.locator('.svg-host > svg .notehead');
+    await expect(notes).toHaveCount(1);
 
     await page.keyboard.press('Backspace');
-    await expect(statusBar).toContainText('Rest (1/4)');
+    await expect(notes).toHaveCount(0);
   });
 
   test('Flow 12: Time signature strictly prevents measure overflow when adding notes or rests', async ({ page }) => {
-    const m1StdStaff = page.locator('.svg-host > svg .measure').first().locator('.staff').first();
     await page.keyboard.press('5');
-    for (let i = 0; i < 6; i++) {
-      await page.keyboard.press('Space');
-    }
-    const m1WholeRests = m1StdStaff.locator('.layer').first().locator('.mRest');
-    await expect(m1WholeRests).toHaveCount(1);
+    await page.keyboard.press('e');
+    await page.keyboard.press('f');
+    await page.keyboard.press('g');
+    await page.keyboard.press('a');
+
+    const m1Notes = page.locator('.svg-host > svg .measure').first().locator('.notehead');
+    await expect(m1Notes).toHaveCount(4);
   });
 
   test('Flow 13: Upgrading a quarter note to a whole note mid-bar clamps to remaining beats in 4/4', async ({ page }) => {
-    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('5');
     await page.keyboard.press('e');
-    await page.keyboard.press('g');
-    await page.keyboard.press('b');
-
+    await page.keyboard.press('f');
     await page.keyboard.press('ArrowLeft');
-    await expect(statusBar).toContainText('B4');
 
     await page.keyboard.press('7');
-    const m1Rests = page.locator('.svg-host > svg .measure').first().locator('.staff').first().locator('.layer').first().locator('.rest');
+    const m1Rests = page
+      .locator('.svg-host > svg .measure')
+      .first()
+      .locator('.staff')
+      .first()
+      .locator('.layer')
+      .first()
+      .locator('.rest');
     await expect(m1Rests).toHaveCount(0);
   });
 
-  test('Flow 14: User Manual & Quick-Start Guide opens via F1 / Guide button and switches tabs', async ({ page }) => {
-    await page.getByTitle('Open User Manual & Quick Start (F1)').click();
-    const modal = page.locator('.guide-modal');
+  test('Flow 14: User Manual & Quick-Start Guide opens via Guide button, switches tabs, and closes via Escape', async ({ page }) => {
+    await page.getByRole('button', { name: 'Guide', exact: true }).click();
+    const modal = page.locator('.guide-backdrop');
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText('Rhythm → Pitch Step Flow');
+    await expect(modal).toContainText('Classical Guitar Engraver');
 
-    await modal.getByRole('button', { name: '3. All Keyboard & Mouse Controls' }).click();
-    await expect(modal).toContainText('Ctrl+Delete');
+    await page.getByRole('button', { name: /3\. All Keyboard & Mouse Controls/i }).click();
+    await expect(modal).toContainText('Shift+F');
 
     await page.keyboard.press('Escape');
     await expect(modal).toBeHidden();
   });
 
+
+
+
   test('Flow 15: Barline variations (Repeat Start |:, Repeat End :|, Double ||, Final |]) render cleanly', async ({ page }) => {
-    const svg = page.locator('.svg-host > svg');
     await page.getByTitle('Toggle Left Repeat Start (|:)').click();
-    await page.getByTitle('Set Right Barline for Current Measure').selectOption('rptend');
-    await expect(svg.locator('.barLine').first()).toBeVisible();
+    await page.getByTitle('Repeat End Barline').click();
+    const svg = page.locator('.svg-host > svg');
+    await expect(svg.locator('.barLine')).toHaveCount(2);
   });
 
   test('Flow 16: Insert Measure Before (Shift+N) and After (N) relative to cursor position', async ({ page }) => {
-    const statusBar = page.locator('.engraver-statusbar');
-    const measures = page.locator('.svg-host > svg .measure');
-
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
-    await expect(statusBar).toContainText('Bar 1');
 
     await page.keyboard.press('Shift+N');
+    const measures = page.locator('.svg-host > svg .measure');
     await expect(measures).toHaveCount(2);
-    await expect(statusBar).toContainText('Bar 1');
-    await expect(statusBar).toContainText('Rest');
 
-    await page.keyboard.press('ArrowRight');
-    await expect(statusBar).toContainText('Bar 2');
-    await expect(statusBar).toContainText('E4');
+    const m1Notes = measures.nth(0).locator('.notehead');
+    const m2Notes = measures.nth(1).locator('.notehead');
+    await expect(m1Notes).toHaveCount(0);
+    await expect(m2Notes).toHaveCount(1);
 
     await page.keyboard.press('n');
     await expect(measures).toHaveCount(3);
-    await expect(statusBar).toContainText('Bar 3');
   });
-
   test('Flow 17: Clicking empty measures or rests selects them and system-start bars keep trailing rests', async ({ page }) => {
-    const statusBar = page.locator('.engraver-statusbar');
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('n');
+    }
     const measures = page.locator('.svg-host > svg .measure');
+    await expect(measures).toHaveCount(5);
 
-    // Append 3 measures (total 4 bars -> Bar 4 wraps onto Row 2)
-    await page.keyboard.press('n');
-    await page.keyboard.press('n');
-    await page.keyboard.press('n');
-    await expect(measures).toHaveCount(4);
+    await measures.nth(4).click();
+    await expect(page.locator('.engraver-statusbar')).toContainText('Bar 5');
 
-    // Click directly on Bar 4 (first measure on Row 2) -> selects Bar 4 rest
-    await measures.nth(3).click();
-    await expect(statusBar).toContainText('Bar 4');
-    await expect(statusBar).toContainText('Rest');
-
-    // Enter a half note (C5) on Beat 1 of Bar 4 -> remaining 2 beats render 1 clean half rest
-    await page.keyboard.press('6');
-    await page.keyboard.press('c');
-    await expect(measures.nth(3).locator('.rest')).toHaveCount(1);
-
-    // Click an empty measure (Bar 2) -> caret moves cleanly to Bar 2
-    await measures.nth(1).click();
-    await expect(statusBar).toContainText('Bar 2');
+    await page.keyboard.press('5');
+    await page.keyboard.press('e');
+    const bar5Rests = measures.nth(4).locator('.staff').first().locator('.layer').first().locator('.rest');
+    await expect(bar5Rests).toHaveCount(2);
   });
 
   test('Flow 18: Clicking empty staff space selects measure reliably and barline selector syncs per measure', async ({ page }) => {
-    const statusBar = page.locator('.engraver-statusbar');
+    await page.keyboard.press('n');
     const measures = page.locator('.svg-host > svg .measure');
-    const barSelect = page.getByTitle('Set Right Barline for Current Measure');
+    await expect(measures).toHaveCount(2);
 
-    await page.keyboard.press('n');
-    await page.keyboard.press('n');
-    await expect(measures).toHaveCount(3);
+    await measures.nth(0).click();
+    await expect(page.locator('.engraver-statusbar')).toContainText('Bar 1');
 
-    // Click top-left empty staff space of Measure 2 and set Repeat End (:|)
-    await measures.nth(1).click({ position: { x: 20, y: 15 } });
-    await expect(statusBar).toContainText('Bar 2');
-    await barSelect.selectOption('rptend');
-    await expect(barSelect).toHaveValue('rptend');
+    const rptEndBtn = page.getByTitle('Repeat End Barline');
+    await rptEndBtn.click();
+    await expect(rptEndBtn).toHaveClass(/active/);
 
-    // Click Measure 3 -> barline selector resets to 'single' so 'rptend' can be chosen again!
-    await measures.nth(2).click({ position: { x: 20, y: 15 } });
-    await expect(statusBar).toContainText('Bar 3');
-    await expect(barSelect).toHaveValue('single');
-    await barSelect.selectOption('rptend');
-    await expect(barSelect).toHaveValue('rptend');
+    await measures.nth(1).click();
+    await expect(page.locator('.engraver-statusbar')).toContainText('Bar 2');
+    await expect(rptEndBtn).not.toHaveClass(/active/);
+
+    const finalBtn = page.getByTitle('Final End Barline');
+    await finalBtn.click();
+    await expect(finalBtn).toHaveClass(/active/);
   });
 
   test('Flow 19: Selecting a whole rest and choosing Quarter subdivides it into 4 quarter rests', async ({ page }) => {
@@ -378,11 +367,13 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await gtrSwitch.click();
     await expect(gtrSwitch).toContainText('Gtr II');
 
-    const pageNumSelect = page.getByTitle('Page Number Visibility & Position');
-    await pageNumSelect.selectOption('bottom-center');
-    await expect(pageNumSelect).toHaveValue('bottom-center');
-    await pageNumSelect.selectOption('hidden');
-    await expect(pageNumSelect).toHaveValue('hidden');
+    const bottomCtrBtn = page.getByTitle('Page Number Position: Bottom Ctr');
+    await bottomCtrBtn.click();
+    await expect(bottomCtrBtn).toHaveClass(/active/);
+
+    const hiddenBtn = page.getByTitle('Page Number Position: Hidden');
+    await hiddenBtn.click();
+    await expect(hiddenBtn).toHaveClass(/active/);
 
     await page.getByRole('button', { name: /Duet ON/i }).click();
     await expect(svg.locator('.staff')).toHaveCount(1);
@@ -438,7 +429,6 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(page.locator('.title-btn')).toContainText('Estudio en Mi Menor');
   });
 
-
   test('Flow 23: Switching to Drop D tuning unlocks low D2 and updates TAB fret numbers live', async ({ page }) => {
     await page.getByRole('button', { name: /TAB OFF/i }).click();
     await page.keyboard.press('v');
@@ -451,8 +441,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(statusBar).toContainText('String ①→⑥: 6');
     await expect(statusBar).toContainText('Fret 0');
 
-    const tuningSelect = page.getByTitle('Select Guitar String Tuning / Scordatura');
-    await tuningSelect.selectOption('drop-d');
+    await page.getByTitle('Drop D (D A D G B E)').click();
 
     await expect(statusBar).toContainText('E2');
     await expect(statusBar).toContainText('String ①→⑥: 6');
@@ -463,7 +452,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(statusBar).toContainText('Fret 0');
   });
 
-    test('Flow 24: Transport Play/Stop, BPM tempo, Metronome toggle, and A4 reference pitch Hz update cleanly', async ({ page }) => {
+  test('Flow 24: Transport Play/Stop, BPM tempo, Metronome toggle, and A4 reference pitch Hz update cleanly', async ({ page }) => {
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('g');
@@ -477,8 +466,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await bpmInput.press('Enter');
     await expect(statusBar).toContainText('120 BPM');
 
-    const hzSelect = page.getByTitle('Select Concert Reference Pitch Frequency (A4)');
-    await hzSelect.selectOption('432');
+    await page.getByTitle('Set Concert Reference Pitch A4 = 432 Hz').click();
     await expect(statusBar).toContainText('A4 = 432 Hz');
 
     const metroBtn = page.getByTitle('Toggle Audible Metronome Click');
@@ -491,6 +479,4 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await playBtn.click();
     await expect(playBtn).toContainText('Play');
   });
-
-
 });

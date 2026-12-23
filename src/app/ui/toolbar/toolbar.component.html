@@ -1,16 +1,15 @@
-<!-- Single-Row Studio Top Document Header -->
-<!-- Single-Row Studio Top Document Header -->
+<!-- Single-Row Studio Top Header -->
 <header class="engraver-topbar">
   <div class="topbar-left">
     <button
       class="icon-btn mobile-tools-btn"
-      (click)="toggleSidebar()"
-      title="Toggle Notation Tools Drawer"
+      (click)="toggleLeftPanel()"
+      title="Toggle Note Entry Panel"
     >
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 6h16M4 12h16M4 18h16"/>
       </svg>
-      <span>Tools</span>
+      <span>Entry</span>
     </button>
 
     <button
@@ -42,7 +41,7 @@
     </button>
   </div>
 
-  <!-- Center Transport & Metronome Cluster -->
+  <!-- Center Audio Transport & Metronome -->
   <div class="topbar-center">
     <button
       class="transport-btn"
@@ -52,7 +51,7 @@
     >
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
         @if (isPlaying()) {
-          <rect x="6" y="6" width="12" height="12" rx="1"/>
+          <rect x="6" y="6" width="12" height="12" rx="1.5"/>
         } @else {
           <polygon points="6 4 20 12 6 20 6 4"/>
         }
@@ -85,7 +84,7 @@
     </button>
   </div>
 
-  <!-- Right File, Export, View & Theme Cluster -->
+  <!-- Right Document, View & Theme Cluster -->
   <div class="topbar-right">
     <div class="desktop-actions" [class.mobile-open]="mobileMenuOpen()">
       <button class="action-btn" (click)="store.resetScore(); mobileMenuOpen.set(false)" title="New Blank Score">New</button>
@@ -100,7 +99,7 @@
       />
 
       <select
-        class="oct-select"
+        class="studio-select"
         (change)="handleExport($any(expSel.value)); expSel.value = ''; mobileMenuOpen.set(false)"
         #expSel
         title="Export Sheet Music (MEI, SVG, PDF)"
@@ -110,7 +109,6 @@
         <option value="SVG">Export SVG Vector</option>
         <option value="MEI">Export MEI 5.0 XML</option>
       </select>
-
 
       <button
         class="action-btn"
@@ -141,7 +139,7 @@
       }
 
       <select
-        class="oct-select"
+        class="studio-select"
         [value]="theme()"
         (change)="setTheme(themeSel.value)"
         #themeSel
@@ -156,44 +154,48 @@
     </div>
 
     <button
+      class="icon-btn mobile-tools-btn"
+      (click)="toggleRightPanel()"
+      title="Toggle Inspector Panel"
+    >
+      <span>Inspector</span>
+    </button>
+
+    <button
       class="icon-btn mobile-more-btn"
       (click)="toggleMobileMenu()"
-      title="Score Menu (File, Export, TAB, Duet, Theme, Guide)"
+      title="Score Menu"
     >
       ⋮
     </button>
   </div>
 </header>
 
-@if (!sidebarCollapsed()) {
-  <div class="mobile-drawer-backdrop" (click)="sidebarCollapsed.set(true)"></div>
+@if (!leftCollapsed() || !rightCollapsed()) {
+  <div class="mobile-drawer-backdrop" (click)="leftCollapsed.set(true); rightCollapsed.set(true)"></div>
 }
-
-<!-- Collapsible Left Engraving Side Panel -->
-<aside class="engraver-sidebar" [class.collapsed]="sidebarCollapsed()" aria-label="Engraving Tools">
+<!-- Left Dock: Rhythm, Pitch, Voice & Octave (All Sections Collapsible, Expanded by Default) -->
+<aside class="engraver-sidebar left-dock" [class.collapsed]="leftCollapsed()" aria-label="Note Entry Tools">
   <div class="sidebar-header">
-    @if (!sidebarCollapsed()) {
-      <span class="sidebar-brand">Notation Tools</span>
+    @if (!leftCollapsed()) {
+      <span class="sidebar-brand">Note Entry</span>
     }
     <button
       class="panel-toggle-btn"
-      (click)="toggleSidebar()"
-      [title]="sidebarCollapsed() ? 'Show Notation Tools Panel' : 'Hide Notation Tools Panel'"
+      (click)="toggleLeftPanel()"
+      [title]="leftCollapsed() ? 'Expand Note Entry Panel' : 'Collapse Note Entry Panel'"
     >
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-        @if (sidebarCollapsed()) {
+        @if (leftCollapsed()) {
           <path d="m9 18 6-6-6-6"/>
         } @else {
           <path d="m15 18-6-6 6-6"/>
         }
       </svg>
-      @if (!sidebarCollapsed()) {
-        <span>Hide</span>
-      }
     </button>
   </div>
 
-  @if (sidebarCollapsed()) {
+  @if (leftCollapsed()) {
     <div class="collapsed-strip">
       @for (d of durations; track d.code) {
         <button
@@ -201,199 +203,324 @@
           (click)="store.setDuration(d.code)"
           [title]="d.label + ' Note (' + d.shortcut + ')'"
         >
-          {{ d.glyph }}
+          1/{{ d.code }}
         </button>
       }
-      <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">.</button>
-      <button (click)="store.insertRest()" title="Insert Rest (Space)">𝄽</button>
+      <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">•</button>
+      <button (click)="store.insertRest()" title="Insert Rest (Space)">Rest</button>
       <button class="voice-btn" (click)="store.cycleVoice()" title="Switch Voice (V)">V{{ store.caret().voiceNumber }}</button>
     </div>
   } @else {
     <div class="sidebar-scroll">
-      <!-- 1. Duration & Rests -->
+      <!-- Section 1: Rhythm & Duration -->
       <section class="panel-card">
-        <div class="panel-title">Rhythm &amp; Duration</div>
-        <div class="grid-3">
-          @for (d of durations; track d.code) {
-            <button
-              class="dur-btn"
-              [class.active]="store.activeDuration() === d.code"
-              (click)="store.setDuration(d.code)"
-              [title]="d.label + ' Note (' + d.shortcut + ')'"
-            >
-              <span class="glyph">{{ d.glyph }}</span>
-              <span class="hint">{{ d.label }} ({{ d.shortcut }})</span>
-            </button>
-          }
-        </div>
-        <div class="row-2">
-          <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">
-            <span>• Dot (.)</span>
-          </button>
-          <button (click)="store.insertRest()" title="Insert Rest (Space)">
-            <span>𝄽 Rest (Space)</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- 2. Pitch & Accidentals -->
-      <section class="panel-card">
-        <div class="panel-title">Pitch Entry (A–G)</div>
-        <div class="grid-4">
-          @for (step of pitchSteps; track step) {
-            <button
-              class="pitch-btn"
-              (click)="store.insertPitch(step, $event.shiftKey)"
-              [title]="'Enter Note ' + step + ' (or Shift+Click to Stack Chord)'"
-            >
-              {{ step }}
-            </button>
-          }
-          <button (click)="store.deleteSelected(true)" title="Delete Selected Note or Symbol (Delete/Backspace)">
-            <span>Del</span>
-          </button>
-        </div>
-        <div class="grid-3">
-          <button class="acc-btn" (click)="store.setAccidental(1)" title="Sharp (=)">♯ (=)</button>
-          <button class="acc-btn" (click)="store.setAccidental(-1)" title="Flat (-)">♭ (-)</button>
-          <button class="acc-btn" (click)="store.setAccidental(0)" title="Natural (0)">♮ (0)</button>
-        </div>
-      </section>
-
-      <!-- 3. Voice, Octave & String -->
-      <section class="panel-card">
-        <div class="panel-title">Voice, Octave &amp; String</div>
-        <button class="voice-btn full-w" (click)="store.cycleVoice()" title="Switch Voice 1 / Voice 2 (Key V)">
-          <span>{{ store.activeVoiceLabel() }}</span>
+        <button type="button" class="accordion-trigger" (click)="toggleSection('rhythm')">
+          <span>Rhythm &amp; Duration</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().rhythm" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
         </button>
 
-        <div class="row-2">
-          <button (click)="store.transposeSelected('octaveDown')" title="Shift -1 Octave (Shift+↓)">-Oct</button>
-          <button (click)="store.transposeSelected('octaveUp')" title="Shift +1 Octave (Shift+↑)">+Oct</button>
-        </div>
+        @if (openSections().rhythm) {
+          <div class="accordion-body">
+            <div class="grid-3">
+              @for (d of durations; track d.code) {
+                <button
+                  class="dur-btn"
+                  [class.active]="store.activeDuration() === d.code"
+                  (click)="store.setDuration(d.code)"
+                  [title]="d.label + ' Note (' + d.shortcut + ')'"
+                >
+                  <svg class="note-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    @switch (d.code) {
+                      @case ('1') {
+                        <ellipse cx="12" cy="14" rx="5.5" ry="3.8" fill="none" stroke="currentColor" stroke-width="2"/>
+                      }
+                      @case ('2') {
+                        <ellipse cx="10" cy="16" rx="4.5" ry="3.2" transform="rotate(-18 10 16)" fill="none" stroke="currentColor" stroke-width="1.9"/>
+                        <path d="M14.2 15.2V5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                      }
+                      @case ('4') {
+                        <ellipse cx="10" cy="16" rx="4.5" ry="3.2" transform="rotate(-18 10 16)" fill="currentColor"/>
+                        <path d="M14.2 15.5V5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                      }
+                      @case ('8') {
+                        <ellipse cx="9.5" cy="16.5" rx="4.2" ry="3" transform="rotate(-18 9.5 16.5)" fill="currentColor"/>
+                        <path d="M13.5 16V5c2.2 1.8 4.2 3.2 4 6.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                      }
+                      @case ('16') {
+                        <ellipse cx="9.5" cy="16.5" rx="4.2" ry="3" transform="rotate(-18 9.5 16.5)" fill="currentColor"/>
+                        <path d="M13.5 16V4.5c2.2 1.6 4.2 2.8 4 5.4M13.5 8.5c2.2 1.6 4.2 2.8 4 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                      }
+                      @case ('32') {
+                        <ellipse cx="9.5" cy="17" rx="4" ry="2.8" transform="rotate(-18 9.5 17)" fill="currentColor"/>
+                        <path d="M13.3 16.5V4c2.2 1.4 4.2 2.5 4 4.8M13.3 7.5c2.2 1.4 4.2 2.5 4 4.8M13.3 11c2.2 1.4 4.2 2.5 4 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                      }
+                    }
+                  </svg>
+                  <span class="btn-sub">{{ d.label }} ({{ d.shortcut }})</span>
+                </button>
+              }
+            </div>
 
-        <select
-          class="oct-select full-w"
-          [value]="store.preferredOctave() ?? 0"
-          (change)="onOctaveSelect(octSel.value)"
-          #octSel
-          title="Target Octave for Next Note (Alt+2..5, Alt+0 = Auto)"
-        >
-          <option value="0">Octave: Auto (Nearest)</option>
-          <option value="2">Oct 2 (Low Bass E2–B2)</option>
-          <option value="3">Oct 3 (Mid-Low C3–B3)</option>
-          <option value="4">Oct 4 (Mid-High C4–B4)</option>
-          <option value="5">Oct 5 (High C5–C6)</option>
-        </select>
-
-        <select
-          class="oct-select full-w"
-          (change)="onNoteStringSelect(strSel.value); strSel.value = ''"
-          #strSel
-          title="Assign Circled String Number ①–⑥ to Selected Note (or Ctrl+↑/↓)"
-        >
-          <option value="">String Mark ①–⑥...</option>
-          <option value="s1">① String 1 (E4)</option>
-          <option value="s2">② String 2 (B3)</option>
-          <option value="s3">③ String 3 (G3)</option>
-          <option value="s4">④ String 4 (D3)</option>
-          <option value="s5">⑤ String 5 (A2)</option>
-          <option value="s6">⑥ String 6 (E2)</option>
-          <option value="s0">Clear String Mark</option>
-        </select>
-      </section>
-      <!-- 4. Classical Guitar Techniques -->
-      <section class="panel-card">
-        <div class="panel-title">Guitar Techniques</div>
-        <div class="row-2">
-          <button (click)="store.popoverMode.set('fingering')" title="Fingering & String (Shift+F)">Finger (⇧F)</button>
-          <button (click)="store.popoverMode.set('barre')" title="Barre Cejilla (Alt+B)">Barre (⌥B)</button>
-        </div>
-        <div class="row-2">
-          <button (click)="store.toggleSlurToNext()" title="Slur / Hammer-on / Pull-off (Key L)">⌒ Slur (L)</button>
-          <button (click)="store.toggleHarmonic()" title="Harmonic Diamond Notehead (Key H)">◇ Harm (H)</button>
-        </div>
-      </section>
-
-      <!-- 5. Measures, Barlines & Score Setup -->
-      <section class="panel-card">
-        <div class="panel-title">Measures &amp; Score</div>
-        <div class="row-2">
-          <button (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Insert / Shift+N)">+ Bar Before</button>
-          <button (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (Key N)">+ Bar After</button>
-        </div>
-        <div class="row-3">
-          <button (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">Del Bar</button>
-          <button (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)">𝄆 |:</button>
-          <button
-            [class.active]="store.selectedMeasureRightBarline() === 'rptend'"
-            (click)="store.setRightBarline(store.selectedMeasureRightBarline() === 'rptend' ? 'single' : 'rptend')"
-            title="Toggle Right Repeat End (:|)"
-          >
-            :| 𝄇
-          </button>
-        </div>
-        <select
-          class="oct-select full-w"
-          [value]="store.selectedMeasureRightBarline()"
-          (change)="onBarlineSelect(barSel.value)"
-          #barSel
-          title="Set Right Barline for Current Measure"
-        >
-          <option value="single">Barline: | (Single)</option>
-          <option value="dbl">Barline: || (Double)</option>
-          <option value="end">Barline: |] (Final)</option>
-          <option value="rptend">Barline: :| (Repeat End)</option>
-          <option value="rptboth">Barline: :|: (Repeat Both)</option>
-        </select>
-        <div class="row-3">
-          <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">Meter</button>
-          <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">Key</button>
-          <button (click)="store.popoverMode.set('dynamic')" title="Dynamic Marking (Shift+D)">Dyn</button>
-
-          <select
-            class="oct-select full-w"
-            [value]="store.score().pageNumberPosition ?? 'top-right'"
-            (change)="store.setPageNumberPosition($any(pgSel.value))"
-            #pgSel
-            title="Page Number Visibility & Position"
-          >
-            <option value="top-right">Page #: Top-Right</option>
-            <option value="bottom-center">Page #: Bottom-Center</option>
-            <option value="bottom-right">Page #: Bottom-Right</option>
-            <option value="hidden">Page #: Hidden</option>
-          </select>
-
-        </div>
+            <div class="row-2">
+              <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">
+                <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                <span>Dot (.)</span>
+              </button>
+              <button (click)="store.insertRest()" title="Insert Rest (Space)">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M10 5l4 4-4 4 4 4c-1.5.5-3 1.5-2.5 3"/></svg>
+                <span>Rest (Space)</span>
+              </button>
+            </div>
+          </div>
+        }
       </section>
 
-      <!-- 6. Guitar Tuning & Reference Pitch (v1.0 Instrument Setup) -->
+      <!-- Section 2: Pitch & Accidentals -->
       <section class="panel-card">
-        <div class="panel-title">Guitar Tuning &amp; A4 Pitch</div>
-        <select
-          class="oct-select full-w"
-          [value]="activeTuningId()"
-          (change)="onTuningSelect(tunSel.value)"
-          #tunSel
-          title="Select Guitar String Tuning / Scordatura"
-        >
-          @for (t of tuningPresets; track t.id) {
-            <option [value]="t.id">{{ t.label }}</option>
-          }
-        </select>
+        <button type="button" class="accordion-trigger" (click)="toggleSection('pitch')">
+          <span>Pitch &amp; Accidentals</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().pitch" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
 
-        <select
-          class="oct-select full-w"
-          [value]="referencePitchHz()"
-          (change)="setReferencePitch(hzSel.value)"
-          #hzSel
-          title="Select Concert Reference Pitch Frequency (A4)"
-        >
-          <option value="440">Pitch: A4 = 440 Hz (Standard)</option>
-          <option value="432">Pitch: A4 = 432 Hz (Verdi)</option>
-          <option value="442">Pitch: A4 = 442 Hz (Orchestral)</option>
-          <option value="415">Pitch: A4 = 415 Hz (Baroque)</option>
-        </select>
+        @if (openSections().pitch) {
+          <div class="accordion-body">
+            <div class="grid-4">
+              @for (step of pitchSteps; track step) {
+                <button
+                  class="pitch-btn"
+                  (click)="store.insertPitch(step, $event.shiftKey)"
+                  [title]="'Enter Note ' + step + ' (or Shift+Click to Stack Chord)'"
+                >
+                  {{ step }}
+                </button>
+              }
+              <button (click)="store.deleteSelected(true)" title="Delete Selected Note or Symbol (Delete/Backspace)">
+                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/></svg>
+              </button>
+            </div>
+
+            <div class="grid-3">
+              <button (click)="store.setAccidental(1)" title="Sharp (=)">Sharp (=)</button>
+              <button (click)="store.setAccidental(-1)" title="Flat (-)">Flat (-)</button>
+              <button (click)="store.setAccidental(0)" title="Natural (0)">Nat (0)</button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- Section 3: Voice & Target Octave -->
+      <section class="panel-card">
+        <button type="button" class="accordion-trigger" (click)="toggleSection('voice')">
+          <span>Voice &amp; Register</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().voice" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        @if (openSections().voice) {
+          <div class="accordion-body">
+            <button class="voice-btn full-w" (click)="store.cycleVoice()" title="Switch Voice 1 / Voice 2 (Key V)">
+              <span>{{ store.activeVoiceLabel() }}</span>
+            </button>
+
+            <div class="row-2">
+              <button (click)="store.transposeSelected('octaveDown')" title="Shift -1 Octave (Shift+↓)">-1 Octave</button>
+              <button (click)="store.transposeSelected('octaveUp')" title="Shift +1 Octave (Shift+↑)">+1 Octave</button>
+            </div>
+
+            <div class="pill-grid-5">
+              @for (oct of octaveOptions; track oct.label) {
+                <button
+                  [class.active]="store.preferredOctave() === oct.value"
+                  (click)="store.setPreferredOctave(oct.value)"
+                  [title]="oct.title"
+                >
+                  {{ oct.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</aside>
+<!-- Right Dock: Classical Guitar Techniques, Measures, Page & Tuning Inspector -->
+<aside class="engraver-sidebar right-dock" [class.collapsed]="rightCollapsed()" aria-label="Score & Guitar Inspector">
+  <div class="sidebar-header">
+    <button
+      class="panel-toggle-btn"
+      (click)="toggleRightPanel()"
+      [title]="rightCollapsed() ? 'Expand Inspector Panel' : 'Collapse Inspector Panel'"
+    >
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        @if (rightCollapsed()) {
+          <path d="m15 18-6-6 6-6"/>
+        } @else {
+          <path d="m9 18 6-6-6-6"/>
+        }
+      </svg>
+    </button>
+    @if (!rightCollapsed()) {
+      <span class="sidebar-brand">Inspector</span>
+    }
+  </div>
+
+  @if (rightCollapsed()) {
+    <div class="collapsed-strip">
+      <button (click)="store.popoverMode.set('fingering')" title="Fingering (Shift+F)">Fing</button>
+      <button (click)="store.popoverMode.set('barre')" title="Barre (Alt+B)">Barre</button>
+      <button (click)="store.toggleSlurToNext()" title="Slur (L)">Slur</button>
+      <button (click)="store.toggleHarmonic()" title="Harmonic (H)">Harm</button>
+      <button (click)="store.insertMeasureAfter()" title="Add Measure After (N)">+Bar</button>
+    </div>
+  } @else {
+    <div class="sidebar-scroll">
+      <!-- Section 4: Classical Guitar Techniques & String Marks -->
+      <section class="panel-card">
+        <button type="button" class="accordion-trigger" (click)="toggleSection('techniques')">
+          <span>Guitar Techniques &amp; Strings</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().techniques" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        @if (openSections().techniques) {
+          <div class="accordion-body">
+            <div class="row-2">
+              <button (click)="store.popoverMode.set('fingering')" title="Fingering & String (Shift+F)">Fingering (⇧F)</button>
+              <button (click)="store.popoverMode.set('barre')" title="Barre Cejilla (Alt+B)">Barre (⌥B)</button>
+            </div>
+            <div class="row-2">
+              <button (click)="store.toggleSlurToNext()" title="Slur / Hammer-on / Pull-off (Key L)">Slur / Legato (L)</button>
+              <button (click)="store.toggleHarmonic()" title="Harmonic Diamond Notehead (Key H)">Harmonic (H)</button>
+            </div>
+
+            <div class="pill-grid-6">
+              @for (s of stringMarks; track s.num) {
+                <button
+                  (click)="store.applyFingeringPopover('s' + s.num)"
+                  [title]="'Assign String ' + s.badge + ' (' + s.note + ')'"
+                >
+                  {{ s.badge }}
+                </button>
+              }
+            </div>
+            <div class="row-2">
+              <button (click)="store.shiftSelectedString(1)" title="Move Note to Lower String (Ctrl+↓)">String ↓</button>
+              <button (click)="store.applyFingeringPopover('s0')" title="Clear String Mark">Clear ①–⑥</button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- Section 5: Measures, Barlines & Markings -->
+      <section class="panel-card">
+        <button type="button" class="accordion-trigger" (click)="toggleSection('measures')">
+          <span>Measures &amp; Barlines</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().measures" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        @if (openSections().measures) {
+          <div class="accordion-body">
+            <div class="row-2">
+              <button (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Shift+N)">+ Bar Before</button>
+              <button (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (N)">+ Bar After</button>
+            </div>
+            <div class="row-2">
+              <button (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">Delete Bar</button>
+              <button (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)">Repeat Start |:</button>
+            </div>
+
+            <div class="pill-grid-5">
+              @for (b of barlineOptions; track b.value) {
+                <button
+                  [class.active]="store.selectedMeasureRightBarline() === b.value"
+                  (click)="store.setRightBarline(b.value)"
+                  [title]="b.title"
+                >
+                  {{ b.label }}
+                </button>
+              }
+            </div>
+
+            <div class="row-3">
+              <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">Meter</button>
+              <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">Key</button>
+              <button (click)="store.popoverMode.set('dynamic')" title="Dynamic Marking (Shift+D)">Dynamic</button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- Section 6: Page Layout & Numbering -->
+      <section class="panel-card">
+        <button type="button" class="accordion-trigger" (click)="toggleSection('page')">
+          <span>Page Numbering</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().page" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        @if (openSections().page) {
+          <div class="accordion-body">
+            <div class="grid-2">
+              @for (pg of pageNumOptions; track pg.value) {
+                <button
+                  [class.active]="(store.score().pageNumberPosition ?? 'top-right') === pg.value"
+                  (click)="store.setPageNumberPosition(pg.value)"
+                  [title]="'Page Number Position: ' + pg.label"
+                >
+                  {{ pg.label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- Section 7: Guitar Tuning & Concert Pitch -->
+      <section class="panel-card">
+        <button type="button" class="accordion-trigger" (click)="toggleSection('tuning')">
+          <span>Tuning &amp; A4 Pitch</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().tuning" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        @if (openSections().tuning) {
+          <div class="accordion-body">
+            <div class="grid-3">
+              @for (t of tuningPresets; track t.id) {
+                <button
+                  [class.active]="activeTuningId() === t.id"
+                  (click)="selectTuningPreset(t.id)"
+                  [title]="t.fullLabel"
+                >
+                  {{ t.shortLabel }}
+                </button>
+              }
+            </div>
+
+            <div class="grid-4">
+              @for (hz of pitchHzOptions; track hz) {
+                <button
+                  [class.active]="referencePitchHz() === hz"
+                  (click)="setReferencePitch(hz)"
+                  [title]="'Set Concert Reference Pitch A4 = ' + hz + ' Hz'"
+                >
+                  {{ hz }} Hz
+                </button>
+              }
+            </div>
+          </div>
+        }
       </section>
     </div>
   }
@@ -411,25 +538,3 @@
   <span class="status-pill">A4 = {{ referencePitchHz() }} Hz</span>
   <span class="status-pill">{{ tempoBpm() }} BPM</span>
 </footer>
-
-<!-- Mock Preview Modal for Upcoming v1.0 File / Export / Audio / Tuning Features -->
-@if (mockDialog(); as dlg) {
-  <div class="mock-backdrop" (click)="closeMockDialog()">
-    <div class="mock-modal" (click)="$event.stopPropagation()">
-      <div class="mock-header">
-        <h3>{{ dlg.title }}</h3>
-        <button class="icon-btn" (click)="closeMockDialog()" title="Close Dialog">✕</button>
-      </div>
-      <p class="mock-subtitle">{{ dlg.subtitle }}</p>
-      <ul class="mock-list">
-        @for (item of dlg.details; track item) {
-          <li>{{ item }}</li>
-        }
-      </ul>
-      <div class="mock-actions">
-        <button (click)="closeMockDialog()">Cancel</button>
-        <button class="active" (click)="closeMockDialog()">{{ dlg.primaryLabel }}</button>
-      </div>
-    </div>
-  </div>
-}

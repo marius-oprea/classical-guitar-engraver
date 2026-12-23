@@ -1,16 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ScoreStore, DurationCode } from '../../state/score.store';
-import { BarlineType } from '../../engine/model/score.model';
 import { FileSystemService } from '../../state/file-system.service';
-import { GUITAR_TUNING_PRESETS } from '../../engine/guitar/fretboard.util';
 import { AudioPlaybackService } from '../../engine/audio-playback.service';
+import { GUITAR_TUNING_PRESETS } from '../../engine/guitar/fretboard.util';
+import { BarlineType, GuitarString, PageNumberPosition } from '../../engine/model/score.model';
 
-export interface MockDialogState {
-  title: string;
-  subtitle: string;
-  details: string[];
-  primaryLabel: string;
-}
+export type AccordionSection =
+  | 'rhythm'
+  | 'pitch'
+  | 'voice'
+  | 'techniques'
+  | 'measures'
+  | 'page'
+  | 'tuning';
 
 @Component({
   selector: 'app-toolbar',
@@ -21,49 +23,84 @@ export interface MockDialogState {
 })
 export class ToolbarComponent {
   readonly store = inject(ScoreStore);
+  readonly fileSystem = inject(FileSystemService);
+  readonly audio = inject(AudioPlaybackService);
 
   readonly theme = signal<'ivory' | 'rosewood' | 'slate'>('ivory');
-  readonly sidebarCollapsed = signal(false);
+  readonly leftCollapsed = signal(false);
+  readonly rightCollapsed = signal(false);
+  readonly mobileMenuOpen = signal(false);
 
-  // v1.0 Playback, Metronome, Tuning & Pitch Reference GUI State
-  readonly mockDialog = signal<MockDialogState | null>(null);
+  readonly openSections = signal<Record<AccordionSection, boolean>>({
+    rhythm: true,
+    pitch: true,
+    voice: true,
+    techniques: true,
+    measures: true,
+    page: true,
+    tuning: true,
+  });
 
-  readonly durations: Array<{ code: DurationCode; label: string; glyph: string; shortcut: string }> = [
-    { code: '32', label: '32nd', glyph: '𝅘𝅥𝅰', shortcut: '2' },
-    { code: '16', label: '16th', glyph: '𝅘𝅥𝅯', shortcut: '3' },
-    { code: '8', label: 'Eighth', glyph: '𝅘𝅥𝅮', shortcut: '4' },
-    { code: '4', label: 'Quarter', glyph: '𝅘𝅥', shortcut: '5' },
-    { code: '2', label: 'Half', glyph: '𝅗𝅥', shortcut: '6' },
-    { code: '1', label: 'Whole', glyph: '𝅝', shortcut: '7' },
+  readonly isPlaying = this.audio.isPlaying;
+  readonly tempoBpm = this.audio.tempoBpm;
+  readonly metronomeOn = this.audio.metronomeOn;
+  readonly referencePitchHz = this.audio.referencePitchHz;
+
+  readonly durations: Array<{ code: DurationCode; label: string; shortcut: string }> = [
+    { code: '1', label: 'Whole', shortcut: '7' },
+    { code: '2', label: 'Half', shortcut: '6' },
+    { code: '4', label: 'Quarter', shortcut: '5' },
+    { code: '8', label: 'Eighth', shortcut: '4' },
+    { code: '16', label: '16th', shortcut: '3' },
+    { code: '32', label: '32nd', shortcut: '2' },
   ];
 
-  readonly pitchSteps: Array<'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B'> = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  readonly pitchSteps: Array<'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B'> = [
+    'C', 'D', 'E', 'F', 'G', 'A', 'B',
+  ];
 
-  toggleSidebar(): void {
-    this.sidebarCollapsed.update((v) => !v);
-  }
+  readonly octaveOptions: Array<{ value: number | null; label: string; title: string }> = [
+    { value: null, label: 'Auto', title: 'Auto Nearest Octave (Alt+0)' },
+    { value: 2, label: 'Oct 2', title: 'Low Bass E2–B2 (Alt+2)' },
+    { value: 3, label: 'Oct 3', title: 'Mid-Low C3–B3 (Alt+3)' },
+    { value: 4, label: 'Oct 4', title: 'Mid-High C4–B4 (Alt+4)' },
+    { value: 5, label: 'Oct 5', title: 'High C5–C6 (Alt+5)' },
+  ];
 
-  setTheme(val: string): void {
-    const chosen = (val === 'rosewood' || val === 'slate' ? val : 'ivory') as 'ivory' | 'rosewood' | 'slate';
-    this.theme.set(chosen);
-    document.body.setAttribute('data-theme', chosen);
-  }
+  readonly stringMarks: Array<{ num: GuitarString; badge: string; note: string }> = [
+    { num: 1, badge: '①', note: 'E4' },
+    { num: 2, badge: '②', note: 'B3' },
+    { num: 3, badge: '③', note: 'G3' },
+    { num: 4, badge: '④', note: 'D3' },
+    { num: 5, badge: '⑤', note: 'A2' },
+    { num: 6, badge: '⑥', note: 'E2' },
+  ];
 
-  onOctaveSelect(val: string): void {
-    const parsed = Number(val);
-    this.store.setPreferredOctave(parsed === 0 ? null : parsed);
-  }
+  readonly barlineOptions: Array<{ value: BarlineType; label: string; title: string }> = [
+    { value: 'single', label: '|', title: 'Single Barline' },
+    { value: 'dbl', label: '||', title: 'Double Barline' },
+    { value: 'end', label: '|]', title: 'Final End Barline' },
+    { value: 'rptend', label: ':|', title: 'Repeat End Barline' },
+    { value: 'rptboth', label: ':|:', title: 'Repeat Both Barline' },
+  ];
 
-  onBarlineSelect(val: string): void {
-    this.store.setRightBarline(val as BarlineType);
-  }
+  readonly pageNumOptions: Array<{ value: PageNumberPosition; label: string }> = [
+    { value: 'top-right', label: 'Top Right' },
+    { value: 'bottom-center', label: 'Bottom Ctr' },
+    { value: 'bottom-right', label: 'Bottom Rt' },
+    { value: 'hidden', label: 'Hidden' },
+  ];
 
-  onNoteStringSelect(val: string): void {
-    if (!val) return;
-    this.store.applyFingeringPopover(val);
-  }
+  readonly tuningPresets = [
+    { id: 'standard', shortLabel: 'Standard', fullLabel: 'Standard (E A D G B E)', midi: GUITAR_TUNING_PRESETS[0].midi },
+    { id: 'drop-d', shortLabel: 'Drop D', fullLabel: 'Drop D (D A D G B E)', midi: GUITAR_TUNING_PRESETS[1].midi },
+    { id: 'dadgad', shortLabel: 'DADGAD', fullLabel: 'DADGAD (D A D G A D)', midi: GUITAR_TUNING_PRESETS[2].midi },
+    { id: 'open-d', shortLabel: 'Open D', fullLabel: 'Open D (D A D F# A D)', midi: GUITAR_TUNING_PRESETS[3].midi },
+    { id: 'open-g', shortLabel: 'Open G', fullLabel: 'Open G (D G D G B D)', midi: GUITAR_TUNING_PRESETS[4].midi },
+    { id: 'lute', shortLabel: 'Lute F#', fullLabel: 'Lute (3rd = F#3)', midi: GUITAR_TUNING_PRESETS[5].midi },
+  ];
 
-  readonly tuningPresets = GUITAR_TUNING_PRESETS;
+  readonly pitchHzOptions = [440, 432, 442, 415];
 
   readonly activeTuningId = computed(() => {
     const current = this.store.score().tuning;
@@ -71,67 +108,52 @@ export class ToolbarComponent {
     return match?.id ?? 'standard';
   });
 
-  onTuningSelect(id: string): void {
-    const preset = this.tuningPresets.find((t) => t.id === id);
-    if (!preset) return;
-    this.store.setTuning(preset.midi);
+  toggleLeftPanel(): void {
+    this.leftCollapsed.update((v) => !v);
   }
 
-
-  openSaveMock(): void {
-    this.mockDialog.set({
-      title: 'Save Project (.guitar.json)',
-      subtitle: `File: ${this.store.score().title || 'Untitled'}.guitar.json`,
-      details: [
-        'Preserves full score AST, fingerings, editorial string marks, barres, slurs, barlines, and 2-guitar duet staves.',
-        'Includes automatic browser session recovery across refreshes.',
-      ],
-      primaryLabel: 'Download .guitar.json (Mock)',
-    });
+  toggleRightPanel(): void {
+    this.rightCollapsed.update((v) => !v);
   }
 
-  openLoadMock(): void {
-    this.mockDialog.set({
-      title: 'Open Project (.guitar.json)',
-      subtitle: 'Restore a previously saved Classical Guitar Engraver score',
-      details: [
-        'Validates JSON schema and loads all measures, voices, tuning, and metadata into the editor.',
-      ],
-      primaryLabel: 'Browse Local File (Mock)',
-    });
+  toggleSection(section: AccordionSection): void {
+    this.openSections.update((prev) => ({ ...prev, [section]: !prev[section] }));
   }
-
-  openExportMock(format: 'MEI' | 'SVG' | 'PDF'): void {
-    const descriptions: Record<'MEI' | 'SVG' | 'PDF', string[]> = {
-      MEI: [
-        'Exports standard MEI 5.0 XML (<staffDef>, <tabGrp>, <fing>, <slur>, <dir>) compatible with Verovio, MuseScore, and academic archives.',
-      ],
-      SVG: [
-        'Exports crisp, resolution-independent vector sheet music (.svg) rendered with Bravura SMuFL glyphs.',
-      ],
-      PDF: [
-        'Formats A4 multi-page print layout with clean margins and triggers browser print-to-PDF.',
-      ],
-    };
-    this.mockDialog.set({
-      title: `Export Sheet Music (${format})`,
-      subtitle: `${this.store.score().title || 'Untitled'} — ${this.store.score().composer || 'Unknown Composer'}`,
-      details: descriptions[format],
-      primaryLabel: `Export ${format} (Mock)`,
-    });
-  }
-
-  closeMockDialog(): void {
-    this.mockDialog.set(null);
-  }
-
-  readonly mobileMenuOpen = signal(false);
 
   toggleMobileMenu(): void {
     this.mobileMenuOpen.update((v) => !v);
   }
 
-  readonly fileSystem = inject(FileSystemService);
+  setTheme(next: string): void {
+    if (next === 'ivory' || next === 'rosewood' || next === 'slate') {
+      this.theme.set(next);
+      document.documentElement.setAttribute('data-theme', next);
+    }
+  }
+
+  togglePlayback(): void {
+    this.audio.togglePlayback();
+  }
+
+  toggleMetronome(): void {
+    this.audio.metronomeOn.update((v) => !v);
+  }
+
+  updateTempo(raw: string): void {
+    const val = Math.max(30, Math.min(240, Number(raw) || 96));
+    this.audio.tempoBpm.set(val);
+  }
+
+  setReferencePitch(hz: number): void {
+    this.audio.referencePitchHz.set(hz);
+  }
+
+  selectTuningPreset(id: string): void {
+    const preset = this.tuningPresets.find((t) => t.id === id);
+    if (preset) {
+      this.store.setTuning(preset.midi);
+    }
+  }
 
   saveProject(): void {
     this.fileSystem.saveProjectJson();
@@ -153,29 +175,4 @@ export class ToolbarComponent {
     else if (format === 'SVG') this.fileSystem.exportSvg();
     else if (format === 'PDF') this.fileSystem.printPdf();
   }
-
-  readonly audio = inject(AudioPlaybackService);
-  readonly isPlaying = this.audio.isPlaying;
-  readonly tempoBpm = this.audio.tempoBpm;
-  readonly metronomeOn = this.audio.metronomeOn;
-  readonly referencePitchHz = this.audio.referencePitchHz;
-
-  togglePlayback(): void {
-    this.audio.togglePlayback();
-  }
-
-  toggleMetronome(): void {
-    this.audio.metronomeOn.update((v) => !v);
-  }
-
-  updateTempo(raw: string): void {
-    const val = Math.max(30, Math.min(240, Number(raw) || 96));
-    this.audio.tempoBpm.set(val);
-  }
-
-  setReferencePitch(raw: string): void {
-    const hz = Number(raw) || 440;
-    this.audio.referencePitchHz.set(hz);
-  }
-
 }
