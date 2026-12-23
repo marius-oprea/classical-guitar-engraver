@@ -1,1 +1,79 @@
-/* You can add global styles to this file, and also import other style files */
+:root,
+[data-theme='paper'] {
+  --bg-desk: #f3efe6;
+  --bg-toolbar: #faf7f0;
+  --bg-subbar: #f0ebe0;
+  --bg-strip: #e8e1d3;
+  --bg-btn: #ffffff;
+  --bg-btn-hover: #efe9dc;
+  --border-ui: #d6cebe;
+  --text-primary: #2b2520;
+  --text-muted: #6b6156;
+  --accent-primary: #78442b;
+  --accent-active-bg: #6b3e26;
+  --accent-active-border: #8c5335;
+  --accent-write: #b84a27;
+  --accent-voice-bg: #ebe4d8;
+  --accent-voice-text: #4a3525;
+  --sheet-paper: #fffdf9;
+  --sheet-shadow: 0 12px 32px rgba(58, 43, 30, 0.14);
+}
+
+[data-theme='studio'] {
+  --bg-desk: #1e2024;
+  --bg-toolbar: #272a30;
+  --bg-subbar: #2f333a;
+  --bg-strip: #22252a;
+  --bg-btn: #353941;
+  --bg-btn-hover: #434852;
+  --border-ui: #454b56;
+  --text-primary: #f1f3f5;
+  --text-muted: #a6adbb;
+  --accent-primary: #f59e0b;
+  --accent-active-bg: #0284c7;
+  --accent-active-border: #38bdf8;
+  --accent-write: #ea580c;
+  --accent-voice-bg: #2e3446;
+  --accent-voice-text: #cbd5e1;
+  --sheet-paper: #fcfbf7;
+  --sheet-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='slate'] {
+  --bg-desk: #e2e8f0;
+  --bg-toolbar: #0f172a;
+  --bg-subbar: #162032;
+  --bg-strip: #1e293b;
+  --bg-btn: #1e293b;
+  --bg-btn-hover: #334155;
+  --border-ui: #334155;
+  --text-primary: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent-primary: #38bdf8;
+  --accent-active-bg: #0284c7;
+  --accent-active-border: #38bdf8;
+  --accent-write: #ea580c;
+  --accent-voice-bg: #1e1b4b;
+  --accent-voice-text: #c7d2fe;
+  --sheet-paper: #ffffff;
+  --sheet-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-desk);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (pointer: coarse), (max-width: 1024px) {
+  button,
+  select,
+  input {
+    min-height: 34px;
+    font-size: 13px;
+  }
+}

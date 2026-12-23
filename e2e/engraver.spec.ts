@@ -24,7 +24,7 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
 
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await expect(statusBar).toContainText('E4');
 
     const tabStaff = page.locator('.sheet-page > svg .staff').nth(1);
@@ -36,7 +36,7 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
   });
 
   test('3. Step note entry (A-G) and Undo/Redo (Ctrl+Z)', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('5');
     await page.keyboard.press('c');
     await page.keyboard.press('ArrowLeft');
@@ -51,7 +51,7 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
   });
 
   test('4. Polyphonic Voice Switching (V) enters bass note', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('v');
     await expect(statusBar).toContainText('Voice V2');
 
@@ -91,7 +91,7 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
     await page.keyboard.press('c');
     await page.keyboard.press('ArrowLeft');
 
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('Shift+ArrowUp');
     await expect(statusBar).toContainText('C6');
     await expect(statusBar).toContainText('Fret 20');
@@ -107,7 +107,7 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
 
   test('8. Clicking a rest and selecting a toolbar duration updates active duration cleanly', async ({ page }) => {
     await page.locator('#rest-init-1').first().click();
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await expect(statusBar).toContainText('Rest (1/1)');
 
     const eighthBtn = page.getByTitle('Eighth Note (4)');
@@ -124,7 +124,7 @@ test.describe('Classical Guitar Engraver - Core E2E Audit', () => {
     const halfNoteHead = page.locator('.sheet-page > svg .notehead').first();
     await halfNoteHead.click();
 
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await expect(statusBar).toContainText('Selection: E4');
   });
 });

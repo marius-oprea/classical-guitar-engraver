@@ -13,7 +13,8 @@
   Never use inline `template` or `styles` strings in `.component.ts` files.
 - **Complete Code Blocks Only (Mandatory):** Never provide partial middle snippets or out-of-context lines. Always output **complete methods** (from signature to closing brace), **complete SCSS rules/files**, or **complete small files** so every edit has unambiguous start and end boundaries.
 - **Keep User Manual Synced (`help-manual.component.html`):** Whenever a feature, shortcut, or UI behavior is added or changed, proactively provide the updated `src/app/ui/help-manual/help-manual.component.html` so the in-app manual (`F1` / `❓ Guide`) always matches the live application.
-
+- **No Commercial Trademarks:** Never use commercial music-software trademarks (e.g., "Dorico", "Sibelius", "Finale", "Guitar Pro") anywhere in UI labels, CSS classes, comments, or documentation. Use neutral domain terms (e.g., `engraver-toolbar`, `engraver-statusbar`, `Studio Dark`, `step-time engraving`).
+- **Split Large Files into Clean Sequential Parts:** Whenever outputting a large `.html`, `.scss`, or `.ts` file (>120 lines), always split it into clearly labeled sequential parts (**Part 1 of N**, **Part 2 of N**) at logical block boundaries so every block is 100% intact and never truncated.
 
 
 ## 2. Domain & Music Engraving Architecture

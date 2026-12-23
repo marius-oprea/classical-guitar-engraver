@@ -1,166 +1,55 @@
-<header class="dorico-toolbar">
-  <div class="group">
+<!-- Single-Row Compact Top Document Header -->
+<header class="engraver-topbar">
+  <div class="topbar-left">
+    <button
+      class="icon-btn"
+      (click)="toggleSidebar()"
+      [title]="sidebarCollapsed() ? 'Expand Tool Panel' : 'Collapse Tool Panel for Full A4 View'"
+    >
+      {{ sidebarCollapsed() ? '☰ Tools' : '◧ Hide' }}
+    </button>
+
     <button
       class="mode-btn"
       [class.active]="store.writeMode()"
       (click)="store.toggleWriteMode()"
-      title="Toggle Write / Select Mode (Enter or Esc)"
+      title="Toggle Write Mode / Select Mode (Esc)"
     >
-      {{ store.writeMode() ? '✎ Write Mode' : '↖ Select Mode' }}
+      {{ store.writeMode() ? '✎ Write' : '↖ Select' }}
     </button>
 
     <button class="icon-btn" (click)="store.undo()" title="Undo (Ctrl+Z)">↶</button>
     <button class="icon-btn" (click)="store.redo()" title="Redo (Ctrl+Y)">↷</button>
+
+    <label class="meta-field">
+      <input
+        type="text"
+        [value]="store.score().title"
+        (change)="store.updateMetadata(titleInput.value, store.score().composer)"
+        #titleInput
+        placeholder="Piece Title"
+        title="Piece Title"
+      />
+    </label>
+
+    <label class="meta-field">
+      <input
+        type="text"
+        [value]="store.score().composer"
+        (change)="store.updateMetadata(store.score().title, compInput.value)"
+        #compInput
+        placeholder="Composer"
+        title="Composer"
+      />
+    </label>
   </div>
 
-  <div class="divider"></div>
-
-  <div class="group" aria-label="Pitch Entry">
-    @for (step of pitchSteps; track step) {
-      <button
-        class="pitch-btn"
-        (click)="store.insertPitch(step, $event.shiftKey)"
-        [title]="'Enter Note ' + step + ' (or Shift+Click to Stack Chord)'"
-      >
-        <span class="note-ico">♩</span>{{ step }}
-      </button>
-    }
-  </div>
-
-  <div class="divider"></div>
-
-  <div class="group" aria-label="Note Durations">
-    @for (d of durations; track d.code) {
-      <button
-        class="dur-btn"
-        [class.active]="store.activeDuration() === d.code"
-        (click)="store.setDuration(d.code)"
-        [title]="d.label + ' (' + d.keyHint + ')'"
-      >
-        <span class="glyph">{{ d.glyph }}</span>
-        <span class="hint">{{ d.keyHint }}</span>
-      </button>
-    }
-    <button
-      class="dur-btn"
-      [class.active]="store.activeDots() === 1"
-      (click)="store.toggleDot()"
-      title="Dotted Rhythm (Key .)"
-    >
-      <span class="glyph">•</span>
-      <span class="hint">.</span>
-    </button>
-  </div>
-
-  <div class="divider"></div>
-
-  <div class="group" aria-label="Accidentals">
-    <button class="acc-btn" (click)="store.setAccidental(1)" title="Sharp (Key =)">♯</button>
-    <button class="acc-btn" (click)="store.setAccidental(0)" title="Natural (Key 0)">♮</button>
-    <button class="acc-btn" (click)="store.setAccidental(-1)" title="Flat (Key -)">♭</button>
-  </div>
-
-  <div class="divider"></div>
-
-  <div class="group" aria-label="Classical Guitar Tools">
-    <select
-      class="oct-select"
-      (change)="onNoteStringSelect(strSel.value); strSel.value = ''"
-      #strSel
-      title="Assign Circled String Number ①–⑥ to Selected Note (or Ctrl+↑/↓)"
-    >
-      <option value="">String ①–⑥...</option>
-      <option value="s1">① String 1 (E4)</option>
-      <option value="s2">② String 2 (B3)</option>
-      <option value="s3">③ String 3 (G3)</option>
-      <option value="s4">④ String 4 (D3)</option>
-      <option value="s5">⑤ String 5 (A2)</option>
-      <option value="s6">⑥ String 6 (E2)</option>
-      <option value="s0">Clear String Mark</option>
-    </select>
-
-    <select
-      class="oct-select"
-      [value]="store.preferredOctave() ?? 'auto'"
-      (change)="onOctaveSelect(octSel.value)"
-      #octSel
-      title="Target Octave for Next Note (Alt+2..5, Alt+0 Auto)"
-    >
-      <option value="auto">Oct: Auto</option>
-      <option value="2">Oct 2 (Bass E2–B2)</option>
-      <option value="3">Oct 3 (Low C3–B3)</option>
-      <option value="4">Oct 4 (Mid C4–B4)</option>
-      <option value="5">Oct 5 (High C5–C6)</option>
-    </select>
-
-    <button class="icon-btn" (click)="store.transposeSelected('octaveDown')" title="Shift Selected Note -1 Octave (Shift+↓)">⬇ Oct</button>
-    <button class="icon-btn" (click)="store.transposeSelected('octaveUp')" title="Shift Selected Note +1 Octave (Shift+↑)">⬆ Oct</button>
-
-    <button
-      class="voice-btn"
-      (click)="store.cycleVoice()"
-      title="Switch Voice: Melody V1 / Bass V2 (Key V)"
-    >
-      {{ store.activeVoiceLabel() }}
-    </button>
-
-    <button class="action-btn" (click)="store.popoverMode.set('fingering')" title="Fingering & String Popover (Shift+F)">
-      🖐 Fingering (⇧F)
-    </button>
-
-    <button class="action-btn" (click)="store.popoverMode.set('barre')" title="Barre Popover (Alt+B)">
-      🎸 Barre (Alt+B)
-    </button>
-
-    <button class="action-btn" (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Insert or Shift+N)">
-      ⬅➕ Bar
-    </button>
-
-    <button class="action-btn" (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (Key N)">
-      ➕ Bar ➡
-    </button>
-
-    <button class="action-btn" (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">
-      🗑️ Bar
-    </button>
-    
-    <button class="action-btn" (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)">
-      𝄆 |:
-    </button>
-
-    <button
-      class="action-btn"
-      [class.active]="store.selectedMeasureRightBarline() === 'rptend'"
-      (click)="store.setRightBarline(store.selectedMeasureRightBarline() === 'rptend' ? 'single' : 'rptend')"
-      title="Toggle Right Repeat End (:|)"
-    >
-      :| 𝄇
-    </button>
-
-    <select
-      class="oct-select"
-      [value]="store.selectedMeasureRightBarline()"
-      (change)="onBarlineSelect(barSel.value)"
-      #barSel
-      title="Set Right Barline for Current Measure"
-    >
-      <option value="single">Barline: | (Single)</option>
-      <option value="dbl">Barline: || (Double)</option>
-      <option value="end">Barline: |] (Final)</option>
-      <option value="rptend">Barline: :| (Repeat End)</option>
-      <option value="rptboth">Barline: :|: (Repeat Both)</option>
-    </select>
-  
-
-    <button class="action-btn" (click)="store.resetScore()" title="Reset to Blank 1-Bar Score">
-      New
-    </button>
-
+  <div class="topbar-right">
     <button
       class="action-btn"
       [class.active]="store.score().showTablature"
       (click)="store.toggleTablature()"
-      title="Show/Hide Linked 6-Line Tablature (Shift+T)"
+      title="Toggle Linked 6-Line Guitar Tablature"
     >
       {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
     </button>
@@ -184,60 +73,196 @@
       </button>
     }
 
-  </div>
-</header>
-<div class="metadata-bar">
-  <label class="meta-field">
-    <span>Title</span>
-    <input
-      type="text"
-      [value]="store.score().title"
-      (change)="store.updateMetadata(titleInput.value, composerInput.value)"
-      #titleInput
-    />
-  </label>
-  <label class="meta-field">
-    <span>Composer</span>
-    <input
-      type="text"
-      [value]="store.score().composer"
-      (change)="store.updateMetadata(titleInput.value, composerInput.value)"
-      #composerInput
-    />
-  </label>
-  <div class="meta-actions">
-    <button class="action-btn" (click)="store.toggleSlurToNext()" title="Hammer-on / Pull-off Slur (Key L)">⌒ Slur (L)</button>
-    <button class="action-btn" (click)="store.toggleHarmonic()" title="Natural Harmonic (Key H)">◇ Harm (H)</button>
-    <button class="action-btn" (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">⏱ Meter (⇧M)</button>
-    <button class="action-btn" (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">🎼 Key (⇧K)</button>
-    <button class="action-btn" (click)="store.popoverMode.set('dynamic')" title="Dynamic (Shift+D)">🔊 Dyn (⇧D)</button>
+    <select
+      class="oct-select"
+      [value]="theme()"
+      (change)="setTheme(themeSel.value)"
+      #themeSel
+      title="Switch Visual Theme (Warm Paper, Studio Dark, Classic Slate)"
+    >
+      <option value="paper">🎨 Paper</option>
+      <option value="studio">🎨 Studio Dark</option>
+      <option value="slate">🎨 Slate</option>
+    </select>
+
+    <button class="action-btn" (click)="store.resetScore()" title="Clear Score & Start New Piece">New</button>
     <button class="action-btn" (click)="store.toggleHelp()" title="Open User Manual & Quick Start (F1)">❓ Guide (F1)</button>
   </div>
-</div>
+</header>
 
-<div class="shortcut-strip">
-  <span><strong>Notes:</strong> A–G (or click C–B)</span>
-  <span><strong>Chord:</strong> Shift+A–G</span>
-  <span><strong>Rest:</strong> Space</span>
-  <span><strong>Pitch:</strong> ↑/↓ (Shift+↑/↓ Oct)</span>
-  <span><strong>String:</strong> Ctrl+↑/↓</span>
-  <span><strong>Delete:</strong> Backspace</span>
-</div>
+<!-- Collapsible Left Engraving Side Panel -->
+<aside class="engraver-sidebar" [class.collapsed]="sidebarCollapsed()" aria-label="Engraving Tools">
+  @if (sidebarCollapsed()) {
+    <div class="collapsed-strip">
+      <button (click)="toggleSidebar()" title="Expand Tool Panel">»</button>
+      @for (d of durations; track d.code) {
+        <button
+          [class.active]="store.activeDuration() === d.code"
+          (click)="store.setDuration(d.code)"
+          [title]="d.label + ' Note (' + d.shortcut + ')'"
+        >
+          {{ d.glyph }}
+        </button>
+      }
+      <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">.</button>
+      <button (click)="store.insertRest()" title="Insert Rest (Space)">𝄽</button>
+      <button class="voice-btn" (click)="store.cycleVoice()" title="Switch Voice (V)">V{{ store.caret().voiceNumber }}</button>
+    </div>
+  } @else {
+    <div class="sidebar-scroll">
+      <!-- 1. Duration & Rests -->
+      <section class="panel-card">
+        <div class="panel-title">Rhythm &amp; Duration</div>
+        <div class="grid-3">
+          @for (d of durations; track d.code) {
+            <button
+              class="dur-btn"
+              [class.active]="store.activeDuration() === d.code"
+              (click)="store.setDuration(d.code)"
+              [title]="d.label + ' Note (' + d.shortcut + ')'"
+            >
+              <span class="glyph">{{ d.glyph }}</span>
+              <span class="hint">{{ d.label }} ({{ d.shortcut }})</span>
+            </button>
+          }
+        </div>
+        <div class="row-2">
+          <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">
+            • Dot (.)
+          </button>
+          <button (click)="store.insertRest()" title="Insert Rest (Space)">
+            𝄽 Rest (Space)
+          </button>
+        </div>
+      </section>
 
-<footer class="dorico-statusbar">
-  @if (store.selectedSummary(); as sel) {
-    <span class="status-pill">Bar {{ sel.measureNumber }}</span>
-    <span class="status-pill">Voice V{{ sel.voiceNumber }}</span>
-    <span class="status-pitch">Selection: {{ sel.pitchLabel }}</span>
-    @if (!sel.isRest) {
-      <span class="status-pill">String ①→⑥: {{ sel.string }}</span>
-      <span class="status-pill">Fret {{ sel.fret }}</span>
-      @if (sel.lhFinger !== undefined) {
-        <span class="status-pill">LH: {{ sel.lhFinger }}</span>
-      }
-      @if (sel.rhFinger) {
-        <span class="status-pill">RH: {{ sel.rhFinger }}</span>
-      }
-    }
+      <!-- 2. Pitch & Accidentals -->
+      <section class="panel-card">
+        <div class="panel-title">Pitch Entry (A–G)</div>
+        <div class="grid-4">
+          @for (step of pitchSteps; track step) {
+            <button
+              class="pitch-btn"
+              (click)="store.insertPitch(step, $event.shiftKey)"
+              [title]="'Enter Note ' + step + ' (or Shift+Click to Stack Chord)'"
+            >
+              ♩{{ step }}
+            </button>
+          }
+          <button (click)="store.deleteSelected(true)" title="Delete Selected Note or Symbol (Delete/Backspace)">
+            ⌫ Del
+          </button>
+        </div>
+        <div class="grid-3">
+          <button class="acc-btn" (click)="store.setAccidental(1)" title="Sharp (=)">♯ (=)</button>
+          <button class="acc-btn" (click)="store.setAccidental(-1)" title="Flat (-)">♭ (-)</button>
+          <button class="acc-btn" (click)="store.setAccidental(0)" title="Natural (0)">♮ (0)</button>
+        </div>
+      </section>
+
+      <!-- 3. Voice, Octave & String -->
+      <section class="panel-card">
+        <div class="panel-title">Voice, Octave &amp; String</div>
+        <button class="voice-btn full-w" (click)="store.cycleVoice()" title="Switch Voice 1 / Voice 2 (Key V)">
+          {{ store.activeVoiceLabel() }}
+        </button>
+
+        <div class="row-2">
+          <button (click)="store.transposeSelected('octaveDown')" title="Shift -1 Octave (Shift+↓)">⬇ Oct</button>
+          <button (click)="store.transposeSelected('octaveUp')" title="Shift +1 Octave (Shift+↑)">⬆ Oct</button>
+        </div>
+
+        <select
+          class="oct-select full-w"
+          [value]="store.preferredOctave() ?? 0"
+          (change)="onOctaveSelect(octSel.value)"
+          #octSel
+          title="Target Octave for Next Note (Alt+2..5, Alt+0 = Auto)"
+        >
+          <option value="0">Octave: Auto (Nearest)</option>
+          <option value="2">Oct 2 (Low Bass E2–B2)</option>
+          <option value="3">Oct 3 (Mid-Low C3–B3)</option>
+          <option value="4">Oct 4 (Mid-High C4–B4)</option>
+          <option value="5">Oct 5 (High C5–C6)</option>
+        </select>
+
+        <select
+          class="oct-select full-w"
+          (change)="onNoteStringSelect(strSel.value); strSel.value = ''"
+          #strSel
+          title="Assign Circled String Number ①–⑥ to Selected Note (or Ctrl+↑/↓)"
+        >
+          <option value="">String Mark ①–⑥...</option>
+          <option value="s1">① String 1 (E4)</option>
+          <option value="s2">② String 2 (B3)</option>
+          <option value="s3">③ String 3 (G3)</option>
+          <option value="s4">④ String 4 (D3)</option>
+          <option value="s5">⑤ String 5 (A2)</option>
+          <option value="s6">⑥ String 6 (E2)</option>
+          <option value="s0">Clear String Mark</option>
+        </select>
+      </section>
+      <!-- 4. Classical Guitar Techniques -->
+      <section class="panel-card">
+        <div class="panel-title">Guitar Techniques</div>
+        <div class="row-2">
+          <button (click)="store.popoverMode.set('fingering')" title="Fingering & String (Shift+F)">🖐️ Finger (⇧F)</button>
+          <button (click)="store.popoverMode.set('barre')" title="Barre Cejilla (Alt+B)">➖ Barre (⌥B)</button>
+        </div>
+        <div class="row-2">
+          <button (click)="store.toggleSlurToNext()" title="Slur / Hammer-on / Pull-off (Key L)">⌒ Slur (L)</button>
+          <button (click)="store.toggleHarmonic()" title="Harmonic Diamond Notehead (Key H)">◇ Harm (H)</button>
+        </div>
+      </section>
+
+      <!-- 5. Measures, Barlines & Score Setup -->
+      <section class="panel-card">
+        <div class="panel-title">Measures &amp; Score</div>
+        <div class="row-2">
+          <button (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Insert / Shift+N)">⬅➕ Bar</button>
+          <button (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (Key N)">➕ Bar ➡</button>
+        </div>
+        <div class="row-3">
+          <button (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">🗑️ Bar</button>
+          <button (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)">𝄆 |:</button>
+          <button
+            [class.active]="store.selectedMeasureRightBarline() === 'rptend'"
+            (click)="store.setRightBarline(store.selectedMeasureRightBarline() === 'rptend' ? 'single' : 'rptend')"
+            title="Toggle Right Repeat End (:|)"
+          >
+            :| 𝄇
+          </button>
+        </div>
+        <select
+          class="oct-select full-w"
+          [value]="store.selectedMeasureRightBarline()"
+          (change)="onBarlineSelect(barSel.value)"
+          #barSel
+          title="Set Right Barline for Current Measure"
+        >
+          <option value="single">Barline: | (Single)</option>
+          <option value="dbl">Barline: || (Double)</option>
+          <option value="end">Barline: |] (Final)</option>
+          <option value="rptend">Barline: :| (Repeat End)</option>
+          <option value="rptboth">Barline: :|: (Repeat Both)</option>
+        </select>
+        <div class="row-3">
+          <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">⏱️ Meter</button>
+          <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">🎼 Key</button>
+          <button (click)="store.popoverMode.set('dynamic')" title="Dynamic Marking (Shift+D)">🔊 Dyn</button>
+        </div>
+      </section>
+    </div>
+  }
+</aside>
+
+<!-- Bottom Live Selection Status Bar -->
+<footer class="engraver-statusbar">
+  <span class="status-pill">Bar {{ store.caret().measureIndex + 1 }}</span>
+  <span class="status-pill">Voice V{{ store.caret().voiceNumber }}</span>
+  <span class="status-pill status-pitch">Selection: {{ store.selectedSummary().pitchLabel }}</span>
+  @if (store.selectedSummary().string) {
+    <span class="status-pill">String ①→⑥: {{ store.selectedSummary().string }}</span>
+    <span class="status-pill">Fret {{ store.selectedSummary().fret }}</span>
   }
 </footer>

@@ -17,7 +17,7 @@ describe('Classical Guitar Engraver - Unit Suite', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('app-toolbar')).toBeTruthy();
     expect(compiled.querySelector('app-score-canvas')).toBeTruthy();
-    expect(compiled.querySelector('.dorico-statusbar')?.textContent).toContain('Bar 1');
+    expect(compiled.querySelector('.engraver-statusbar')?.textContent).toContain('Bar 1');
   });
 
   it('should compute accurate classical guitar fret numbers across all 6 strings', () => {

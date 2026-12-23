@@ -124,7 +124,7 @@ export class ScoreCanvasComponent {
     const host = this.svgHost?.nativeElement;
     if (!host) return;
     host.querySelectorAll('.is-selected-caret').forEach((el) => el.classList.remove('is-selected-caret'));
-    host.querySelectorAll('.dorico-caret-line').forEach((el) => el.remove());
+    host.querySelectorAll('.engraver-caret-line').forEach((el) => el.remove());
 
     const annId = this.store.selectedAnnotationId();
     if (annId) {
@@ -154,7 +154,7 @@ export class ScoreCanvasComponent {
 
         const line = document.createElementNS(primaryEl.namespaceURI!, 'line');
         const xPos = Math.max(0, bbox.x - 60);
-        line.setAttribute('class', 'dorico-caret-line');
+        line.setAttribute('class', 'engraver-caret-line');
         line.setAttribute('x1', String(xPos));
         line.setAttribute('x2', String(xPos));
         line.setAttribute('y1', String(topY - 120));

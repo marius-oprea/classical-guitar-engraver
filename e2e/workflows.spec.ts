@@ -31,7 +31,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
 
   test('Flow 2: Chord stacking (Shift+Note) and Delete/Backspace clearing', async ({ page }) => {
     const stdStaff = page.locator('.sheet-page > svg .staff').first();
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
 
     await page.keyboard.press('5');
     await page.keyboard.press('e');
@@ -80,7 +80,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
 
   test('Flow 4: Dotted notes (.) and direct accidentals (=, -, 0) update TAB frets', async ({ page }) => {
     await page.getByRole('button', { name: /TAB OFF/i }).click();
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
 
     await page.keyboard.press('5');
     await page.keyboard.press('e');
@@ -98,7 +98,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 5: Auto-measure rollover and cross-measure ArrowLeft/ArrowRight navigation', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     const measures = page.locator('.sheet-page > svg .measure');
 
     await page.keyboard.press('5');
@@ -117,7 +117,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 6: Multi-step Undo (Ctrl+Z) and Redo (Ctrl+Y) state integrity', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
@@ -136,9 +136,9 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(statusBar).toContainText('G4');
   });
 
-  test('Flow 7: Title/Composer metadata + Time Signature (Shift+M) + Key Signature (Shift+K)', async ({ page }) => {
-    const titleInput = page.locator('.metadata-bar input').nth(0);
-    const composerInput = page.locator('.metadata-bar input').nth(1);
+   test('Flow 7: Title/Composer metadata + Time Signature (Shift+M) + Key Signature (Shift+K)', async ({ page }) => {
+    const titleInput = page.locator('.engraver-topbar .meta-field input').nth(0);
+    const composerInput = page.locator('.engraver-topbar .meta-field input').nth(1);
 
     await titleInput.fill('Capricho Árabe');
     await titleInput.press('Enter');
@@ -167,21 +167,23 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 8: Select Mode (Escape) protects score from accidental note overwrites', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
     await expect(statusBar).toContainText('E4');
 
     await page.keyboard.press('Escape');
-    await expect(page.locator('.mode-btn')).toContainText('Select Mode');
+    await expect(page.locator('.mode-btn')).toContainText('Select');
 
     await page.keyboard.press('c');
     await page.keyboard.press('d');
     await expect(statusBar).toContainText('E4');
   });
+
+
   test('Flow 9: Ctrl+ArrowDown/ArrowUp shifts guitar string while preserving pitch & updating fret', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
@@ -214,7 +216,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 11: Backspace steps back from a trailing rest to erase the previous note', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('5');
     await page.keyboard.press('c');
     await expect(statusBar).toContainText('Rest');
@@ -234,7 +236,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 13: Upgrading a quarter note to a whole note mid-bar clamps to remaining beats in 4/4', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('g');
@@ -252,7 +254,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.getByTitle('Open User Manual & Quick Start (F1)').click();
     const modal = page.locator('.guide-modal');
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText('The Dorico Rhythm → Pitch Flow');
+    await expect(modal).toContainText('Rhythm → Pitch Step Flow');
 
     await modal.getByRole('button', { name: '3. All Keyboard & Mouse Controls' }).click();
     await expect(modal).toContainText('Ctrl+Delete');
@@ -269,7 +271,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 16: Insert Measure Before (Shift+N) and After (N) relative to cursor position', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     const measures = page.locator('.sheet-page > svg .measure');
 
     await page.keyboard.press('5');
@@ -292,7 +294,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 17: Clicking empty measures or rests selects them and system-start bars keep trailing rests', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     const measures = page.locator('.sheet-page > svg .measure');
 
     // Append 3 measures (total 4 bars -> Bar 4 wraps onto Row 2)
@@ -317,7 +319,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 18: Clicking empty staff space selects measure reliably and barline selector syncs per measure', async ({ page }) => {
-    const statusBar = page.locator('.dorico-statusbar');
+    const statusBar = page.locator('.engraver-statusbar');
     const measures = page.locator('.sheet-page > svg .measure');
     const barSelect = page.getByTitle('Set Right Barline for Current Measure');
 
