@@ -61,4 +61,30 @@ export function findBestStringForPitch(
   return null;
 }
 
+export interface GuitarTuningPreset {
+  id: string;
+  label: string;
+  midi: [number, number, number, number, number, number];
+}
+
+export const GUITAR_TUNING_PRESETS: GuitarTuningPreset[] = [
+  { id: 'standard', label: 'Tuning: Standard (E A D G B E)', midi: [64, 59, 55, 50, 45, 40] },
+  { id: 'drop-d', label: 'Tuning: Drop D (D A D G B E)', midi: [64, 59, 55, 50, 45, 38] },
+  { id: 'dadgad', label: 'Tuning: DADGAD (D A D G A D)', midi: [62, 57, 55, 50, 45, 38] },
+  { id: 'open-d', label: 'Tuning: Open D (D A D F# A D)', midi: [62, 57, 54, 50, 45, 38] },
+  { id: 'open-g', label: 'Tuning: Open G (D G D G B D)', midi: [62, 59, 55, 50, 43, 38] },
+  { id: 'lute', label: 'Tuning: Lute (3rd = F#3)', midi: [64, 59, 54, 50, 45, 40] },
+];
+
+export function midiToMeiCourse(midi: number): { pname: string; oct: number; accid?: string } {
+  const names = ['c', 'c', 'd', 'd', 'e', 'f', 'f', 'g', 'g', 'a', 'a', 'b'];
+  const sharps = [false, true, false, true, false, false, true, false, true, false, true, false];
+  const semitone = ((midi % 12) + 12) % 12;
+  const oct = Math.floor(midi / 12) - 1;
+  return {
+    pname: names[semitone],
+    oct,
+    accid: sharps[semitone] ? 's' : undefined,
+  };
+}
 

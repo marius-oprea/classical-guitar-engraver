@@ -1,5 +1,10 @@
 ﻿import { Score, Measure, Voice, ChordEvent, GuitarNote } from '../model/score.model';
-import { calculateFret, STANDARD_TUNING_MIDI } from '../guitar/fretboard.util';
+import {
+  calculateFret,
+  midiToMeiCourse,
+  STANDARD_TUNING_MIDI,
+} from '../guitar/fretboard.util';
+
 
 function escapeXml(unsafe: string): string {
   return unsafe.replace(/[<>&'"]/g, (c) => {
@@ -145,17 +150,22 @@ export function scoreToMei(score: Score): string {
       ? `\n            <pgFoot>\n              <rend halign="right" valign="bottom" fontsize="10pt">1</rend>\n            </pgFoot>`
       : '';
 
+  const activeTuning = score.tuning ?? STANDARD_TUNING_MIDI;
+  const coursesXml = activeTuning
+    .map((midi, idx) => {
+      const c = midiToMeiCourse(midi);
+      const accAttr = c.accid ? ` accid="${c.accid}"` : '';
+      return `<course n="${idx + 1}" pname="${c.pname}" oct="${c.oct}"${accAttr}/>`;
+    })
+    .join('\n                  ');
+
   const buildTabDef = (n: number) => `
               <staffDef n="${n}" lines="6" notationtype="tab.guitar">
                 <tuning>
-                  <course n="1" pname="e" oct="4"/>
-                  <course n="2" pname="b" oct="3"/>
-                  <course n="3" pname="g" oct="3"/>
-                  <course n="4" pname="d" oct="3"/>
-                  <course n="5" pname="a" oct="2"/>
-                  <course n="6" pname="e" oct="2"/>
+                  ${coursesXml}
                 </tuning>
               </staffDef>`;
+
 
   const g1Label = score.isDuet ? ' label="Gtr. I"' : '';
   let staffDefs = `<staffDef n="1" lines="5" clef.shape="G" clef.line="2" clef.dis="8" clef.dis.place="below"${meterAttr}${g1Label}${keySigAttr}/>`;

@@ -346,4 +346,151 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await barSelect.selectOption('rptend');
     await expect(barSelect).toHaveValue('rptend');
   });
+
+  test('Flow 19: Selecting a whole rest and choosing Quarter subdivides it into 4 quarter rests', async ({ page }) => {
+    const m1Rest = page.locator('#rest-init-1').first();
+    await m1Rest.click();
+
+    await page.getByTitle('Quarter Note (5)').click();
+    const m1Rests = page
+      .locator('.svg-host > svg .measure')
+      .first()
+      .locator('.staff')
+      .first()
+      .locator('.layer')
+      .first()
+      .locator('.rest');
+
+    await expect(m1Rests).toHaveCount(4);
+    await expect(page.locator('.engraver-statusbar')).toContainText('Rest (1/4)');
+  });
+
+  test('Flow 20: 2-Guitar Duet mode renders two staves, switches Gtr I/II, and updates Page Number position', async ({ page }) => {
+    const svg = page.locator('.svg-host > svg');
+    await expect(svg.locator('.staff')).toHaveCount(1);
+
+    await page.getByRole('button', { name: /Solo/i }).click();
+    await expect(page.getByRole('button', { name: /Duet ON/i })).toBeVisible();
+    await expect(svg.locator('.staff')).toHaveCount(2);
+
+    const gtrSwitch = page.getByTitle('Switch Active Guitar Staff (Guitar I / Guitar II)');
+    await expect(gtrSwitch).toContainText('Gtr I');
+    await gtrSwitch.click();
+    await expect(gtrSwitch).toContainText('Gtr II');
+
+    const pageNumSelect = page.getByTitle('Page Number Visibility & Position');
+    await pageNumSelect.selectOption('bottom-center');
+    await expect(pageNumSelect).toHaveValue('bottom-center');
+    await pageNumSelect.selectOption('hidden');
+    await expect(pageNumSelect).toHaveValue('hidden');
+
+    await page.getByRole('button', { name: /Duet ON/i }).click();
+    await expect(svg.locator('.staff')).toHaveCount(1);
+  });
+
+  test('Flow 21: Dynamic markings (Shift+D) and clicking an annotation deletes only the annotation', async ({ page }) => {
+    await page.keyboard.press('5');
+    await page.keyboard.press('e');
+    await page.keyboard.press('ArrowLeft');
+
+    await page.keyboard.press('Shift+D');
+    const popover = page.locator('.popover-box input');
+    await expect(popover).toBeVisible();
+    await popover.fill('mf');
+    await popover.press('Enter');
+    await expect(popover).toBeHidden();
+
+    const svg = page.locator('.svg-host > svg');
+    await expect(svg.locator('.dynam')).toHaveCount(1);
+    await expect(svg.locator('.notehead')).toHaveCount(1);
+
+    await svg.locator('.dynam').first().click();
+    await page.keyboard.press('Delete');
+
+    await expect(svg.locator('.dynam')).toHaveCount(0);
+    await expect(svg.locator('.notehead')).toHaveCount(1);
+  });
+
+  test('Flow 22: Save (.guitar.json) and Export (.mei / .svg) trigger valid downloads and autosave persists on reload', async ({ page }) => {
+    await page.locator('.title-btn').click();
+    const titleInput = page.locator('.title-input');
+    await titleInput.fill('Estudio en Mi Menor');
+    await titleInput.press('Enter');
+
+    const savePromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    const saveDownload = await savePromise;
+    expect(saveDownload.suggestedFilename()).toBe('estudio-en-mi-menor.guitar.json');
+
+    const exportSelect = page.getByTitle('Export Sheet Music (MEI, SVG, PDF)');
+    const meiPromise = page.waitForEvent('download');
+    await exportSelect.selectOption('MEI');
+    const meiDownload = await meiPromise;
+    expect(meiDownload.suggestedFilename()).toBe('estudio-en-mi-menor.mei');
+
+    const svgPromise = page.waitForEvent('download');
+    await exportSelect.selectOption('SVG');
+    const svgDownload = await svgPromise;
+    expect(svgDownload.suggestedFilename()).toBe('estudio-en-mi-menor.svg');
+
+    await page.reload();
+    await expect(page.locator('.svg-host > svg')).toBeVisible();
+    await expect(page.locator('.title-btn')).toContainText('Estudio en Mi Menor');
+  });
+
+
+  test('Flow 23: Switching to Drop D tuning unlocks low D2 and updates TAB fret numbers live', async ({ page }) => {
+    await page.getByRole('button', { name: /TAB OFF/i }).click();
+    await page.keyboard.press('v');
+    await page.keyboard.press('5');
+    await page.keyboard.press('e');
+    await page.keyboard.press('ArrowLeft');
+
+    const statusBar = page.locator('.engraver-statusbar');
+    await expect(statusBar).toContainText('E2');
+    await expect(statusBar).toContainText('String ①→⑥: 6');
+    await expect(statusBar).toContainText('Fret 0');
+
+    const tuningSelect = page.getByTitle('Select Guitar String Tuning / Scordatura');
+    await tuningSelect.selectOption('drop-d');
+
+    await expect(statusBar).toContainText('E2');
+    await expect(statusBar).toContainText('String ①→⑥: 6');
+    await expect(statusBar).toContainText('Fret 2');
+
+    await page.keyboard.press('ArrowDown');
+    await expect(statusBar).toContainText('D2');
+    await expect(statusBar).toContainText('Fret 0');
+  });
+
+    test('Flow 24: Transport Play/Stop, BPM tempo, Metronome toggle, and A4 reference pitch Hz update cleanly', async ({ page }) => {
+    await page.keyboard.press('5');
+    await page.keyboard.press('e');
+    await page.keyboard.press('g');
+
+    const statusBar = page.locator('.engraver-statusbar');
+    await expect(statusBar).toContainText('A4 = 440 Hz');
+    await expect(statusBar).toContainText('96 BPM');
+
+    const bpmInput = page.getByTitle('Playback & Metronome Tempo (BPM)').locator('input');
+    await bpmInput.fill('120');
+    await bpmInput.press('Enter');
+    await expect(statusBar).toContainText('120 BPM');
+
+    const hzSelect = page.getByTitle('Select Concert Reference Pitch Frequency (A4)');
+    await hzSelect.selectOption('432');
+    await expect(statusBar).toContainText('A4 = 432 Hz');
+
+    const metroBtn = page.getByTitle('Toggle Audible Metronome Click');
+    await metroBtn.click();
+    await expect(metroBtn).toHaveClass(/active/);
+
+    const playBtn = page.getByTitle('Play / Stop Score Audio Preview');
+    await playBtn.click();
+    await expect(playBtn).toContainText('Stop');
+    await playBtn.click();
+    await expect(playBtn).toContainText('Play');
+  });
+
+
 });

@@ -616,6 +616,7 @@ export class ScoreStore {
   setAccidental(alter: -1 | 0 | 1): void {
     const targetId = this.selectedElementId();
     if (!targetId) return;
+    const tuning = this.score().tuning ?? STANDARD_TUNING_MIDI;
 
     this.commit((draft) => {
       for (const m of draft.measures) {
@@ -626,6 +627,17 @@ export class ScoreStore {
                 const candidate: Pitch = { ...note.pitch, alter };
                 if (this.isPitchPlayableOnGuitar(candidate)) {
                   note.pitch.alter = alter;
+                  const str = note.string ?? 1;
+                  const newFret = calculateFret(note.pitch, str, tuning);
+                  if (newFret !== null) {
+                    note.fret = newFret;
+                  } else {
+                    const bestStr = findBestStringForPitch(note.pitch, str, tuning);
+                    if (bestStr) {
+                      note.string = bestStr;
+                      note.fret = calculateFret(note.pitch, bestStr, tuning) ?? 0;
+                    }
+                  }
                 }
               }
             }
@@ -638,6 +650,7 @@ export class ScoreStore {
   transposeSelected(semitoneOrStep: 'up' | 'down' | 'octaveUp' | 'octaveDown' | 'sharp' | 'flat'): void {
     const targetId = this.selectedElementId();
     if (!targetId) return;
+    const tuning = this.score().tuning ?? STANDARD_TUNING_MIDI;
 
     const steps: Array<Pitch['step']> = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
@@ -678,7 +691,16 @@ export class ScoreStore {
 
               if (this.isPitchPlayableOnGuitar(candidate)) {
                 note.pitch = candidate;
-                note.string = this.guessGuitarString(note.pitch.step, note.pitch.octave);
+                const preferred = note.string ?? (v.voiceNumber === 2 ? 6 : 1);
+                const sameStrFret = calculateFret(note.pitch, preferred, tuning);
+                if (sameStrFret !== null) {
+                  note.string = preferred;
+                  note.fret = sameStrFret;
+                } else {
+                  const bestStr = findBestStringForPitch(note.pitch, preferred, tuning) ?? preferred;
+                  note.string = bestStr;
+                  note.fret = calculateFret(note.pitch, bestStr, tuning) ?? 0;
+                }
               }
             }
           }
@@ -1265,4 +1287,58 @@ export class ScoreStore {
     this.selectedAnnotationId.set(null);
     return true;
   }
+
+  loadScore(incoming: Score): void {
+    this.commit((draft) => {
+      draft.title = incoming.title || 'Untitled Classical Guitar Piece';
+      draft.subtitle = incoming.subtitle;
+      draft.composer = incoming.composer ?? '';
+      draft.pageNumberPosition = incoming.pageNumberPosition ?? 'top-right';
+      draft.tempoBpm = incoming.tempoBpm ?? 96;
+      draft.tuning = incoming.tuning ?? [...STANDARD_TUNING_MIDI];
+      draft.showTablature = Boolean(incoming.showTablature);
+      draft.showTabStems = Boolean(incoming.showTabStems);
+      draft.showStringNumbers = Boolean(incoming.showStringNumbers);
+      draft.isDuet = Boolean(incoming.isDuet);
+      if (incoming.keySignature) {
+        draft.keySignature = incoming.keySignature;
+      } else {
+        delete draft.keySignature;
+      }
+      draft.measures = structuredClone(incoming.measures);
+    });
+    this.caret.set({ measureIndex: 0, voiceNumber: 1, eventIndex: 0 });
+    this.syncSelectionToCaret();
+  }
+
+
+  setTuning(newTuning: [number, number, number, number, number, number]): void {
+    this.commit((draft) => {
+      draft.tuning = [...newTuning];
+      for (const m of draft.measures) {
+        const staves: GuitarStaffData[] = [m];
+        if (draft.isDuet && m.guitar2) staves.push(m.guitar2);
+        for (const st of staves) {
+          for (const v of st.voices) {
+            for (const ev of v.events) {
+              for (const note of ev.notes) {
+                const preferred = note.string ?? (v.voiceNumber === 2 ? 6 : 1);
+                const currentFret = calculateFret(note.pitch, preferred, newTuning);
+                if (currentFret !== null) {
+                  note.fret = currentFret;
+                } else {
+                  const bestStr = findBestStringForPitch(note.pitch, preferred, newTuning);
+                  if (bestStr) {
+                    note.string = bestStr;
+                    note.fret = calculateFret(note.pitch, bestStr, newTuning) ?? 0;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
 }

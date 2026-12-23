@@ -89,12 +89,19 @@
   <div class="topbar-right">
     <div class="desktop-actions" [class.mobile-open]="mobileMenuOpen()">
       <button class="action-btn" (click)="store.resetScore(); mobileMenuOpen.set(false)" title="New Blank Score">New</button>
-      <button class="action-btn" (click)="openSaveMock(); mobileMenuOpen.set(false)" title="Save Project (.guitar.json)">Save</button>
-      <button class="action-btn" (click)="openLoadMock(); mobileMenuOpen.set(false)" title="Open Project (.guitar.json)">Open</button>
+      <button class="action-btn" (click)="saveProject(); mobileMenuOpen.set(false)" title="Save Project (.guitar.json)">Save</button>
+      <button class="action-btn" (click)="fileInput.click(); mobileMenuOpen.set(false)" title="Open Project (.guitar.json)">Open</button>
+      <input
+        type="file"
+        accept=".json,.guitar.json"
+        (change)="onFileSelected($event)"
+        #fileInput
+        hidden
+      />
 
       <select
         class="oct-select"
-        (change)="openExportMock($any(expSel.value)); expSel.value = ''; mobileMenuOpen.set(false)"
+        (change)="handleExport($any(expSel.value)); expSel.value = ''; mobileMenuOpen.set(false)"
         #expSel
         title="Export Sheet Music (MEI, SVG, PDF)"
       >
@@ -103,6 +110,7 @@
         <option value="SVG">Export SVG Vector</option>
         <option value="MEI">Export MEI 5.0 XML</option>
       </select>
+
 
       <button
         class="action-btn"
