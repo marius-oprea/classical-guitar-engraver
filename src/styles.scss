@@ -9,11 +9,12 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 680px) {
   :root {
-    --topbar-h: 138px;
+    --topbar-h: 50px;
   }
 }
+
 
 :root,
 [data-theme='ivory'] {

@@ -163,4 +163,11 @@ export class ToolbarComponent {
   closeMockDialog(): void {
     this.mockDialog.set(null);
   }
+
+  readonly mobileMenuOpen = signal(false);
+
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen.update((v) => !v);
+  }
+
 }

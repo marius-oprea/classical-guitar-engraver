@@ -306,39 +306,83 @@ export class ScoreStore {
 
   setDuration(dur: DurationCode): void {
     this.activeDuration.set(dur);
-    const targetId = this.selectedElementId();
-    if (!targetId) return;
+    const c = this.caret();
+    const measure = this.score().measures[c.measureIndex];
+    if (!measure) return;
+    const staff = this.getStaffData(measure, c.guitarIndex);
+    const voice = staff.voices.find((v) => v.voiceNumber === c.voiceNumber);
+    const ev = voice?.events[c.eventIndex];
+    if (!ev) return;
 
     this.commit((draft) => {
-      const ts = draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
-      const maxBeats = ts.beats * (4 / ts.beatType);
+      const m = draft.measures[c.measureIndex];
+      if (!m) return;
+      const st = this.getStaffData(m, c.guitarIndex);
+      const v = st.voices.find((vo) => vo.voiceNumber === c.voiceNumber);
+      const target = v?.events[c.eventIndex];
+      if (!v || !target) return;
 
-      for (const m of draft.measures) {
-        for (const v of m.voices) {
-          let usedBefore = 0;
-          for (const ev of v.events) {
-            if (ev.id === targetId || ev.notes.some((n) => n.id === targetId)) {
-              const rem = Math.max(0.125, maxBeats - usedBefore);
-              const requestedBeats = durationInQuarterBeats(dur, ev.dots ?? 0);
-              if (requestedBeats <= rem + 0.001) {
-                ev.duration = dur;
-              } else {
-                const maxFitDur: DurationCode =
-                  rem >= 4 ? '1' : rem >= 2 ? '2' : rem >= 1 ? '4' : rem >= 0.5 ? '8' : rem >= 0.25 ? '16' : '32';
-                ev.duration = maxFitDur;
-                ev.dots = undefined;
-                this.activeDuration.set(maxFitDur);
-                this.activeDots.set(0);
-              }
-              normalizeVoiceToMeter(v, ts);
-              return;
-            }
-            usedBefore += durationInQuarterBeats(ev.duration as DurationCode, ev.dots ?? 0);
+      const ts = m.timeSignature ?? draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+
+      if (target.isRest) {
+        const oldBeats = durationInQuarterBeats(target.duration as DurationCode, target.dots ?? 0);
+        const unitBeats = durationInQuarterBeats(dur, this.activeDots());
+
+        if (unitBeats > 0 && unitBeats < oldBeats - 0.001) {
+          const count = Math.floor((oldBeats + 0.001) / unitBeats);
+          const replacements: ChordEvent[] = [];
+          for (let i = 0; i < count; i++) {
+            replacements.push({
+              id: i === 0 ? target.id : createId('rest'),
+              duration: dur,
+              dots: this.activeDots() === 1 ? 1 : undefined,
+              isRest: true,
+              notes: [],
+            });
           }
+          v.events.splice(c.eventIndex, 1, ...replacements);
+          this.selectedElementId.set(replacements[0].id);
+        } else {
+          target.duration = dur;
+          target.dots = this.activeDots() === 1 ? 1 : undefined;
+          normalizeVoiceToMeter(v, ts);
         }
+        return;
       }
+
+      const maxBeats = ts.beats * (4 / ts.beatType);
+      const usedBefore = v.events
+        .slice(0, c.eventIndex)
+        .reduce((sum, item) => sum + durationInQuarterBeats(item.duration as DurationCode, item.dots ?? 0), 0);
+      const remainingBeats = Math.max(0.125, maxBeats - usedBefore);
+      const requestedBeats = durationInQuarterBeats(dur, target.dots ?? 0);
+
+      if (requestedBeats <= remainingBeats + 0.001) {
+        target.duration = dur;
+      } else if (remainingBeats >= 3 - 0.001) {
+        target.duration = '2';
+        target.dots = 1;
+      } else if (remainingBeats >= 2 - 0.001) {
+        target.duration = '2';
+        target.dots = undefined;
+      } else if (remainingBeats >= 1.5 - 0.001) {
+        target.duration = '4';
+        target.dots = 1;
+      } else if (remainingBeats >= 1 - 0.001) {
+        target.duration = '4';
+        target.dots = undefined;
+      } else if (remainingBeats >= 0.5 - 0.001) {
+        target.duration = '8';
+        target.dots = undefined;
+      } else {
+        target.duration = '16';
+        target.dots = undefined;
+      }
+
+      normalizeVoiceToMeter(v, ts);
     });
   }
+
 
   toggleDot(): void {
     const nextDots: 0 | 1 = this.activeDots() === 0 ? 1 : 0;

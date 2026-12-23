@@ -1,16 +1,55 @@
 .engraving-viewport {
   display: flex;
   justify-content: center;
-  padding: calc(var(--topbar-h, 52px) + 28px) 28px 68px 324px;
+  padding: calc(var(--topbar-h, 52px) + 28px) 24px 68px 24px;
+  scroll-padding-top: calc(var(--topbar-h, 52px) + 28px);
   background: var(--bg-desk);
   min-height: 100vh;
+  width: 100%;
   box-sizing: border-box;
   overflow-y: auto;
-  transition: padding 0.18s ease;
 }
 
-body:has(.engraver-sidebar.collapsed) .engraving-viewport {
-  padding-left: 80px;
+@media (max-width: 1024px) {
+  .engraving-viewport {
+    padding: calc(var(--topbar-h, 96px) + 18px) 16px 64px 16px;
+  }
+}
+
+@media (max-width: 680px) {
+  .engraving-viewport {
+    padding: calc(var(--topbar-h, 50px) + 12px) 10px 56px 10px;
+  }
+}
+
+.loading-banner {
+  padding: 24px 32px;
+  background: var(--sheet-paper);
+  border-radius: 8px;
+  font-weight: 500;
+  color: var(--text-primary);
+  box-shadow: var(--sheet-shadow);
+}
+
+.sheet-page {
+  background: var(--sheet-paper);
+  width: 100%;
+  max-width: 960px;
+  min-height: 1120px;
+  box-shadow: var(--sheet-shadow);
+  border-radius: 2px;
+  padding: 20px;
+  box-sizing: border-box;
+  scroll-margin-top: calc(var(--topbar-h, 52px) + 28px);
+  cursor: default;
+  transition: background-color 0.2s ease;
+}
+
+@media (max-width: 768px) {
+  .sheet-page {
+    padding: 10px;
+    min-height: 760px;
+  }
 }
 
 .page-header-overlay {
@@ -19,6 +58,7 @@ body:has(.engraver-sidebar.collapsed) .engraving-viewport {
   align-items: center;
   padding: 16px 36px 4px;
   gap: 4px;
+  scroll-margin-top: calc(var(--topbar-h, 52px) + 28px);
 }
 
 .inline-header-btn {
@@ -34,7 +74,7 @@ body:has(.engraver-sidebar.collapsed) .engraving-viewport {
 
 .inline-header-btn:hover {
   border-color: var(--accent-primary);
-  background: rgba(122, 46, 46, 0.04);
+  background: var(--color-selection);
 }
 
 .inline-header-btn.is-placeholder {
@@ -83,40 +123,132 @@ body:has(.engraver-sidebar.collapsed) .engraving-viewport {
 .composer-input {
   width: min(280px, 60%);
 }
-
 :host ::ng-deep .sheet-page .pgHead {
   display: none;
 }
 
-.sheet-page {
-  background: var(--sheet-paper);
+:host ::ng-deep .sheet-page svg {
   width: 100%;
-  max-width: 960px;
-  min-height: 1120px;
-  box-shadow: var(--sheet-shadow);
-  border-radius: 2px;
-  padding: 20px;
-  box-sizing: border-box;
-  scroll-margin-top: calc(var(--topbar-h, 52px) + 28px);
-  cursor: default;
-  transition: background-color 0.2s ease;
+  height: auto;
+  display: block;
 }
 
-.page-header-overlay {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 16px 36px 4px;
-  gap: 4px;
-  scroll-margin-top: calc(var(--topbar-h, 52px) + 28px);
+:host ::ng-deep .sheet-page svg,
+:host ::ng-deep .sheet-page svg use,
+:host ::ng-deep .sheet-page svg text {
+  fill: var(--sheet-ink);
+  color: var(--sheet-ink);
 }
 
+:host ::ng-deep .sheet-page svg .staffLine,
+:host ::ng-deep .sheet-page svg .barLine path,
+:host ::ng-deep .sheet-page svg .stem path,
+:host ::ng-deep .sheet-page svg .ledgerLines path,
+:host ::ng-deep .sheet-page svg .beam polygon {
+  stroke: var(--sheet-ink);
+}
+
+:host ::ng-deep .sheet-page .staff:has(.tabGrp) .rest {
+  display: none;
+}
+
+:host ::ng-deep .sheet-page .layer[n='2'] .note,
+:host ::ng-deep .sheet-page .layer[n='2'] .note use,
+:host ::ng-deep .sheet-page .layer[n='2'] .note path,
+:host ::ng-deep .sheet-page .layer[n='2'] .stem path {
+  fill: var(--color-voice2) !important;
+  stroke: var(--color-voice2) !important;
+}
+
+:host ::ng-deep .sheet-page .fing,
+:host ::ng-deep .sheet-page .fing text,
+:host ::ng-deep .sheet-page .fing use {
+  fill: var(--color-lhand) !important;
+}
+
+:host ::ng-deep .sheet-page [id^='str-'],
+:host ::ng-deep .sheet-page [id^='str-'] text,
+:host ::ng-deep .sheet-page [id^='str-'] use {
+  fill: var(--color-string) !important;
+}
+
+:host ::ng-deep .sheet-page [id^='barre-'],
+:host ::ng-deep .sheet-page [id^='barre-'] text,
+:host ::ng-deep .sheet-page [id^='barre-'] use {
+  fill: var(--color-rhand) !important;
+}
+
+:host ::ng-deep .sheet-page .measure:hover .measure-hit-area {
+  fill: var(--color-selection) !important;
+  opacity: 0.35;
+}
+
+:host ::ng-deep .sheet-page .note,
+:host ::ng-deep .sheet-page .rest,
+:host ::ng-deep .sheet-page .mRest,
+:host ::ng-deep .sheet-page .fing,
+:host ::ng-deep .sheet-page .dir,
+:host ::ng-deep .sheet-page .slur,
+:host ::ng-deep .sheet-page .dynam {
+  cursor: pointer;
+}
+
+:host ::ng-deep .sheet-page .note:hover use,
+:host ::ng-deep .sheet-page .note:hover path,
+:host ::ng-deep .sheet-page .rest:hover use,
+:host ::ng-deep .sheet-page .rest:hover path,
+:host ::ng-deep .sheet-page .mRest:hover use,
+:host ::ng-deep .sheet-page .mRest:hover path,
+:host ::ng-deep .sheet-page .fing:hover text,
+:host ::ng-deep .sheet-page .fing:hover use,
+:host ::ng-deep .sheet-page .dir:hover text,
+:host ::ng-deep .sheet-page .dir:hover use,
+:host ::ng-deep .sheet-page .slur:hover path,
+:host ::ng-deep .sheet-page .dynam:hover text,
+:host ::ng-deep .sheet-page .dynam:hover use {
+  fill: var(--color-selection-stroke) !important;
+  stroke: var(--color-selection-stroke) !important;
+  filter: drop-shadow(0 0 3px var(--color-selection-stroke));
+}
+
+:host ::ng-deep .sheet-page .is-selected-caret use,
+:host ::ng-deep .sheet-page .is-selected-caret path,
+:host ::ng-deep .sheet-page .is-selected-caret text {
+  fill: var(--color-selection-stroke) !important;
+  stroke: var(--color-selection-stroke) !important;
+}
+
+:host ::ng-deep .sheet-page .measure-hit-area,
+:host ::ng-deep .sheet-page .hit-target {
+  fill: transparent !important;
+  stroke: none !important;
+  cursor: pointer;
+}
 
 @media print {
+  .engraving-viewport {
+    padding: 0 !important;
+    background: #ffffff;
+  }
+  .sheet-page {
+    box-shadow: none;
+    max-width: 100%;
+    padding: 0;
+    background: #ffffff !important;
+  }
   .inline-header-btn.is-placeholder {
     display: none;
   }
   .inline-header-btn {
     border-color: transparent !important;
+  }
+  :host ::ng-deep .sheet-page svg,
+  :host ::ng-deep .sheet-page svg use,
+  :host ::ng-deep .sheet-page svg text,
+  :host ::ng-deep .sheet-page .is-selected-caret use,
+  :host ::ng-deep .sheet-page .is-selected-caret path,
+  :host ::ng-deep .sheet-page .is-selected-caret text {
+    fill: #000000 !important;
+    stroke: #000000 !important;
   }
 }

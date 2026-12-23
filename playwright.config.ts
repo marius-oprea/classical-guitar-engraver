@@ -9,12 +9,16 @@ export default defineConfig({
   },
   use: {
     baseURL: 'http://localhost:4200',
+    viewport: { width: 1600, height: 900 },
     trace: 'on-first-retry',
   },
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1600, height: 900 },
+      },
     },
   ],
   webServer: {

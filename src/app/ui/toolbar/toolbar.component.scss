@@ -55,7 +55,8 @@
   z-index: 50;
   background: var(--bg-subbar);
   border-right: 1px solid var(--border-ui);
-  transition: width 0.18s ease, transform 0.18s ease;
+  box-shadow: 6px 0 24px rgba(0, 0, 0, 0.14);
+  transition: width 0.18s ease, box-shadow 0.18s ease;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -64,7 +65,9 @@
 
 .engraver-sidebar.collapsed {
   width: 52px;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.06);
 }
+
 
 @media (max-width: 1024px) {
   .engraver-sidebar:not(.collapsed) {
@@ -416,4 +419,57 @@ button.active,
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.desktop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mobile-more-btn,
+.mobile-drawer-backdrop {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-more-btn {
+    display: inline-flex;
+    min-width: 38px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .desktop-actions {
+    display: none;
+  }
+
+  .desktop-actions.mobile-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    position: fixed;
+    top: 50px;
+    right: 8px;
+    width: 220px;
+    padding: 10px;
+    background: var(--bg-toolbar);
+    border: 1px solid var(--border-ui);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    z-index: 80;
+  }
+
+  .mobile-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 50px 0 36px 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 48;
+  }
 }

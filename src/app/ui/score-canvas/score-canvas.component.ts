@@ -6,7 +6,7 @@ import {
   computed,
   effect,
   inject,
-  signal
+  signal,
 } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { VerovioService } from '../../engine/verovio.service';
@@ -17,7 +17,7 @@ import { ScoreStore } from '../../state/score.store';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './score-canvas.component.html',
-  styleUrl: './score-canvas.component.scss'
+  styleUrl: './score-canvas.component.scss',
 })
 export class ScoreCanvasComponent {
   readonly verovio = inject(VerovioService);
@@ -25,6 +25,7 @@ export class ScoreCanvasComponent {
   private sanitizer = inject(DomSanitizer);
 
   @ViewChild('svgHost') svgHost?: ElementRef<HTMLDivElement>;
+  readonly editingField = signal<'title' | 'subtitle' | 'composer' | null>(null);
 
   readonly renderedSvg = computed(() => {
     const ready = this.verovio.isReady();
@@ -48,13 +49,7 @@ export class ScoreCanvasComponent {
     });
   }
 
-  /**
-   * Adds invisible bounding-box <rect> overlays inside every notehead and rest
-   * so clicking the hollow interior of half notes, whole notes, or diamond harmonics
-   * always registers cleanly.
-   */
   private injectHitTargets(svg: SVGSVGElement): void {
-    // 1. Measure hit rect locked strictly to the 5 staff lines (uniform height regardless of C6/E2 ledger lines)
     svg.querySelectorAll('.measure').forEach((measureEl) => {
       if (measureEl.querySelector('.measure-hit-area')) return;
       try {
@@ -91,7 +86,6 @@ export class ScoreCanvasComponent {
       }
     });
 
-    // 2. Notehead, rest, whole-measure rest, and annotation hit targets
     const targets = svg.querySelectorAll('.notehead, .rest, .mRest, .fing, .dir, .slur, .dynam');
     targets.forEach((el) => {
       if (el.querySelector('.hit-target')) return;
@@ -120,7 +114,6 @@ export class ScoreCanvasComponent {
       }
     });
   }
-
   private highlightSelectedElement(selectedId: string | null): void {
     const host = this.svgHost?.nativeElement;
     if (!host) return;
@@ -160,7 +153,7 @@ export class ScoreCanvasComponent {
         line.setAttribute('x2', String(xPos));
         line.setAttribute('y1', String(topY - 120));
         line.setAttribute('y2', String(bottomY + 120));
-        line.setAttribute('stroke', '#f97316');
+        line.setAttribute('stroke', 'var(--color-selection-stroke, #7A2E2E)');
         line.setAttribute('stroke-width', '36');
         parentStaff.appendChild(line);
       }
@@ -171,7 +164,6 @@ export class ScoreCanvasComponent {
     const target = event.target as Element | null;
     if (!target) return;
 
-    // 1. Direct click on an annotation symbol (fingering, string number, barre, slur, dynamic)
     const annEl = target.closest('.fing, .dir, .slur, .dynam');
     const annId = annEl?.getAttribute('id') ?? annEl?.getAttribute('xml:id');
     if (annId) {
@@ -179,7 +171,6 @@ export class ScoreCanvasComponent {
       return;
     }
 
-    // 2. Direct click on a note, chord, rest, or whole-measure rest
     const musicalEl = target.closest('.note, .rest, .mRest, .chord');
     const rawId = musicalEl?.getAttribute('id') ?? musicalEl?.getAttribute('xml:id');
     if (rawId) {
@@ -187,7 +178,6 @@ export class ScoreCanvasComponent {
       return;
     }
 
-    // 3. Clicking anywhere inside a measure -> select horizontally nearest note or rest
     const measureEl = target.closest('.measure');
     if (!measureEl) return;
 
@@ -214,8 +204,6 @@ export class ScoreCanvasComponent {
     }
   }
 
-  readonly editingField = signal<'title' | 'subtitle' | 'composer' | null>(null);
-
   startHeaderEdit(field: 'title' | 'subtitle' | 'composer'): void {
     this.editingField.set(field);
     setTimeout(() => {
@@ -238,5 +226,4 @@ export class ScoreCanvasComponent {
     this.editingField.set(null);
     (document.activeElement as HTMLElement | null)?.blur();
   }
-
 }

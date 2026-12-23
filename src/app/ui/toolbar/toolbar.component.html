@@ -1,4 +1,5 @@
 <!-- Single-Row Studio Top Document Header -->
+<!-- Single-Row Studio Top Document Header -->
 <header class="engraver-topbar">
   <div class="topbar-left">
     <button
@@ -59,7 +60,7 @@
       <span>{{ isPlaying() ? 'Stop' : 'Play' }}</span>
     </button>
 
-    <label class="bpm-box" title="Playback & Metronome Tempo (BPM)">
+    <label class="bpm-box desktop-only" title="Playback & Metronome Tempo (BPM)">
       <span class="bpm-label">BPM</span>
       <input
         type="number"
@@ -72,7 +73,7 @@
     </label>
 
     <button
-      class="transport-btn"
+      class="transport-btn desktop-only"
       [class.active]="metronomeOn()"
       (click)="toggleMetronome()"
       title="Toggle Audible Metronome Click"
@@ -86,65 +87,80 @@
 
   <!-- Right File, Export, View & Theme Cluster -->
   <div class="topbar-right">
-    <button class="action-btn" (click)="store.resetScore()" title="New Blank Score">New</button>
-    <button class="action-btn" (click)="openSaveMock()" title="Save Project (.guitar.json)">Save</button>
-    <button class="action-btn" (click)="openLoadMock()" title="Open Project (.guitar.json)">Open</button>
+    <div class="desktop-actions" [class.mobile-open]="mobileMenuOpen()">
+      <button class="action-btn" (click)="store.resetScore(); mobileMenuOpen.set(false)" title="New Blank Score">New</button>
+      <button class="action-btn" (click)="openSaveMock(); mobileMenuOpen.set(false)" title="Save Project (.guitar.json)">Save</button>
+      <button class="action-btn" (click)="openLoadMock(); mobileMenuOpen.set(false)" title="Open Project (.guitar.json)">Open</button>
 
-    <select
-      class="oct-select"
-      (change)="openExportMock($any(expSel.value)); expSel.value = ''"
-      #expSel
-      title="Export Sheet Music (MEI, SVG, PDF)"
-    >
-      <option value="">Export...</option>
-      <option value="PDF">Export PDF / Print</option>
-      <option value="SVG">Export SVG Vector</option>
-      <option value="MEI">Export MEI 5.0 XML</option>
-    </select>
-
-    <button
-      class="action-btn"
-      [class.active]="store.score().showTablature"
-      (click)="store.toggleTablature()"
-      title="Toggle Linked 6-Line Guitar Tablature"
-    >
-      {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
-    </button>
-
-    <button
-      class="action-btn"
-      [class.active]="store.score().isDuet"
-      (click)="store.toggleDuet()"
-      title="Toggle 2-Guitar Duet Mode (Student + Teacher)"
-    >
-      {{ store.score().isDuet ? 'Duet ON' : 'Solo' }}
-    </button>
-
-    @if (store.score().isDuet) {
-      <button
-        class="voice-btn"
-        (click)="store.cycleGuitar()"
-        title="Switch Active Guitar Staff (Guitar I / Guitar II)"
+      <select
+        class="oct-select"
+        (change)="openExportMock($any(expSel.value)); expSel.value = ''; mobileMenuOpen.set(false)"
+        #expSel
+        title="Export Sheet Music (MEI, SVG, PDF)"
       >
-        {{ store.caret().guitarIndex === 2 ? 'Gtr II' : 'Gtr I' }}
+        <option value="">Export...</option>
+        <option value="PDF">Export PDF / Print</option>
+        <option value="SVG">Export SVG Vector</option>
+        <option value="MEI">Export MEI 5.0 XML</option>
+      </select>
+
+      <button
+        class="action-btn"
+        [class.active]="store.score().showTablature"
+        (click)="store.toggleTablature()"
+        title="Toggle Linked 6-Line Guitar Tablature"
+      >
+        {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
       </button>
-    }
 
-    <select
-      class="oct-select"
-      [value]="theme()"
-      (change)="setTheme(themeSel.value)"
-      #themeSel
-      title="Switch Visual Theme"
+      <button
+        class="action-btn"
+        [class.active]="store.score().isDuet"
+        (click)="store.toggleDuet()"
+        title="Toggle 2-Guitar Duet Mode (Student + Teacher)"
+      >
+        {{ store.score().isDuet ? 'Duet ON' : 'Solo' }}
+      </button>
+
+      @if (store.score().isDuet) {
+        <button
+          class="voice-btn"
+          (click)="store.cycleGuitar()"
+          title="Switch Active Guitar Staff (Guitar I / Guitar II)"
+        >
+          {{ store.caret().guitarIndex === 2 ? 'Gtr II' : 'Gtr I' }}
+        </button>
+      }
+
+      <select
+        class="oct-select"
+        [value]="theme()"
+        (change)="setTheme(themeSel.value)"
+        #themeSel
+        title="Switch Visual Theme"
+      >
+        <option value="ivory">Ivory Manuscript</option>
+        <option value="rosewood">Rosewood Night</option>
+        <option value="slate">Slate Studio</option>
+      </select>
+
+      <button class="action-btn" (click)="store.toggleHelp(); mobileMenuOpen.set(false)" title="Open User Manual & Quick Start (F1)">Guide</button>
+    </div>
+
+    <button
+      class="icon-btn mobile-more-btn"
+      (click)="toggleMobileMenu()"
+      title="Score Menu (File, Export, TAB, Duet, Theme, Guide)"
     >
-      <option value="ivory">Ivory Manuscript</option>
-      <option value="rosewood">Rosewood Night</option>
-      <option value="slate">Slate Studio</option>
-    </select>
-
-    <button class="action-btn" (click)="store.toggleHelp()" title="Open User Manual & Quick Start (F1)">Guide</button>
+      ⋮
+    </button>
   </div>
 </header>
+
+@if (!sidebarCollapsed()) {
+  <div class="mobile-drawer-backdrop" (click)="sidebarCollapsed.set(true)"></div>
+}
+
 <!-- Collapsible Left Engraving Side Panel -->
 <aside class="engraver-sidebar" [class.collapsed]="sidebarCollapsed()" aria-label="Engraving Tools">
   <div class="sidebar-header">
