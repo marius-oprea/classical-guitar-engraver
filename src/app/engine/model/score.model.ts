@@ -1,12 +1,12 @@
 ﻿export type PitchStep = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B';
-export type Accidental = -1 | 0 | 1;
+export type Accidental = -2 | -1 | 0 | 1 | 2;
 export type GuitarString = 1 | 2 | 3 | 4 | 5 | 6;
 export type LeftHandFinger = 0 | 1 | 2 | 3 | 4;
 export type RightHandFinger = 'p' | 'i' | 'm' | 'a' | 'c';
 export type BarlineType = 'single' | 'dbl' | 'end' | 'rptstart' | 'rptend' | 'rptboth';
 export type PageNumberPosition = 'top-right' | 'bottom-center' | 'bottom-right' | 'hidden';
 export type MeasureNumberMode = 'system' | 'every' | 'none';
-export type ArticulationType = 'stacc' | 'acc' | 'ten' | 'marc';
+export type ArticulationType = 'stacc' | 'acc' | 'ten' | 'marc' | 'snap';
 export type OrnamentType = 'trill' | 'mordent' | 'turn';
 export type TupletRatio = '3:2' | '5:4' | '6:4';
 
@@ -82,6 +82,7 @@ export interface Measure extends GuitarStaffData {
   timeSignature?: { beats: number; beatType: number };
   leftBarline?: BarlineType;
   rightBarline?: BarlineType;
+  volta?: 1 | 2;
   tempoText?: string;
   rehearsalMark?: string;
   navigationText?: string;

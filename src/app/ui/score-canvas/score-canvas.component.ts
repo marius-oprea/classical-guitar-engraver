@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { ScoreStore } from '../../state/score.store';
 import { VerovioService } from '../../engine/verovio.service';
-import { AudioPlaybackService } from '../../engine/audio-playback.service';
+import { AudioPlaybackService, PlayheadFrame } from '../../engine/audio-playback.service';
 
 @Component({
   selector: 'app-score-canvas',
@@ -21,8 +21,8 @@ import { AudioPlaybackService } from '../../engine/audio-playback.service';
 })
 export class ScoreCanvasComponent implements AfterViewInit {
   readonly store = inject(ScoreStore);
+  readonly audio = inject(AudioPlaybackService);
   private readonly verovio = inject(VerovioService);
-  private readonly audio = inject(AudioPlaybackService);
 
   @ViewChild('svgHost', { static: true }) svgHost!: ElementRef<HTMLDivElement>;
 
@@ -39,11 +39,13 @@ export class ScoreCanvasComponent implements AfterViewInit {
     });
 
     effect(() => {
-      const selId = this.store.selectedElementId();
+      const frame = this.audio.playheadFrame();
+      const playId = this.audio.playbackCursorId();
       const write = this.store.writeMode();
       const playing = this.audio.isPlaying();
+      const selId = playing ? (frame?.eventId ?? playId) : write ? this.store.selectedElementId() : null;
       if (this.viewReady) {
-        this.applySelectionHighlight(selId, write || playing);
+        this.applySelectionHighlight(selId, write || playing, playing ? frame : null);
       }
     });
   }
@@ -56,7 +58,8 @@ export class ScoreCanvasComponent implements AfterViewInit {
     );
   }
 
-    startEdit(field: 'title' | 'subtitle' | 'composer'): void {
+
+  startEdit(field: 'title' | 'subtitle' | 'composer'): void {
     if (!this.store.writeMode()) return;
     this.editingField.set(field);
     window.setTimeout(() => {
@@ -95,10 +98,10 @@ export class ScoreCanvasComponent implements AfterViewInit {
     const svgEl = host.querySelector('svg');
     if (svgEl) {
       this.injectHitTargets(svgEl);
-      this.applySelectionHighlight(
-        this.store.selectedElementId(),
-        this.store.writeMode() || this.audio.isPlaying()
-      );
+      const playing = this.audio.isPlaying();
+      const write = this.store.writeMode();
+      const selId = playing ? this.audio.playbackCursorId() : write ? this.store.selectedElementId() : null;
+      this.applySelectionHighlight(selId, write || playing);
     }
   }
 
@@ -106,14 +109,23 @@ export class ScoreCanvasComponent implements AfterViewInit {
     const ns = svgEl.namespaceURI!;
     svgEl.querySelectorAll('.measure').forEach((mEl) => {
       try {
-        const bbox = (mEl as SVGGraphicsElement).getBBox();
-        if (bbox.width <= 0 || bbox.height <= 0) return;
+        const mBox = (mEl as SVGGraphicsElement).getBBox();
+        if (mBox.width <= 0 || mBox.height <= 0) return;
+        const staves = Array.from(mEl.querySelectorAll<SVGGraphicsElement>('.staff'));
+        let top = mBox.y;
+        let bottom = mBox.y + mBox.height;
+        if (staves.length > 0) {
+          const firstBounds = this.getStaffLinesBounds(staves[0], mBox);
+          const lastBounds = this.getStaffLinesBounds(staves[staves.length - 1], mBox);
+          top = firstBounds.top;
+          bottom = lastBounds.bottom;
+        }
         const rect = document.createElementNS(ns, 'rect');
         rect.setAttribute('class', 'measure-hit-target');
-        rect.setAttribute('x', String(bbox.x));
-        rect.setAttribute('y', String(bbox.y));
-        rect.setAttribute('width', String(bbox.width));
-        rect.setAttribute('height', String(bbox.height));
+        rect.setAttribute('x', String(mBox.x));
+        rect.setAttribute('y', String(top));
+        rect.setAttribute('width', String(mBox.width));
+        rect.setAttribute('height', String(Math.max(40, bottom - top)));
         rect.setAttribute('fill', 'transparent');
         rect.setAttribute('pointer-events', 'all');
         mEl.insertBefore(rect, mEl.firstChild);
@@ -141,7 +153,25 @@ export class ScoreCanvasComponent implements AfterViewInit {
     });
   }
 
-  private applySelectionHighlight(selId: string | null, showCaret: boolean): void {
+
+  private getStaffLinesBounds(staffEl: SVGGraphicsElement | null, fallback: DOMRect): { top: number; bottom: number } {
+    if (!staffEl) return { top: fallback.y, bottom: fallback.y + fallback.height };
+    const linePaths = Array.from(staffEl.querySelectorAll<SVGGraphicsElement>(':scope > path')).slice(0, 5);
+    if (linePaths.length === 0) {
+      const sb = staffEl.getBBox();
+      return { top: sb.y, bottom: sb.y + sb.height };
+    }
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const p of linePaths) {
+      const b = p.getBBox();
+      if (b.y < top) top = b.y;
+      if (b.y + b.height > bottom) bottom = b.y + b.height;
+    }
+    return { top, bottom };
+  }
+
+  private applySelectionHighlight(selId: string | null, showCaret: boolean, frame: PlayheadFrame | null = null): void {
     const host = this.svgHost?.nativeElement;
     if (!host) return;
     host.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
@@ -154,31 +184,45 @@ export class ScoreCanvasComponent implements AfterViewInit {
     target.classList.add('is-selected');
 
     if (!showCaret) return;
-    const svgEl = host.querySelector('svg');
-    if (!svgEl || !svgEl.namespaceURI) return;
+    const container = target.parentElement ?? host.querySelector('svg');
+    const ns = target.namespaceURI;
+    if (!container || !ns) return;
 
     try {
       const bbox = target.getBBox();
       const staffEl = target.closest('.staff') as SVGGraphicsElement | null;
-      const staffBox = staffEl ? staffEl.getBBox() : bbox;
-      const caretX = bbox.x - Math.max(4, bbox.width * 0.25);
-      const y1 = Math.min(bbox.y, staffBox.y) - Math.max(14, staffBox.height * 0.18);
-      const y2 = Math.max(bbox.y + bbox.height, staffBox.y + staffBox.height) + Math.max(14, staffBox.height * 0.18);
+      const measureEl = target.closest('.measure') as SVGGraphicsElement | null;
+      const { top, bottom } = this.getStaffLinesBounds(staffEl, bbox);
+      const staffHeight = Math.max(400, bottom - top);
+      const pad = staffHeight * 0.24;
 
-      const line = document.createElementNS(svgEl.namespaceURI, 'line');
+      let caretX = bbox.x - Math.max(45, bbox.width * 0.25);
+      if (frame && frame.ratio > 0) {
+        const nextEl = frame.nextEventId ? host.querySelector<SVGGraphicsElement>(`[id="${frame.nextEventId}"]`) : null;
+        const sameMeasure = nextEl && nextEl.closest('.measure') === measureEl;
+        const endX = sameMeasure
+          ? nextEl.getBBox().x - Math.max(45, nextEl.getBBox().width * 0.25)
+          : measureEl
+            ? measureEl.getBBox().x + measureEl.getBBox().width - 40
+            : bbox.x + bbox.width;
+        if (endX > caretX) caretX = caretX + (endX - caretX) * frame.ratio;
+      }
+
+      const line = document.createElementNS(ns, 'line');
       line.setAttribute('class', 'caret-line');
       line.setAttribute('x1', String(caretX));
       line.setAttribute('x2', String(caretX));
-      line.setAttribute('y1', String(y1));
-      line.setAttribute('y2', String(y2));
+      line.setAttribute('y1', String(top - pad));
+      line.setAttribute('y2', String(bottom + pad));
       line.setAttribute('vector-effect', 'non-scaling-stroke');
-      svgEl.appendChild(line);
+      container.appendChild(line);
     } catch {
       // Ignore if element has no bounding box
     }
   }
 
   onSvgClick(event: MouseEvent): void {
+    if (!this.store.writeMode() || this.audio.isPlaying()) return;
     const rawTarget = event.target as Element | null;
     if (!rawTarget) return;
 

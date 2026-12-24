@@ -7,7 +7,7 @@
   display: flex;
   justify-content: flex-start;
   align-items: flex-start;
-  padding: 28px 24px;
+  padding: 28px 24px 0;
   scroll-padding-top: 28px;
   scrollbar-gutter: stable;
   background: var(--bg-desk);
@@ -20,7 +20,7 @@
 @media (max-width: 680px) {
   .engraving-viewport {
     right: 0;
-    padding: 16px 10px;
+    padding: 16px 10px 0;
   }
 }
 
@@ -90,7 +90,6 @@
   width: min(560px, 92%);
   outline: none;
 }
-
 
 .subtitle-row {
   display: flex;
@@ -176,39 +175,40 @@
 .svg-host ::ng-deep .measure-hit-target {
   fill: transparent !important;
   stroke: none !important;
+  transition: fill 0.14s ease;
 }
 
-.svg-host ::ng-deep .measure:hover .measure-hit-target {
+.svg-host.interactive-mode ::ng-deep .measure:hover .measure-hit-target {
   fill: var(--color-selection, rgba(122, 46, 46, 0.08)) !important;
 }
 
-.svg-host ::ng-deep .note,
-.svg-host ::ng-deep .notehead,
-.svg-host ::ng-deep .rest,
-.svg-host ::ng-deep .mRest,
-.svg-host ::ng-deep .tabGrp,
-.svg-host ::ng-deep .measure,
-.svg-host ::ng-deep .dynam,
-.svg-host ::ng-deep .fing,
-.svg-host ::ng-deep .barre,
-.svg-host ::ng-deep .slur,
-.svg-host ::ng-deep .dir {
+.svg-host.interactive-mode ::ng-deep .note,
+.svg-host.interactive-mode ::ng-deep .notehead,
+.svg-host.interactive-mode ::ng-deep .rest,
+.svg-host.interactive-mode ::ng-deep .mRest,
+.svg-host.interactive-mode ::ng-deep .tabGrp,
+.svg-host.interactive-mode ::ng-deep .measure,
+.svg-host.interactive-mode ::ng-deep .dynam,
+.svg-host.interactive-mode ::ng-deep .fing,
+.svg-host.interactive-mode ::ng-deep .barre,
+.svg-host.interactive-mode ::ng-deep .slur,
+.svg-host.interactive-mode ::ng-deep .dir {
   cursor: pointer;
   transition: fill 0.12s ease, stroke 0.12s ease;
 }
 
-.svg-host ::ng-deep .note:hover path,
-.svg-host ::ng-deep .note:hover use,
-.svg-host ::ng-deep .rest:hover path,
-.svg-host ::ng-deep .rest:hover use,
-.svg-host ::ng-deep .mRest:hover path,
-.svg-host ::ng-deep .mRest:hover use,
-.svg-host ::ng-deep .tabGrp:hover text,
-.svg-host ::ng-deep .dynam:hover,
-.svg-host ::ng-deep .fing:hover,
-.svg-host ::ng-deep .barre:hover,
-.svg-host ::ng-deep .slur:hover path,
-.svg-host ::ng-deep .dir:hover {
+.svg-host.interactive-mode ::ng-deep .note:hover path,
+.svg-host.interactive-mode ::ng-deep .note:hover use,
+.svg-host.interactive-mode ::ng-deep .rest:hover path,
+.svg-host.interactive-mode ::ng-deep .rest:hover use,
+.svg-host.interactive-mode ::ng-deep .mRest:hover path,
+.svg-host.interactive-mode ::ng-deep .mRest:hover use,
+.svg-host.interactive-mode ::ng-deep .tabGrp:hover text,
+.svg-host.interactive-mode ::ng-deep .dynam:hover,
+.svg-host.interactive-mode ::ng-deep .fing:hover,
+.svg-host.interactive-mode ::ng-deep .barre:hover,
+.svg-host.interactive-mode ::ng-deep .slur:hover path,
+.svg-host.interactive-mode ::ng-deep .dir:hover {
   fill: var(--color-selection-stroke, #7a2e2e) !important;
   stroke: var(--color-selection-stroke, #7a2e2e) !important;
   opacity: 0.78;

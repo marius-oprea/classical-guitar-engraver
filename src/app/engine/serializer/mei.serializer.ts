@@ -71,6 +71,7 @@ function midiToMeiPitch(midi: number): { pname: string; oct: number; accid?: str
     accid: sharps[semitone] ? 's' : undefined,
   };
 }
+
 function renderStandardEvent(
   ev: ChordEvent,
   voiceNum: number,
@@ -104,7 +105,7 @@ function renderStandardEvent(
   if (ev.ornament === 'trill') annotationsXml.push(`<trill startid="#${anchorId}" place="above"/>`);
   if (ev.ornament === 'mordent') annotationsXml.push(`<mordent startid="#${anchorId}" place="above"/>`);
   if (ev.ornament === 'turn') annotationsXml.push(`<turn startid="#${anchorId}" place="above"/>`);
-  if (ev.letRing) annotationsXml.push(`<dir startid="#${anchorId}" place="above" fontstyle="italic">let ring</dir>`);
+  if (ev.letRing) annotationsXml.push(`<dir startid="#${anchorId}" place="above" fontstyle="italic">l.v.</dir>`);
   if (ev.vibrato) annotationsXml.push(`<dir startid="#${anchorId}" place="above" fontstyle="italic">vib. ~~~</dir>`);
   if (ev.techniqueText) annotationsXml.push(`<dir startid="#${anchorId}" place="above" fontstyle="italic">${escapeXml(ev.techniqueText)}</dir>`);
   if (ev.breathAfter) annotationsXml.push(`<breath startid="#${anchorId}"/>`);
@@ -118,19 +119,24 @@ function renderStandardEvent(
       const rhPlace = voiceNum === 2 ? 'below' : 'above';
       annotationsXml.push(`<dir startid="#${n.id}" place="${rhPlace}">${n.rhFinger}</dir>`);
     }
+    if (n.harmonic === 'artificial') {
+      annotationsXml.push(`<dir startid="#${n.id}" place="above">harm. 8va</dir>`);
+    }
     const shouldShowString = n.showString !== undefined ? n.showString : showStringNumbers;
     if (shouldShowString && n.string) {
       annotationsXml.push(`<dir xml:id="str-${n.id}" startid="#${n.id}" place="above">${getCircledStringNumber(n.string)}</dir>`);
     }
   };
 
-  if (ev.notes.length === 1) {
-    const n = ev.notes[0];
+  const renderSingleNote = (n: GuitarNote, withDur: boolean) => {
     const pname = n.pitch.step.toLowerCase();
-    const accidAttr = n.pitch.alter === 1 ? ` accid="s"` : n.pitch.alter === -1 ? ` accid="f"` : '';
+    const accMap: Record<number, string> = { 2: ` accid="ss"`, 1: ` accid="s"`, '-1': ` accid="f"`, '-2': ` accid="ff"` };
+    const accidAttr = n.pitch.alter ? (accMap[n.pitch.alter] ?? '') : '';
     const harmonicAttr = n.harmonic ? ` head.shape="diamond"` : '';
     emitNoteAnnotations(n);
-
+    if (!withDur) {
+      return `<note xml:id="${n.id}" pname="${pname}" oct="${n.pitch.octave}"${accidAttr}${harmonicAttr}/>`;
+    }
     if (ev.tremolo) {
       return wrapTuplet(`<bTrem><note xml:id="${n.id}" dur="${ev.duration}"${dotsAttr} stem.mod="${ev.tremolo}slash" pname="${pname}" oct="${n.pitch.octave}"${accidAttr}${harmonicAttr}>${articChild}</note></bTrem>`);
     }
@@ -138,21 +144,16 @@ function renderStandardEvent(
       ? `<note xml:id="${n.id}" dur="${ev.duration}"${dotsAttr}${graceAttr} pname="${pname}" oct="${n.pitch.octave}"${accidAttr}${harmonicAttr}>${articChild}</note>`
       : `<note xml:id="${n.id}" dur="${ev.duration}"${dotsAttr}${graceAttr} pname="${pname}" oct="${n.pitch.octave}"${accidAttr}${harmonicAttr}/>`;
     return wrapTuplet(noteXml);
-  }
+  };
 
-  const notesXml = ev.notes
-    .map((n) => {
-      const pname = n.pitch.step.toLowerCase();
-      const accidAttr = n.pitch.alter === 1 ? ` accid="s"` : n.pitch.alter === -1 ? ` accid="f"` : '';
-      const harmonicAttr = n.harmonic ? ` head.shape="diamond"` : '';
-      emitNoteAnnotations(n);
-      return `<note xml:id="${n.id}" pname="${pname}" oct="${n.pitch.octave}"${accidAttr}${harmonicAttr}/>`;
-    })
-    .join('\n                  ');
+  if (ev.notes.length === 1) return renderSingleNote(ev.notes[0], true);
 
+  const notesXml = ev.notes.map((n) => renderSingleNote(n, false)).join('\n                  ');
   const chordEl = `<chord xml:id="${ev.id}" dur="${ev.duration}"${dotsAttr}${graceAttr}>\n                  ${notesXml}\n                </chord>`;
   return wrapTuplet(ev.tremolo ? `<bTrem>${chordEl}</bTrem>` : chordEl);
 }
+
+
 function renderGuitarStaves(
   staffData: GuitarStaffData,
   stdStaffN: number,
@@ -234,6 +235,7 @@ function renderGuitarStaves(
 
   return `<staff n="${stdStaffN}">\n              ${stdLayersXml}\n            </staff>${tabStaffXml}`;
 }
+
 function renderPageHeaderFooter(pos: PageNumberPosition): string {
   if (pos === 'hidden') return '';
   if (pos === 'bottom-center') {
@@ -301,7 +303,8 @@ export function scoreToMei(score: Score): string {
       }
 
       const annBlock = annotationsXml.length > 0 ? '\n            ' + annotationsXml.join('\n            ') : '';
-      return `<measure n="${m.number}"${leftAttr}${rightAttr}>\n            ${g1Xml}${g2Xml}${annBlock}\n          </measure>`;
+      const mXml = `<measure n="${m.number}"${leftAttr}${rightAttr}>\n            ${g1Xml}${g2Xml}${annBlock}\n          </measure>`;
+      return m.volta ? `<ending n="${m.volta}">\n            ${mXml}\n          </ending>` : mXml;
     })
     .join('\n          ');
 

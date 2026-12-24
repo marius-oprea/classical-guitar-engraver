@@ -622,7 +622,9 @@ export class ScoreStore {
 
     this.moveCaret(1);
   }
-  setAccidental(alter: -1 | 0 | 1): void {
+  
+
+    setAccidental(alter: -2 | -1 | 0 | 1 | 2): void {
     if (!this.writeMode()) return;
     const targetId = this.selectedElementId();
     if (!targetId) return;
@@ -815,6 +817,7 @@ export class ScoreStore {
     this.caret.set({ measureIndex: nextIdx, voiceNumber: c.voiceNumber, eventIndex: 0 });
     this.syncSelectionToCaret();
   }
+
   setRightBarline(barline: BarlineType): void {
     if (!this.writeMode()) return;
     const c = this.caret();
@@ -827,6 +830,15 @@ export class ScoreStore {
     this.commit((draft) => {
       const m = draft.measures[c.measureIndex];
       if (m) m.leftBarline = m.leftBarline === 'rptstart' ? undefined : 'rptstart';
+    });
+  }
+
+  toggleVolta(ending: 1 | 2): void {
+    if (!this.writeMode()) return;
+    const c = this.caret();
+    this.commit((draft) => {
+      const m = draft.measures[c.measureIndex];
+      if (m) m.volta = m.volta === ending ? undefined : ending;
     });
   }
 
@@ -874,7 +886,7 @@ export class ScoreStore {
     });
   }
 
-  toggleHarmonic(): void {
+  toggleHarmonic(kind: 'natural' | 'artificial' = 'natural'): void {
     if (!this.writeMode()) return;
     const targetId = this.selectedElementId();
     if (!targetId) return;
@@ -886,7 +898,9 @@ export class ScoreStore {
           for (const v of st.voices) {
             for (const ev of v.events) {
               for (const n of ev.notes) {
-                if (n.id === targetId || ev.id === targetId) n.harmonic = n.harmonic ? undefined : 'natural';
+                if (n.id === targetId || ev.id === targetId) {
+                  n.harmonic = n.harmonic === kind ? undefined : kind;
+                }
               }
             }
           }
@@ -942,6 +956,8 @@ export class ScoreStore {
     const c = this.caret();
     this.commit((draft) => { const m = draft.measures[c.measureIndex]; if (m) m.navigationText = m.navigationText === nav ? undefined : nav; });
   }
+
+
   applyFingeringPopover(rawInput: string): void {
     if (!this.writeMode()) { this.popoverMode.set(null); return; }
     const selId = this.selectedElementId();

@@ -55,6 +55,11 @@
       </div>
     </header>
 
-    <div class="svg-host" #svgHost (click)="onSvgClick($event)"></div>
+    <div
+      class="svg-host"
+      [class.interactive-mode]="store.writeMode() && !audio.isPlaying()"
+      #svgHost
+      (click)="onSvgClick($event)"
+    ></div>
   </article>
 </main>

@@ -4,12 +4,13 @@ import { FileSystemService } from '../../state/file-system.service';
 import { AudioPlaybackService } from '../../engine/audio-playback.service';
 import { GUITAR_TUNING_PRESETS } from '../../engine/guitar/fretboard.util';
 import {
-  ArticulationType,
   BarlineType,
   GuitarString,
+  LeftHandFinger,
   MeasureNumberMode,
   OrnamentType,
   PageNumberPosition,
+  RightHandFinger,
   TupletRatio,
 } from '../../engine/model/score.model';
 
@@ -38,6 +39,7 @@ export class ToolbarComponent {
   readonly isPlaying = this.audio.isPlaying;
   readonly tempoBpm = this.audio.tempoBpm;
   readonly metronomeOn = this.audio.metronomeOn;
+  readonly countInOn = this.audio.countInOn;
   readonly referencePitchHz = this.audio.referencePitchHz;
 
   readonly durations: Array<{ code: DurationCode; label: string; shortcut: string }> = [
@@ -75,6 +77,8 @@ export class ToolbarComponent {
       document.documentElement.style.setProperty('--right-rail-w', rightOffset);
     });
   }
+  readonly lhFingers: LeftHandFinger[] = Array.of(0, 1, 2, 3, 4);
+  readonly rhFingers: RightHandFinger[] = ['p', 'i', 'm', 'a', 'c'];
 
   readonly stringMarks: Array<{ num: GuitarString; badge: string; note: string }> = [
     { num: 1, badge: '①', note: 'E4' },
@@ -86,7 +90,7 @@ export class ToolbarComponent {
   ];
 
   readonly ornaments: Array<{ code: OrnamentType; label: string }> = [
-    { code: 'trill', label: 'Trill (tr)' },
+    { code: 'trill', label: 'Trill (tr~~~)' },
     { code: 'mordent', label: 'Mordent' },
     { code: 'turn', label: 'Turn' },
   ];
@@ -95,7 +99,7 @@ export class ToolbarComponent {
   readonly tempoPresets = ['Adagio', 'Andante', 'Moderato', 'Allegro', 'Rit.', 'A tempo'];
   readonly dynamicPresets = ['pp', 'p', 'mp', 'mf', 'f', 'ff', 'sfz'];
   readonly rehearsalMarks = ['A', 'B', 'C', 'D'];
-  readonly navigationMarks = ['D.C. al Fine', 'D.S. al Coda', 'Fine', '𝄋', '𝄌'];
+  readonly navigationMarks = ['D.C. al Fine', 'D.S. al Coda', 'Fine'];
 
   readonly barlineOptions: Array<{ value: BarlineType; label: string; title: string }> = [
     { value: 'single', label: '|', title: 'Single Barline' },
@@ -189,5 +193,9 @@ export class ToolbarComponent {
     if (format === 'MEI') this.fileSystem.exportMei();
     else if (format === 'SVG') this.fileSystem.exportSvg();
     else if (format === 'PDF') this.fileSystem.printPdf();
+  }
+
+  toggleCountIn(): void {
+    this.countInOn.update((v) => !v);
   }
 }

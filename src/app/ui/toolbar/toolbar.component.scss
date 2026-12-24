@@ -85,10 +85,9 @@
 .menu-divider { height: 1px; background: var(--border-ui); margin: 4px 0; }
 
 
-
 .ui-icon {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   stroke: currentColor;
   fill: none;
   stroke-width: 1.85;
@@ -97,8 +96,9 @@
   flex-shrink: 0;
 }
 
-.note-svg { width: 22px; height: 22px; color: currentColor; flex-shrink: 0; }
-.sym { font-size: 16px; font-weight: 500; line-height: 1; }
+.note-svg { width: 24px; height: 24px; color: currentColor; flex-shrink: 0; }
+.sym { font-size: 16px; font-weight: 600; line-height: 1; }
+.sym-lg { font-size: 19px; font-weight: 600; line-height: 1; }
 
 .engraver-sidebar {
   position: fixed;
