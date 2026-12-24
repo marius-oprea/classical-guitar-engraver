@@ -1,18 +1,6 @@
 :root {
-  --topbar-h: 52px;
+  --topbar-h: 48px;
   --sidebar-w: 276px;
-}
-
-@media (max-width: 1360px) {
-  :root {
-    --topbar-h: 96px;
-  }
-}
-
-@media (max-width: 680px) {
-  :root {
-    --topbar-h: 50px;
-  }
 }
 
 /* Theme 1 (Default): Ivory Manuscript */
@@ -101,11 +89,12 @@ html,
 body {
   margin: 0;
   padding: 0;
+  height: 100%;
+  overflow: hidden;
   background: var(--bg-desk);
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
-  scroll-padding-top: calc(var(--topbar-h, 52px) + 28px);
   transition: background-color 0.2s ease, color 0.2s ease;
 }

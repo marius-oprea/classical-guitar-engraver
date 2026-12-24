@@ -3,13 +3,21 @@ import { ScoreStore, DurationCode } from '../../state/score.store';
 import { FileSystemService } from '../../state/file-system.service';
 import { AudioPlaybackService } from '../../engine/audio-playback.service';
 import { GUITAR_TUNING_PRESETS } from '../../engine/guitar/fretboard.util';
-import { BarlineType, GuitarString, PageNumberPosition } from '../../engine/model/score.model';
+import {
+  ArticulationType,
+  BarlineType,
+  GuitarString,
+  MeasureNumberMode,
+  OrnamentType,
+  PageNumberPosition,
+} from '../../engine/model/score.model';
 
 export type AccordionSection =
   | 'rhythm'
   | 'pitch'
   | 'voice'
   | 'techniques'
+  | 'articulations'
   | 'measures'
   | 'page'
   | 'tuning';
@@ -29,13 +37,16 @@ export class ToolbarComponent {
   readonly theme = signal<'ivory' | 'rosewood' | 'slate'>('ivory');
   readonly leftCollapsed = signal(false);
   readonly rightCollapsed = signal(false);
-  readonly mobileMenuOpen = signal(false);
+  readonly fileMenuOpen = signal(false);
+  readonly themeMenuOpen = signal(false);
+  readonly audioSettingsOpen = signal(false);
 
   readonly openSections = signal<Record<AccordionSection, boolean>>({
     rhythm: true,
     pitch: true,
     voice: true,
     techniques: true,
+    articulations: true,
     measures: true,
     page: true,
     tuning: true,
@@ -66,7 +77,6 @@ export class ToolbarComponent {
     { value: 4, label: 'Oct 4', title: 'Mid-High C4–B4 (Alt+4)' },
     { value: 5, label: 'Oct 5', title: 'High C5–C6 (Alt+5)' },
   ];
-
   readonly stringMarks: Array<{ num: GuitarString; badge: string; note: string }> = [
     { num: 1, badge: '①', note: 'E4' },
     { num: 2, badge: '②', note: 'B3' },
@@ -76,6 +86,22 @@ export class ToolbarComponent {
     { num: 6, badge: '⑥', note: 'E2' },
   ];
 
+  readonly articulations: Array<{ code: ArticulationType; label: string; title: string }> = [
+    { code: 'stacc', label: 'Stacc (.)', title: 'Staccato' },
+    { code: 'acc', label: 'Accent (>)', title: 'Accent' },
+    { code: 'ten', label: 'Tenuto (—)', title: 'Tenuto' },
+    { code: 'marc', label: 'Marcato (^)', title: 'Marcato' },
+  ];
+
+  readonly ornaments: Array<{ code: OrnamentType; label: string }> = [
+    { code: 'trill', label: 'Trill (tr)' },
+    { code: 'mordent', label: 'Mordent' },
+    { code: 'turn', label: 'Turn' },
+  ];
+
+  readonly guitarTexts = ['rasg.', 'tamb.', 'Golpe', 'pizz.', 'pont.', 'tasto'];
+  readonly tempoPresets = ['Adagio', 'Andante', 'Moderato', 'Allegro', 'Rit.', 'A tempo'];
+
   readonly barlineOptions: Array<{ value: BarlineType; label: string; title: string }> = [
     { value: 'single', label: '|', title: 'Single Barline' },
     { value: 'dbl', label: '||', title: 'Double Barline' },
@@ -84,11 +110,23 @@ export class ToolbarComponent {
     { value: 'rptboth', label: ':|:', title: 'Repeat Both Barline' },
   ];
 
+  readonly measureNumOptions: Array<{ value: MeasureNumberMode; label: string }> = [
+    { value: 'system', label: 'Line Start' },
+    { value: 'every', label: 'Every Bar' },
+    { value: 'none', label: 'None' },
+  ];
+
   readonly pageNumOptions: Array<{ value: PageNumberPosition; label: string }> = [
     { value: 'top-right', label: 'Top Right' },
     { value: 'bottom-center', label: 'Bottom Ctr' },
     { value: 'bottom-right', label: 'Bottom Rt' },
     { value: 'hidden', label: 'Hidden' },
+  ];
+
+  readonly themeOptions: Array<{ id: 'ivory' | 'rosewood' | 'slate'; label: string }> = [
+    { id: 'ivory', label: 'Ivory Manuscript' },
+    { id: 'rosewood', label: 'Rosewood Night' },
+    { id: 'slate', label: 'Slate Studio' },
   ];
 
   readonly tuningPresets = [
@@ -100,7 +138,7 @@ export class ToolbarComponent {
     { id: 'lute', shortLabel: 'Lute F#', fullLabel: 'Lute (3rd = F#3)', midi: GUITAR_TUNING_PRESETS[5].midi },
   ];
 
-  readonly pitchHzOptions = [440, 432, 442, 415];
+  readonly pitchHzOptions: number[] = Array.of(440, 432, 442, 415);
 
   readonly activeTuningId = computed(() => {
     const current = this.store.score().tuning;
@@ -108,66 +146,46 @@ export class ToolbarComponent {
     return match?.id ?? 'standard';
   });
 
-  toggleLeftPanel(): void {
-    this.leftCollapsed.update((v) => !v);
+  closeAllMenus(): void {
+    this.fileMenuOpen.set(false);
+    this.themeMenuOpen.set(false);
+    this.audioSettingsOpen.set(false);
   }
 
-  toggleRightPanel(): void {
-    this.rightCollapsed.update((v) => !v);
-  }
+  toggleLeftPanel(): void { this.leftCollapsed.update((v) => !v); }
+  toggleRightPanel(): void { this.rightCollapsed.update((v) => !v); }
+  toggleFileMenu(): void { const next = !this.fileMenuOpen(); this.closeAllMenus(); this.fileMenuOpen.set(next); }
+  toggleThemeMenu(): void { const next = !this.themeMenuOpen(); this.closeAllMenus(); this.themeMenuOpen.set(next); }
+  toggleAudioSettings(): void { const next = !this.audioSettingsOpen(); this.closeAllMenus(); this.audioSettingsOpen.set(next); }
 
   toggleSection(section: AccordionSection): void {
     this.openSections.update((prev) => ({ ...prev, [section]: !prev[section] }));
   }
 
-  toggleMobileMenu(): void {
-    this.mobileMenuOpen.update((v) => !v);
+  setTheme(next: 'ivory' | 'rosewood' | 'slate'): void {
+    this.theme.set(next);
+    document.documentElement.setAttribute('data-theme', next);
+    this.themeMenuOpen.set(false);
   }
 
-  setTheme(next: string): void {
-    if (next === 'ivory' || next === 'rosewood' || next === 'slate') {
-      this.theme.set(next);
-      document.documentElement.setAttribute('data-theme', next);
-    }
-  }
-
-  togglePlayback(): void {
-    this.audio.togglePlayback();
-  }
-
-  toggleMetronome(): void {
-    this.audio.metronomeOn.update((v) => !v);
-  }
-
+  togglePlayback(): void { this.audio.togglePlayback(); }
+  toggleMetronome(): void { this.audio.metronomeOn.update((v) => !v); }
   updateTempo(raw: string): void {
     const val = Math.max(30, Math.min(240, Number(raw) || 96));
     this.audio.tempoBpm.set(val);
   }
-
-  setReferencePitch(hz: number): void {
-    this.audio.referencePitchHz.set(hz);
-  }
-
+  setReferencePitch(hz: number): void { this.audio.referencePitchHz.set(hz); }
   selectTuningPreset(id: string): void {
     const preset = this.tuningPresets.find((t) => t.id === id);
-    if (preset) {
-      this.store.setTuning(preset.midi);
-    }
+    if (preset) this.store.setTuning(preset.midi);
   }
-
-  saveProject(): void {
-    this.fileSystem.saveProjectJson();
-  }
+  saveProject(): void { this.fileSystem.saveProjectJson(); }
 
   async onFileSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
-    try {
-      await this.fileSystem.openProjectJson(file);
-    } finally {
-      input.value = '';
-    }
+    try { await this.fileSystem.openProjectJson(file); } finally { input.value = ''; }
   }
 
   handleExport(format: 'MEI' | 'SVG' | 'PDF'): void {

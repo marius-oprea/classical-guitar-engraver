@@ -11,6 +11,7 @@ import {
 import { DomSanitizer } from '@angular/platform-browser';
 import { VerovioService } from '../../engine/verovio.service';
 import { ScoreStore } from '../../state/score.store';
+import { AudioPlaybackService } from '../../engine/audio-playback.service';
 
 @Component({
   selector: 'app-score-canvas',
@@ -23,6 +24,7 @@ export class ScoreCanvasComponent {
   readonly verovio = inject(VerovioService);
   readonly store = inject(ScoreStore);
   private sanitizer = inject(DomSanitizer);
+  readonly audio = inject(AudioPlaybackService);
 
   @ViewChild('svgHost') svgHost?: ElementRef<HTMLDivElement>;
   readonly editingField = signal<'title' | 'subtitle' | 'composer' | null>(null);
@@ -30,8 +32,9 @@ export class ScoreCanvasComponent {
   readonly renderedSvg = computed(() => {
     const ready = this.verovio.isReady();
     const mei = this.store.meiXml();
+    const mnumMode = this.store.score().measureNumberMode ?? 'system';
     if (!ready) return '';
-    const rawSvg = this.verovio.renderMei(mei, 1);
+    const rawSvg = this.verovio.renderMei(mei, 1, mnumMode);
     return this.sanitizer.bypassSecurityTrustHtml(rawSvg);
   });
 
@@ -40,6 +43,7 @@ export class ScoreCanvasComponent {
       this.renderedSvg();
       const selectedId = this.store.selectedElementId();
       this.store.writeMode();
+      this.audio.isPlaying();
       setTimeout(() => {
         const svg = this.svgHost?.nativeElement.querySelector('svg') as SVGSVGElement | null;
         if (!svg) return;
@@ -134,7 +138,8 @@ export class ScoreCanvasComponent {
       el.classList.add('is-selected-caret');
     });
 
-    if (primaryEl && this.store.writeMode() && typeof primaryEl.getBBox === 'function') {
+    const showCaret = this.store.writeMode() || this.audio.isPlaying();
+    if (primaryEl && showCaret && typeof primaryEl.getBBox === 'function') {
       const bbox = primaryEl.getBBox();
       const parentStaff = primaryEl.closest('.staff') as SVGGraphicsElement | null;
       if (bbox.width > 0 && parentStaff) {
@@ -205,6 +210,7 @@ export class ScoreCanvasComponent {
   }
 
   startHeaderEdit(field: 'title' | 'subtitle' | 'composer'): void {
+    if (!this.store.writeMode()) return;
     this.editingField.set(field);
     setTimeout(() => {
       const input = document.querySelector('.inline-header-input') as HTMLInputElement | null;

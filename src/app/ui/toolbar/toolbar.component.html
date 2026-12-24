@@ -1,196 +1,215 @@
-<!-- Single-Row Studio Top Header -->
+@if (fileMenuOpen() || themeMenuOpen() || audioSettingsOpen()) {
+  <div class="menu-backdrop" (click)="closeAllMenus()"></div>
+}
+
 <header class="engraver-topbar">
   <div class="topbar-left">
-    <button
-      class="icon-btn mobile-tools-btn"
-      (click)="toggleLeftPanel()"
-      title="Toggle Note Entry Panel"
-    >
-      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 6h16M4 12h16M4 18h16"/>
-      </svg>
-      <span>Entry</span>
-    </button>
+    <div class="menu-anchor">
+      <button
+        class="icon-btn"
+        [class.active]="fileMenuOpen()"
+        (click)="toggleFileMenu()"
+        title="File & Export Menu (New, Open, Save, Export, Print)"
+        aria-label="File Menu"
+      >
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span class="desktop-label">File</span>
+      </button>
+
+      @if (fileMenuOpen()) {
+        <div class="studio-dropdown left-aligned" role="menu">
+          <button type="button" (click)="store.resetScore(); closeAllMenus()">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>
+            <span>New Blank Score</span>
+          </button>
+          <button type="button" (click)="fileInput.click(); closeAllMenus()">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <span>Open Project (.guitar.json)</span>
+          </button>
+          <button type="button" (click)="saveProject(); closeAllMenus()">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span>Save Project (.guitar.json)</span>
+          </button>
+          <div class="menu-divider"></div>
+          <button type="button" (click)="handleExport('PDF'); closeAllMenus()">
+            <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Print / Export PDF</span>
+          </button>
+          <button type="button" (click)="handleExport('SVG'); closeAllMenus()">
+            <svg class="ui-icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span>Export SVG Vector</span>
+          </button>
+          <button type="button" (click)="handleExport('MEI'); closeAllMenus()">
+            <svg class="ui-icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span>Export MEI 5.0 XML</span>
+          </button>
+        </div>
+      }
+    </div>
+
+    <input type="file" accept=".json,.guitar.json" (change)="onFileSelected($event)" #fileInput hidden />
 
     <button
       class="mode-btn"
       [class.active]="store.writeMode()"
       (click)="store.toggleWriteMode()"
-      title="Toggle Write Mode / Select Mode (Esc)"
+      [title]="store.writeMode() ? 'Write Mode Active — Click or press Esc to lock score for Read/Playback' : 'Read / Playback Lock Active — Click or press Esc to enable Write Mode'"
     >
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
         @if (store.writeMode()) {
           <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
         } @else {
-          <path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
         }
       </svg>
-      <span>{{ store.writeMode() ? 'Write' : 'Select' }}</span>
+      <span>{{ store.writeMode() ? 'Write' : 'Read Only' }}</span>
     </button>
 
-    <button class="icon-btn" (click)="store.undo()" title="Undo (Ctrl+Z)">
-      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 7v6h6M3 13a9 9 0 1 0 3-7.7L3 7"/>
-      </svg>
-    </button>
+    @if (store.writeMode()) {
+      <button class="icon-btn icon-only-btn" (click)="store.undo()" title="Undo (Ctrl+Z)" aria-label="Undo">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>
+        </svg>
+      </button>
 
-    <button class="icon-btn" (click)="store.redo()" title="Redo (Ctrl+Y)">
-      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M21 7v6h-6M21 13a9 9 0 1 1-3-7.7L21 7"/>
-      </svg>
-    </button>
+      <button class="icon-btn icon-only-btn" (click)="store.redo()" title="Redo (Ctrl+Y)" aria-label="Redo">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/>
+        </svg>
+      </button>
+    }
   </div>
-
-  <!-- Center Audio Transport & Metronome -->
   <div class="topbar-center">
     <button
-      class="transport-btn"
+      class="transport-btn icon-only-btn"
       [class.active]="isPlaying()"
       (click)="togglePlayback()"
-      title="Play / Stop Score Audio Preview"
+      [title]="isPlaying() ? 'Stop Playback' : 'Play Score Audio Preview'"
+      aria-label="Play or Stop"
     >
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
         @if (isPlaying()) {
-          <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+          <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>
         } @else {
-          <polygon points="6 4 20 12 6 20 6 4"/>
+          <polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/>
         }
       </svg>
-      <span>{{ isPlaying() ? 'Stop' : 'Play' }}</span>
     </button>
 
-    <label class="bpm-box desktop-only" title="Playback & Metronome Tempo (BPM)">
-      <span class="bpm-label">BPM</span>
-      <input
-        type="number"
-        min="30"
-        max="240"
-        [value]="tempoBpm()"
-        (change)="updateTempo(bpmInput.value)"
-        #bpmInput
-      />
-    </label>
-
     <button
-      class="transport-btn desktop-only"
+      class="transport-btn icon-only-btn desktop-only"
       [class.active]="metronomeOn()"
       (click)="toggleMetronome()"
       title="Toggle Audible Metronome Click"
+      aria-label="Toggle Metronome"
     >
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2 6 21h12L12 2Z"/><path d="M12 15 18 7"/>
       </svg>
-      <span>Metronome</span>
     </button>
+
+    <label class="bpm-box desktop-only" title="Playback & Metronome Tempo (BPM)">
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <ellipse cx="9" cy="18" rx="3.5" ry="2.5" fill="currentColor"/><path d="M12.5 18V5"/>
+      </svg>
+      <input type="number" min="30" max="240" [value]="tempoBpm()" (change)="updateTempo(bpmInput.value)" #bpmInput />
+    </label>
+
+    <div class="menu-anchor desktop-only">
+      <button
+        class="icon-btn"
+        [class.active]="audioSettingsOpen()"
+        (click)="toggleAudioSettings()"
+        title="Playback Reference Pitch Calibration (A4 Hz)"
+        aria-label="Playback Pitch Calibration"
+      >
+        <span>A4={{ referencePitchHz() }}Hz</span>
+      </button>
+
+      @if (audioSettingsOpen()) {
+        <div class="studio-dropdown center-aligned" role="menu">
+          <div class="dropdown-heading">Playback Reference Pitch (A4)</div>
+          @for (hz of pitchHzOptions; track hz) {
+            <button
+              type="button"
+              [class.active]="referencePitchHz() === hz"
+              (click)="setReferencePitch(hz); closeAllMenus()"
+              [title]="'Set Concert Reference Pitch A4 = ' + hz + ' Hz'"
+            >
+              <span>{{ hz }} Hz {{ hz === 440 ? '(Modern Standard)' : hz === 432 ? '(Verdi / Warm)' : hz === 442 ? '(Orchestral)' : '(Baroque)' }}</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
   </div>
 
-  <!-- Right Document, View & Theme Cluster -->
   <div class="topbar-right">
-    <div class="desktop-actions" [class.mobile-open]="mobileMenuOpen()">
-      <button class="action-btn" (click)="store.resetScore(); mobileMenuOpen.set(false)" title="New Blank Score">New</button>
-      <button class="action-btn" (click)="saveProject(); mobileMenuOpen.set(false)" title="Save Project (.guitar.json)">Save</button>
-      <button class="action-btn" (click)="fileInput.click(); mobileMenuOpen.set(false)" title="Open Project (.guitar.json)">Open</button>
-      <input
-        type="file"
-        accept=".json,.guitar.json"
-        (change)="onFileSelected($event)"
-        #fileInput
-        hidden
-      />
-
-      <select
-        class="studio-select"
-        (change)="handleExport($any(expSel.value)); expSel.value = ''; mobileMenuOpen.set(false)"
-        #expSel
-        title="Export Sheet Music (MEI, SVG, PDF)"
-      >
-        <option value="">Export...</option>
-        <option value="PDF">Export PDF / Print</option>
-        <option value="SVG">Export SVG Vector</option>
-        <option value="MEI">Export MEI 5.0 XML</option>
-      </select>
-
-      <button
-        class="action-btn"
-        [class.active]="store.score().showTablature"
-        (click)="store.toggleTablature()"
-        title="Toggle Linked 6-Line Guitar Tablature"
-      >
-        {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
-      </button>
-
-      <button
-        class="action-btn"
-        [class.active]="store.score().isDuet"
-        (click)="store.toggleDuet()"
-        title="Toggle 2-Guitar Duet Mode (Student + Teacher)"
-      >
-        {{ store.score().isDuet ? 'Duet ON' : 'Solo' }}
-      </button>
-
-      @if (store.score().isDuet) {
-        <button
-          class="voice-btn"
-          (click)="store.cycleGuitar()"
-          title="Switch Active Guitar Staff (Guitar I / Guitar II)"
-        >
-          {{ store.caret().guitarIndex === 2 ? 'Gtr II' : 'Gtr I' }}
-        </button>
-      }
-
-      <select
-        class="studio-select"
-        [value]="theme()"
-        (change)="setTheme(themeSel.value)"
-        #themeSel
-        title="Switch Visual Theme"
-      >
-        <option value="ivory">Ivory Manuscript</option>
-        <option value="rosewood">Rosewood Night</option>
-        <option value="slate">Slate Studio</option>
-      </select>
-
-      <button class="action-btn" (click)="store.toggleHelp(); mobileMenuOpen.set(false)" title="Open User Manual & Quick Start (F1)">Guide</button>
-    </div>
-
     <button
-      class="icon-btn mobile-tools-btn"
-      (click)="toggleRightPanel()"
-      title="Toggle Inspector Panel"
+      class="action-btn"
+      [class.active]="store.score().showTablature"
+      (click)="store.toggleTablature()"
+      title="Toggle Linked 6-Line Guitar Tablature"
     >
-      <span>Inspector</span>
+      {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
     </button>
 
     <button
-      class="icon-btn mobile-more-btn"
-      (click)="toggleMobileMenu()"
-      title="Score Menu"
+      class="action-btn desktop-only"
+      [class.active]="store.score().isDuet"
+      (click)="store.toggleDuet()"
+      title="Toggle 2-Guitar Duet Mode (Student + Teacher)"
     >
-      ⋮
+      {{ store.score().isDuet ? 'Duet ON' : 'Solo' }}
+    </button>
+
+    @if (store.score().isDuet) {
+      <button class="voice-btn" (click)="store.cycleGuitar()" title="Switch Active Guitar Staff (Guitar I / Guitar II)">
+        {{ store.caret().guitarIndex === 2 ? 'Gtr II' : 'Gtr I' }}
+      </button>
+    }
+
+    <div class="menu-anchor">
+      <button
+        class="icon-btn"
+        [class.active]="themeMenuOpen()"
+        (click)="toggleThemeMenu()"
+        title="Switch Studio Theme (Ivory Manuscript, Rosewood Night, Slate Studio)"
+        aria-label="Theme Selector"
+      >
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+        </svg>
+        <span class="desktop-label">{{ theme() === 'ivory' ? 'Ivory' : theme() === 'rosewood' ? 'Rosewood' : 'Slate' }}</span>
+      </button>
+
+      @if (themeMenuOpen()) {
+        <div class="studio-dropdown right-aligned" role="menu">
+          @for (th of themeOptions; track th.id) {
+            <button type="button" [class.active]="theme() === th.id" (click)="setTheme(th.id)">
+              <span>{{ th.label }}</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <button class="icon-btn icon-only-btn" (click)="store.toggleHelp()" title="User Manual & Quick Start Guide (F1)" aria-label="User Manual">
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
     </button>
   </div>
 </header>
-
-@if (!leftCollapsed() || !rightCollapsed()) {
-  <div class="mobile-drawer-backdrop" (click)="leftCollapsed.set(true); rightCollapsed.set(true)"></div>
-}
-<!-- Left Dock: Rhythm, Pitch, Voice & Octave (All Sections Collapsible, Expanded by Default) -->
+@if (store.writeMode()) {
 <aside class="engraver-sidebar left-dock" [class.collapsed]="leftCollapsed()" aria-label="Note Entry Tools">
   <div class="sidebar-header">
-    @if (!leftCollapsed()) {
-      <span class="sidebar-brand">Note Entry</span>
-    }
-    <button
-      class="panel-toggle-btn"
-      (click)="toggleLeftPanel()"
-      [title]="leftCollapsed() ? 'Expand Note Entry Panel' : 'Collapse Note Entry Panel'"
-    >
+    @if (!leftCollapsed()) { <span class="sidebar-brand">Note Entry</span> }
+    <button class="panel-toggle-btn" (click)="toggleLeftPanel()" [title]="leftCollapsed() ? 'Expand Note Entry Panel' : 'Collapse Note Entry Panel'">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-        @if (leftCollapsed()) {
-          <path d="m9 18 6-6-6-6"/>
-        } @else {
-          <path d="m15 18-6-6 6-6"/>
-        }
+        @if (leftCollapsed()) { <path d="m9 18 6-6-6-6"/> } @else { <path d="m15 18-6-6 6-6"/> }
       </svg>
     </button>
   </div>
@@ -198,13 +217,7 @@
   @if (leftCollapsed()) {
     <div class="collapsed-strip">
       @for (d of durations; track d.code) {
-        <button
-          [class.active]="store.activeDuration() === d.code"
-          (click)="store.setDuration(d.code)"
-          [title]="d.label + ' Note (' + d.shortcut + ')'"
-        >
-          1/{{ d.code }}
-        </button>
+        <button [class.active]="store.activeDuration() === d.code" (click)="store.setDuration(d.code)" [title]="d.label + ' Note (' + d.shortcut + ')'">1/{{ d.code }}</button>
       }
       <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">•</button>
       <button (click)="store.insertRest()" title="Insert Rest (Space)">Rest</button>
@@ -212,97 +225,54 @@
     </div>
   } @else {
     <div class="sidebar-scroll">
-      <!-- Section 1: Rhythm & Duration -->
       <section class="panel-card">
         <button type="button" class="accordion-trigger" (click)="toggleSection('rhythm')">
           <span>Rhythm &amp; Duration</span>
-          <svg class="chevron-icon" [class.rotated]="!openSections().rhythm" viewBox="0 0 24 24">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
+          <svg class="chevron-icon" [class.rotated]="!openSections().rhythm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
 
         @if (openSections().rhythm) {
           <div class="accordion-body">
             <div class="grid-3">
               @for (d of durations; track d.code) {
-                <button
-                  class="dur-btn"
-                  [class.active]="store.activeDuration() === d.code"
-                  (click)="store.setDuration(d.code)"
-                  [title]="d.label + ' Note (' + d.shortcut + ')'"
-                >
+                <button class="dur-btn" [class.active]="store.activeDuration() === d.code" (click)="store.setDuration(d.code)" [title]="d.label + ' Note (' + d.shortcut + ')'">
                   <svg class="note-svg" viewBox="0 0 24 24" aria-hidden="true">
                     @switch (d.code) {
-                      @case ('1') {
-                        <ellipse cx="12" cy="14" rx="5.5" ry="3.8" fill="none" stroke="currentColor" stroke-width="2"/>
-                      }
-                      @case ('2') {
-                        <ellipse cx="10" cy="16" rx="4.5" ry="3.2" transform="rotate(-18 10 16)" fill="none" stroke="currentColor" stroke-width="1.9"/>
-                        <path d="M14.2 15.2V5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-                      }
-                      @case ('4') {
-                        <ellipse cx="10" cy="16" rx="4.5" ry="3.2" transform="rotate(-18 10 16)" fill="currentColor"/>
-                        <path d="M14.2 15.5V5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-                      }
-                      @case ('8') {
-                        <ellipse cx="9.5" cy="16.5" rx="4.2" ry="3" transform="rotate(-18 9.5 16.5)" fill="currentColor"/>
-                        <path d="M13.5 16V5c2.2 1.8 4.2 3.2 4 6.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-                      }
-                      @case ('16') {
-                        <ellipse cx="9.5" cy="16.5" rx="4.2" ry="3" transform="rotate(-18 9.5 16.5)" fill="currentColor"/>
-                        <path d="M13.5 16V4.5c2.2 1.6 4.2 2.8 4 5.4M13.5 8.5c2.2 1.6 4.2 2.8 4 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                      }
-                      @case ('32') {
-                        <ellipse cx="9.5" cy="17" rx="4" ry="2.8" transform="rotate(-18 9.5 17)" fill="currentColor"/>
-                        <path d="M13.3 16.5V4c2.2 1.4 4.2 2.5 4 4.8M13.3 7.5c2.2 1.4 4.2 2.5 4 4.8M13.3 11c2.2 1.4 4.2 2.5 4 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                      }
+                      @case ('1') { <ellipse cx="12" cy="14" rx="5.5" ry="3.8" fill="none" stroke="currentColor" stroke-width="2"/> }
+                      @case ('2') { <ellipse cx="10" cy="16" rx="4.5" ry="3.2" transform="rotate(-18 10 16)" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M14.2 15.2V5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/> }
+                      @case ('4') { <ellipse cx="10" cy="16" rx="4.5" ry="3.2" transform="rotate(-18 10 16)" fill="currentColor"/><path d="M14.2 15.5V5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/> }
+                      @case ('8') { <ellipse cx="9.5" cy="16.5" rx="4.2" ry="3" transform="rotate(-18 9.5 16.5)" fill="currentColor"/><path d="M13.5 16V5c2.2 1.8 4.2 3.2 4 6.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/> }
+                      @case ('16') { <ellipse cx="9.5" cy="16.5" rx="4.2" ry="3" transform="rotate(-18 9.5 16.5)" fill="currentColor"/><path d="M13.5 16V4.5c2.2 1.6 4.2 2.8 4 5.4M13.5 8.5c2.2 1.6 4.2 2.8 4 5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/> }
+                      @case ('32') { <ellipse cx="9.5" cy="17" rx="4" ry="2.8" transform="rotate(-18 9.5 17)" fill="currentColor"/><path d="M13.3 16.5V4c2.2 1.4 4.2 2.5 4 4.8M13.3 7.5c2.2 1.4 4.2 2.5 4 4.8M13.3 11c2.2 1.4 4.2 2.5 4 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/> }
                     }
                   </svg>
                   <span class="btn-sub">{{ d.label }} ({{ d.shortcut }})</span>
                 </button>
               }
             </div>
-
             <div class="row-2">
-              <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">
-                <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
-                <span>Dot (.)</span>
-              </button>
-              <button (click)="store.insertRest()" title="Insert Rest (Space)">
-                <svg class="ui-icon" viewBox="0 0 24 24"><path d="M10 5l4 4-4 4 4 4c-1.5.5-3 1.5-2.5 3"/></svg>
-                <span>Rest (Space)</span>
-              </button>
+              <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)"><span>• Dot (.)</span></button>
+              <button (click)="store.insertRest()" title="Insert Rest (Space)"><span>Rest (Space)</span></button>
             </div>
           </div>
         }
       </section>
-
-      <!-- Section 2: Pitch & Accidentals -->
       <section class="panel-card">
         <button type="button" class="accordion-trigger" (click)="toggleSection('pitch')">
           <span>Pitch &amp; Accidentals</span>
-          <svg class="chevron-icon" [class.rotated]="!openSections().pitch" viewBox="0 0 24 24">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
+          <svg class="chevron-icon" [class.rotated]="!openSections().pitch" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
 
         @if (openSections().pitch) {
           <div class="accordion-body">
             <div class="grid-4">
               @for (step of pitchSteps; track step) {
-                <button
-                  class="pitch-btn"
-                  (click)="store.insertPitch(step, $event.shiftKey)"
-                  [title]="'Enter Note ' + step + ' (or Shift+Click to Stack Chord)'"
-                >
-                  {{ step }}
-                </button>
+                <button class="pitch-btn" (click)="store.insertPitch(step, $event.shiftKey)" [title]="'Enter Note ' + step">{{ step }}</button>
               }
               <button (click)="store.deleteSelected(true)" title="Delete Selected Note or Symbol (Delete/Backspace)">
                 <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/></svg>
               </button>
             </div>
-
             <div class="grid-3">
               <button (click)="store.setAccidental(1)" title="Sharp (=)">Sharp (=)</button>
               <button (click)="store.setAccidental(-1)" title="Flat (-)">Flat (-)</button>
@@ -312,13 +282,10 @@
         }
       </section>
 
-      <!-- Section 3: Voice & Target Octave -->
       <section class="panel-card">
         <button type="button" class="accordion-trigger" (click)="toggleSection('voice')">
           <span>Voice &amp; Register</span>
-          <svg class="chevron-icon" [class.rotated]="!openSections().voice" viewBox="0 0 24 24">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
+          <svg class="chevron-icon" [class.rotated]="!openSections().voice" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
 
         @if (openSections().voice) {
@@ -326,21 +293,13 @@
             <button class="voice-btn full-w" (click)="store.cycleVoice()" title="Switch Voice 1 / Voice 2 (Key V)">
               <span>{{ store.activeVoiceLabel() }}</span>
             </button>
-
             <div class="row-2">
               <button (click)="store.transposeSelected('octaveDown')" title="Shift -1 Octave (Shift+↓)">-1 Octave</button>
               <button (click)="store.transposeSelected('octaveUp')" title="Shift +1 Octave (Shift+↑)">+1 Octave</button>
             </div>
-
             <div class="pill-grid-5">
               @for (oct of octaveOptions; track oct.label) {
-                <button
-                  [class.active]="store.preferredOctave() === oct.value"
-                  (click)="store.setPreferredOctave(oct.value)"
-                  [title]="oct.title"
-                >
-                  {{ oct.label }}
-                </button>
+                <button [class.active]="store.preferredOctave() === oct.value" (click)="store.setPreferredOctave(oct.value)" [title]="oct.title">{{ oct.label }}</button>
               }
             </div>
           </div>
@@ -349,25 +308,14 @@
     </div>
   }
 </aside>
-<!-- Right Dock: Classical Guitar Techniques, Measures, Page & Tuning Inspector -->
 <aside class="engraver-sidebar right-dock" [class.collapsed]="rightCollapsed()" aria-label="Score & Guitar Inspector">
   <div class="sidebar-header">
-    <button
-      class="panel-toggle-btn"
-      (click)="toggleRightPanel()"
-      [title]="rightCollapsed() ? 'Expand Inspector Panel' : 'Collapse Inspector Panel'"
-    >
+    <button class="panel-toggle-btn" (click)="toggleRightPanel()" [title]="rightCollapsed() ? 'Expand Inspector Panel' : 'Collapse Inspector Panel'">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-        @if (rightCollapsed()) {
-          <path d="m15 18-6-6 6-6"/>
-        } @else {
-          <path d="m9 18 6-6-6-6"/>
-        }
+        @if (rightCollapsed()) { <path d="m15 18-6-6 6-6"/> } @else { <path d="m9 18 6-6-6-6"/> }
       </svg>
     </button>
-    @if (!rightCollapsed()) {
-      <span class="sidebar-brand">Inspector</span>
-    }
+    @if (!rightCollapsed()) { <span class="sidebar-brand">Inspector</span> }
   </div>
 
   @if (rightCollapsed()) {
@@ -380,15 +328,11 @@
     </div>
   } @else {
     <div class="sidebar-scroll">
-      <!-- Section 4: Classical Guitar Techniques & String Marks -->
       <section class="panel-card">
         <button type="button" class="accordion-trigger" (click)="toggleSection('techniques')">
           <span>Guitar Techniques &amp; Strings</span>
-          <svg class="chevron-icon" [class.rotated]="!openSections().techniques" viewBox="0 0 24 24">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
+          <svg class="chevron-icon" [class.rotated]="!openSections().techniques" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-
         @if (openSections().techniques) {
           <div class="accordion-body">
             <div class="row-2">
@@ -399,15 +343,22 @@
               <button (click)="store.toggleSlurToNext()" title="Slur / Hammer-on / Pull-off (Key L)">Slur / Legato (L)</button>
               <button (click)="store.toggleHarmonic()" title="Harmonic Diamond Notehead (Key H)">Harmonic (H)</button>
             </div>
-
+            <div class="row-2">
+              <button (click)="store.toggleArpeggio()" title="Arpeggio Roll Wave">Arpeggio (𝆃)</button>
+              <button (click)="store.toggleGlissToNext()" title="Glissando / Slide to Next Note">Glissando (/)</button>
+            </div>
+            <div class="row-2">
+              <button (click)="store.toggleLetRing()" title="Let Ring / Laissez Vibrer">Let Ring</button>
+              <button (click)="store.toggleVibrato()" title="Vibrato Wave">Vibrato (~~~)</button>
+            </div>
+            <div class="grid-3">
+              @for (txt of guitarTexts; track txt) {
+                <button (click)="store.toggleTechniqueText(txt)" [title]="'Guitar Technique: ' + txt">{{ txt }}</button>
+              }
+            </div>
             <div class="pill-grid-6">
               @for (s of stringMarks; track s.num) {
-                <button
-                  (click)="store.applyFingeringPopover('s' + s.num)"
-                  [title]="'Assign String ' + s.badge + ' (' + s.note + ')'"
-                >
-                  {{ s.badge }}
-                </button>
+                <button (click)="store.applyFingeringPopover('s' + s.num)" [title]="'Assign String ' + s.badge + ' (' + s.note + ')'">{{ s.badge }}</button>
               }
             </div>
             <div class="row-2">
@@ -417,16 +368,43 @@
           </div>
         }
       </section>
+      <section class="panel-card">
+        <button type="button" class="accordion-trigger" (click)="toggleSection('articulations')">
+          <span>Articulations, Ornaments &amp; Tempo</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().articulations" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        @if (openSections().articulations) {
+          <div class="accordion-body">
+            <div class="grid-2">
+              @for (art of articulations; track art.code) {
+                <button (click)="store.toggleArticulation(art.code)" [title]="art.title">{{ art.label }}</button>
+              }
+            </div>
+            <div class="grid-3">
+              @for (orn of ornaments; track orn.code) {
+                <button (click)="store.toggleOrnament(orn.code)" [title]="orn.label">{{ orn.label }}</button>
+              }
+            </div>
+            <div class="grid-3">
+              <button (click)="store.toggleFermata()" title="Fermata Pause (𝄐)">Fermata (𝄐)</button>
+              <button (click)="store.toggleGraceNote()" title="Grace Note / Appoggiatura">Grace (♪)</button>
+              <button (click)="store.toggleTremolo('3')" title="Classical 3-Beam Tremolo">Tremolo (///)</button>
+            </div>
+            <div class="grid-3">
+              @for (tp of tempoPresets; track tp) {
+                <button (click)="store.setMeasureTempoText(tp)" [title]="'Tempo Text: ' + tp">{{ tp }}</button>
+              }
+            </div>
+            <button class="full-w" (click)="store.toggleBreathAfter()" title="Breath / Caesura Mark">Breath Mark (’)</button>
+          </div>
+        }
+      </section>
 
-      <!-- Section 5: Measures, Barlines & Markings -->
       <section class="panel-card">
         <button type="button" class="accordion-trigger" (click)="toggleSection('measures')">
           <span>Measures &amp; Barlines</span>
-          <svg class="chevron-icon" [class.rotated]="!openSections().measures" viewBox="0 0 24 24">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
+          <svg class="chevron-icon" [class.rotated]="!openSections().measures" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-
         @if (openSections().measures) {
           <div class="accordion-body">
             <div class="row-2">
@@ -437,19 +415,11 @@
               <button (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">Delete Bar</button>
               <button (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)">Repeat Start |:</button>
             </div>
-
             <div class="pill-grid-5">
               @for (b of barlineOptions; track b.value) {
-                <button
-                  [class.active]="store.selectedMeasureRightBarline() === b.value"
-                  (click)="store.setRightBarline(b.value)"
-                  [title]="b.title"
-                >
-                  {{ b.label }}
-                </button>
+                <button [class.active]="store.selectedMeasureRightBarline() === b.value" (click)="store.setRightBarline(b.value)" [title]="b.title">{{ b.label }}</button>
               }
             </div>
-
             <div class="row-3">
               <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">Meter</button>
               <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">Key</button>
@@ -459,64 +429,37 @@
         }
       </section>
 
-      <!-- Section 6: Page Layout & Numbering -->
       <section class="panel-card">
         <button type="button" class="accordion-trigger" (click)="toggleSection('page')">
-          <span>Page Numbering</span>
-          <svg class="chevron-icon" [class.rotated]="!openSections().page" viewBox="0 0 24 24">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
+          <span>Page &amp; Measure Numbers</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().page" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-
         @if (openSections().page) {
           <div class="accordion-body">
+            <div class="grid-3">
+              @for (mn of measureNumOptions; track mn.value) {
+                <button [class.active]="(store.score().measureNumberMode ?? 'system') === mn.value" (click)="store.setMeasureNumberMode(mn.value)" [title]="'Measure Numbers: ' + mn.label">{{ mn.label }}</button>
+              }
+            </div>
             <div class="grid-2">
               @for (pg of pageNumOptions; track pg.value) {
-                <button
-                  [class.active]="(store.score().pageNumberPosition ?? 'top-right') === pg.value"
-                  (click)="store.setPageNumberPosition(pg.value)"
-                  [title]="'Page Number Position: ' + pg.label"
-                >
-                  {{ pg.label }}
-                </button>
+                <button [class.active]="(store.score().pageNumberPosition ?? 'top-right') === pg.value" (click)="store.setPageNumberPosition(pg.value)" [title]="'Page Number Position: ' + pg.label">{{ pg.label }}</button>
               }
             </div>
           </div>
         }
       </section>
 
-      <!-- Section 7: Guitar Tuning & Concert Pitch -->
       <section class="panel-card">
         <button type="button" class="accordion-trigger" (click)="toggleSection('tuning')">
-          <span>Tuning &amp; A4 Pitch</span>
-          <svg class="chevron-icon" [class.rotated]="!openSections().tuning" viewBox="0 0 24 24">
-            <path d="m6 9 6 6 6-6"/>
-          </svg>
+          <span>Guitar Tuning</span>
+          <svg class="chevron-icon" [class.rotated]="!openSections().tuning" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-
         @if (openSections().tuning) {
           <div class="accordion-body">
             <div class="grid-3">
               @for (t of tuningPresets; track t.id) {
-                <button
-                  [class.active]="activeTuningId() === t.id"
-                  (click)="selectTuningPreset(t.id)"
-                  [title]="t.fullLabel"
-                >
-                  {{ t.shortLabel }}
-                </button>
-              }
-            </div>
-
-            <div class="grid-4">
-              @for (hz of pitchHzOptions; track hz) {
-                <button
-                  [class.active]="referencePitchHz() === hz"
-                  (click)="setReferencePitch(hz)"
-                  [title]="'Set Concert Reference Pitch A4 = ' + hz + ' Hz'"
-                >
-                  {{ hz }} Hz
-                </button>
+                <button [class.active]="activeTuningId() === t.id" (click)="selectTuningPreset(t.id)" [title]="t.fullLabel">{{ t.shortLabel }}</button>
               }
             </div>
           </div>
@@ -525,8 +468,8 @@
     </div>
   }
 </aside>
+}
 
-<!-- Bottom Live Selection & Instrument Status Bar -->
 <footer class="engraver-statusbar">
   <span class="status-pill">Bar {{ store.caret().measureIndex + 1 }}</span>
   <span class="status-pill">Voice V{{ store.caret().voiceNumber }}</span>

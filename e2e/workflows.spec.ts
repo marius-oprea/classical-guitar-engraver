@@ -71,7 +71,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
 
     const svg = page.locator('.svg-host > svg');
     await expect(svg.locator('.fing')).toHaveCount(1);
-    await expect(svg.locator('.dir')).toHaveCount(2);
+    await expect(svg.locator('.dir')).toHaveCount(3);
     await expect(svg.locator('[id^="str-"]')).toHaveCount(1);
     await expect(svg.locator('[id^="barre-"]')).toHaveCount(1);
     await expect(svg.locator('.slur')).toHaveCount(1);
@@ -169,14 +169,14 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(page.locator('.svg-host > svg .keySig')).toHaveCount(1);
   });
 
-  test('Flow 8: Select Mode (Escape) protects score from accidental note overwrites', async ({ page }) => {
+  test('Flow 8: Read-Only Mode (Escape) protects score from accidental note overwrites', async ({ page }) => {
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
 
     await page.keyboard.press('Escape');
     const modeBtn = page.locator('.mode-btn');
-    await expect(modeBtn).toContainText('Select');
+    await expect(modeBtn).toContainText('Read Only');
 
     await page.keyboard.press('g');
     await expect(page.locator('.engraver-statusbar')).toContainText('E4');
@@ -184,6 +184,8 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('Escape');
     await expect(modeBtn).toContainText('Write');
   });
+
+
   test('Flow 9: Ctrl+ArrowDown/ArrowUp shifts guitar string while preserving pitch & updating fret', async ({ page }) => {
     await page.getByRole('button', { name: /TAB OFF/i }).click();
     await page.keyboard.press('5');
@@ -259,8 +261,8 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(m1Rests).toHaveCount(0);
   });
 
-  test('Flow 14: User Manual & Quick-Start Guide opens via Guide button, switches tabs, and closes via Escape', async ({ page }) => {
-    await page.getByRole('button', { name: 'Guide', exact: true }).click();
+  test('Flow 14: User Manual & Quick-Start Guide opens via ? button, switches tabs, and closes via Escape', async ({ page }) => {
+    await page.getByLabel('User Manual').click();
     const modal = page.locator('.guide-backdrop');
     await expect(modal).toBeVisible();
     await expect(modal).toContainText('Classical Guitar Engraver');
@@ -271,8 +273,6 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('Escape');
     await expect(modal).toBeHidden();
   });
-
-
 
 
   test('Flow 15: Barline variations (Repeat Start |:, Repeat End :|, Double ||, Final |]) render cleanly', async ({ page }) => {
@@ -402,25 +402,27 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(svg.locator('.notehead')).toHaveCount(1);
   });
 
-  test('Flow 22: Save (.guitar.json) and Export (.mei / .svg) trigger valid downloads and autosave persists on reload', async ({ page }) => {
+  test('Flow 22: File menu Save (.guitar.json) and Export (.mei / .svg) trigger valid downloads and autosave persists', async ({ page }) => {
     await page.locator('.title-btn').click();
     const titleInput = page.locator('.title-input');
     await titleInput.fill('Estudio en Mi Menor');
     await titleInput.press('Enter');
 
+    await page.getByLabel('File Menu').click();
     const savePromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('button', { name: /Save Project/i }).click();
     const saveDownload = await savePromise;
     expect(saveDownload.suggestedFilename()).toBe('estudio-en-mi-menor.guitar.json');
 
-    const exportSelect = page.getByTitle('Export Sheet Music (MEI, SVG, PDF)');
+    await page.getByLabel('File Menu').click();
     const meiPromise = page.waitForEvent('download');
-    await exportSelect.selectOption('MEI');
+    await page.getByRole('button', { name: /Export MEI/i }).click();
     const meiDownload = await meiPromise;
     expect(meiDownload.suggestedFilename()).toBe('estudio-en-mi-menor.mei');
 
+    await page.getByLabel('File Menu').click();
     const svgPromise = page.waitForEvent('download');
-    await exportSelect.selectOption('SVG');
+    await page.getByRole('button', { name: /Export SVG/i }).click();
     const svgDownload = await svgPromise;
     expect(svgDownload.suggestedFilename()).toBe('estudio-en-mi-menor.svg');
 
@@ -428,6 +430,31 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(page.locator('.svg-host > svg')).toBeVisible();
     await expect(page.locator('.title-btn')).toContainText('Estudio en Mi Menor');
   });
+
+  test('Flow 25: Read-Only mode locks score mutations and Measure Number modes toggle cleanly', async ({ page }) => {
+    await page.keyboard.press('5');
+    await page.keyboard.press('e');
+    const notes = page.locator('.svg-host > svg .notehead');
+    await expect(notes).toHaveCount(1);
+
+    await page.locator('.mode-btn').click();
+    await expect(page.locator('.mode-btn')).toContainText('Read Only');
+
+    await page.keyboard.press('g');
+    await expect(notes).toHaveCount(1);
+
+    await page.locator('.mode-btn').click();
+    await expect(page.locator('.mode-btn')).toContainText('Write');
+
+    const everyBarBtn = page.getByTitle('Measure Numbers: Every Bar');
+    await everyBarBtn.click();
+    await expect(everyBarBtn).toHaveClass(/active/);
+
+    const noneBtn = page.getByTitle('Measure Numbers: None');
+    await noneBtn.click();
+    await expect(noneBtn).toHaveClass(/active/);
+  });
+
 
   test('Flow 23: Switching to Drop D tuning unlocks low D2 and updates TAB fret numbers live', async ({ page }) => {
     await page.getByRole('button', { name: /TAB OFF/i }).click();
@@ -466,17 +493,42 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await bpmInput.press('Enter');
     await expect(statusBar).toContainText('120 BPM');
 
+    await page.getByLabel('Playback Pitch Calibration').click();
     await page.getByTitle('Set Concert Reference Pitch A4 = 432 Hz').click();
     await expect(statusBar).toContainText('A4 = 432 Hz');
 
-    const metroBtn = page.getByTitle('Toggle Audible Metronome Click');
+    const metroBtn = page.getByLabel('Toggle Metronome');
     await metroBtn.click();
     await expect(metroBtn).toHaveClass(/active/);
 
-    const playBtn = page.getByTitle('Play / Stop Score Audio Preview');
+    const playBtn = page.getByLabel('Play or Stop');
     await playBtn.click();
-    await expect(playBtn).toContainText('Stop');
+    await expect(playBtn).toHaveClass(/active/);
     await playBtn.click();
-    await expect(playBtn).toContainText('Play');
+    await expect(playBtn).not.toHaveClass(/active/);
   });
+
+  test('Flow 26: Read-Only mode hides editing docks while keeping playback active, and Classical Guitar notations render', async ({ page }) => {
+    await page.keyboard.press('5');
+    await page.keyboard.press('e');
+    await page.keyboard.press('ArrowLeft');
+
+    await page.getByTitle('Staccato').click();
+    await page.getByTitle('Fermata Pause (𝄐)').click();
+    await page.getByTitle('Let Ring / Laissez Vibrer').click();
+
+    const svg = page.locator('.svg-host > svg');
+    await expect(svg.locator('.artic')).toHaveCount(1);
+    await expect(svg.locator('.fermata')).toHaveCount(1);
+
+    await page.locator('.mode-btn').click();
+    await expect(page.locator('.left-dock')).toBeHidden();
+    await expect(page.locator('.right-dock')).toBeHidden();
+
+    const playBtn = page.getByLabel('Play or Stop');
+    await playBtn.click();
+    await expect(playBtn).toHaveClass(/active/);
+    await playBtn.click();
+  });
+
 });

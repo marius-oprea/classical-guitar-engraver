@@ -1,24 +1,23 @@
 .engraving-viewport {
+  position: fixed;
+  top: var(--topbar-h, 48px);
+  bottom: 34px;
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: center;
-  padding: calc(var(--topbar-h, 52px) + 28px) 24px 68px 24px;
-  scroll-padding-top: calc(var(--topbar-h, 52px) + 28px);
+  align-items: flex-start;
+  padding: 24px 24px 48px 24px;
+  scroll-padding-top: 24px;
   background: var(--bg-desk);
-  min-height: 100vh;
-  width: 100%;
-  box-sizing: border-box;
   overflow-y: auto;
-}
-
-@media (max-width: 1024px) {
-  .engraving-viewport {
-    padding: calc(var(--topbar-h, 96px) + 18px) 16px 64px 16px;
-  }
+  overflow-x: auto;
+  box-sizing: border-box;
 }
 
 @media (max-width: 680px) {
   .engraving-viewport {
-    padding: calc(var(--topbar-h, 50px) + 12px) 10px 56px 10px;
+    padding: 12px 10px 36px 10px;
   }
 }
 
@@ -40,7 +39,7 @@
   border-radius: 2px;
   padding: 20px;
   box-sizing: border-box;
-  scroll-margin-top: calc(var(--topbar-h, 52px) + 28px);
+  scroll-margin-top: 24px;
   cursor: default;
   transition: background-color 0.2s ease;
 }
@@ -58,7 +57,7 @@
   align-items: center;
   padding: 16px 36px 4px;
   gap: 4px;
-  scroll-margin-top: calc(var(--topbar-h, 52px) + 28px);
+  scroll-margin-top: 24px;
 }
 
 .inline-header-btn {
@@ -227,8 +226,10 @@
 
 @media print {
   .engraving-viewport {
+    position: static;
     padding: 0 !important;
     background: #ffffff;
+    overflow: visible;
   }
   .sheet-page {
     box-shadow: none;
