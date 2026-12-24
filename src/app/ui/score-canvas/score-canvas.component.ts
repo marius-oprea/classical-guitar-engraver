@@ -55,8 +55,8 @@ export class ScoreCanvasComponent implements AfterViewInit {
       this.store.score().measureNumberMode ?? 'system'
     );
   }
-  
-  startEdit(field: 'title' | 'subtitle' | 'composer'): void {
+
+    startEdit(field: 'title' | 'subtitle' | 'composer'): void {
     if (!this.store.writeMode()) return;
     this.editingField.set(field);
     window.setTimeout(() => {
@@ -122,7 +122,7 @@ export class ScoreCanvasComponent implements AfterViewInit {
       }
     });
 
-    svgEl.querySelectorAll('.notehead, .rest, .mRest').forEach((el) => {
+    svgEl.querySelectorAll('.notehead, .rest, .mRest, .tabGrp').forEach((el) => {
       try {
         const bbox = (el as SVGGraphicsElement).getBBox();
         if (bbox.width <= 0 || bbox.height <= 0) return;
@@ -140,8 +140,6 @@ export class ScoreCanvasComponent implements AfterViewInit {
       }
     });
   }
-
-
 
   private applySelectionHighlight(selId: string | null, showCaret: boolean): void {
     const host = this.svgHost?.nativeElement;
@@ -161,12 +159,19 @@ export class ScoreCanvasComponent implements AfterViewInit {
 
     try {
       const bbox = target.getBBox();
+      const staffEl = target.closest('.staff') as SVGGraphicsElement | null;
+      const staffBox = staffEl ? staffEl.getBBox() : bbox;
+      const caretX = bbox.x - Math.max(4, bbox.width * 0.25);
+      const y1 = Math.min(bbox.y, staffBox.y) - Math.max(14, staffBox.height * 0.18);
+      const y2 = Math.max(bbox.y + bbox.height, staffBox.y + staffBox.height) + Math.max(14, staffBox.height * 0.18);
+
       const line = document.createElementNS(svgEl.namespaceURI, 'line');
       line.setAttribute('class', 'caret-line');
-      line.setAttribute('x1', String(bbox.x - 5));
-      line.setAttribute('x2', String(bbox.x - 5));
-      line.setAttribute('y1', String(bbox.y - 14));
-      line.setAttribute('y2', String(bbox.y + bbox.height + 14));
+      line.setAttribute('x1', String(caretX));
+      line.setAttribute('x2', String(caretX));
+      line.setAttribute('y1', String(y1));
+      line.setAttribute('y2', String(y2));
+      line.setAttribute('vector-effect', 'non-scaling-stroke');
       svgEl.appendChild(line);
     } catch {
       // Ignore if element has no bounding box
@@ -204,4 +209,3 @@ export class ScoreCanvasComponent implements AfterViewInit {
     }
   }
 }
-

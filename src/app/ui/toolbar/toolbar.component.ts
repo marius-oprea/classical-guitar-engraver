@@ -70,9 +70,12 @@ export class ToolbarComponent {
   constructor() {
     effect(() => {
       const write = this.store.writeMode();
-      document.documentElement.style.setProperty('--right-rail-w', write ? '48px' : '0px');
+      const drawerOpen = this.activeInspectorTab() !== null;
+      const rightOffset = !write ? '0px' : drawerOpen ? '284px' : '48px';
+      document.documentElement.style.setProperty('--right-rail-w', rightOffset);
     });
   }
+
   readonly stringMarks: Array<{ num: GuitarString; badge: string; note: string }> = [
     { num: 1, badge: '①', note: 'E4' },
     { num: 2, badge: '②', note: 'B3' },

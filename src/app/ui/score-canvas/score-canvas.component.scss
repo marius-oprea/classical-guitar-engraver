@@ -3,18 +3,18 @@
   top: var(--topbar-h, 48px);
   bottom: 34px;
   left: 0;
-  right: var(--right-rail-w, 48px);
+  right: var(--right-rail-w, 284px);
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: flex-start;
-  padding: 28px 24px 28px calc(24px + var(--right-rail-w, 48px) + 10px);
+  padding: 28px 24px;
   scroll-padding-top: 28px;
   scrollbar-gutter: stable;
   background: var(--bg-desk);
   overflow-y: scroll;
   overflow-x: auto;
   box-sizing: border-box;
-  transition: right 0.18s ease, padding-left 0.18s ease;
+  transition: right 0.18s ease;
 }
 
 @media (max-width: 680px) {
@@ -28,9 +28,9 @@
 .paper-page,
 .score-sheet {
   position: relative;
-  width: min(860px, 100%);
+  width: min(860px, calc(100vw - 48px));
   min-height: 1120px;
-  margin-bottom: 28px;
+  margin: 0 auto 28px max(0px, calc((100vw - 860px) / 2 - 24px));
   background: var(--sheet-paper);
   color: var(--sheet-ink);
   box-shadow: var(--sheet-shadow);
@@ -90,6 +90,8 @@
   width: min(560px, 92%);
   outline: none;
 }
+
+
 .subtitle-row {
   display: flex;
   justify-content: center;
@@ -176,21 +178,52 @@
   stroke: none !important;
 }
 
+.svg-host ::ng-deep .measure:hover .measure-hit-target {
+  fill: var(--color-selection, rgba(122, 46, 46, 0.08)) !important;
+}
+
+.svg-host ::ng-deep .note,
 .svg-host ::ng-deep .notehead,
 .svg-host ::ng-deep .rest,
 .svg-host ::ng-deep .mRest,
-.svg-host ::ng-deep .measure {
+.svg-host ::ng-deep .tabGrp,
+.svg-host ::ng-deep .measure,
+.svg-host ::ng-deep .dynam,
+.svg-host ::ng-deep .fing,
+.svg-host ::ng-deep .barre,
+.svg-host ::ng-deep .slur,
+.svg-host ::ng-deep .dir {
   cursor: pointer;
+  transition: fill 0.12s ease, stroke 0.12s ease;
 }
 
-.svg-host ::ng-deep .notehead.is-selected,
-.svg-host ::ng-deep .rest.is-selected,
-.svg-host ::ng-deep .mRest.is-selected {
+.svg-host ::ng-deep .note:hover path,
+.svg-host ::ng-deep .note:hover use,
+.svg-host ::ng-deep .rest:hover path,
+.svg-host ::ng-deep .rest:hover use,
+.svg-host ::ng-deep .mRest:hover path,
+.svg-host ::ng-deep .mRest:hover use,
+.svg-host ::ng-deep .tabGrp:hover text,
+.svg-host ::ng-deep .dynam:hover,
+.svg-host ::ng-deep .fing:hover,
+.svg-host ::ng-deep .barre:hover,
+.svg-host ::ng-deep .slur:hover path,
+.svg-host ::ng-deep .dir:hover {
+  fill: var(--color-selection-stroke, #7a2e2e) !important;
+  stroke: var(--color-selection-stroke, #7a2e2e) !important;
+  opacity: 0.78;
+}
+
+.svg-host ::ng-deep .is-selected,
+.svg-host ::ng-deep .is-selected .notehead,
+.svg-host ::ng-deep .is-selected path,
+.svg-host ::ng-deep .is-selected use {
   fill: var(--color-selection-stroke, #7a2e2e) !important;
   stroke: var(--color-selection-stroke, #7a2e2e) !important;
 }
 
 .svg-host ::ng-deep .caret-line {
   stroke: var(--color-selection-stroke, #7a2e2e) !important;
-  stroke-width: 2px;
+  stroke-width: 2.5px !important;
+  pointer-events: none;
 }
