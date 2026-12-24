@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ScoreStore, DurationCode } from '../../state/score.store';
 import { FileSystemService } from '../../state/file-system.service';
 import { AudioPlaybackService } from '../../engine/audio-playback.service';
@@ -12,15 +12,7 @@ import {
   PageNumberPosition,
 } from '../../engine/model/score.model';
 
-export type AccordionSection =
-  | 'rhythm'
-  | 'pitch'
-  | 'voice'
-  | 'techniques'
-  | 'articulations'
-  | 'measures'
-  | 'page'
-  | 'tuning';
+export type InspectorCategory = 'guitar' | 'articulations' | 'measures' | 'layout' | null;
 
 @Component({
   selector: 'app-toolbar',
@@ -36,21 +28,10 @@ export class ToolbarComponent {
 
   readonly theme = signal<'ivory' | 'rosewood' | 'slate'>('ivory');
   readonly leftCollapsed = signal(false);
-  readonly rightCollapsed = signal(false);
+  readonly activeInspectorTab = signal<InspectorCategory>('guitar');
   readonly fileMenuOpen = signal(false);
   readonly themeMenuOpen = signal(false);
   readonly audioSettingsOpen = signal(false);
-
-  readonly openSections = signal<Record<AccordionSection, boolean>>({
-    rhythm: true,
-    pitch: true,
-    voice: true,
-    techniques: true,
-    articulations: true,
-    measures: true,
-    page: true,
-    tuning: true,
-  });
 
   readonly isPlaying = this.audio.isPlaying;
   readonly tempoBpm = this.audio.tempoBpm;
@@ -58,12 +39,12 @@ export class ToolbarComponent {
   readonly referencePitchHz = this.audio.referencePitchHz;
 
   readonly durations: Array<{ code: DurationCode; label: string; shortcut: string }> = [
-    { code: '1', label: 'Whole', shortcut: '7' },
-    { code: '2', label: 'Half', shortcut: '6' },
-    { code: '4', label: 'Quarter', shortcut: '5' },
-    { code: '8', label: 'Eighth', shortcut: '4' },
-    { code: '16', label: '16th', shortcut: '3' },
-    { code: '32', label: '32nd', shortcut: '2' },
+    { code: '1', label: 'Whole Note', shortcut: '7' },
+    { code: '2', label: 'Half Note', shortcut: '6' },
+    { code: '4', label: 'Quarter Note', shortcut: '5' },
+    { code: '8', label: 'Eighth Note', shortcut: '4' },
+    { code: '16', label: '16th Note', shortcut: '3' },
+    { code: '32', label: '32nd Note', shortcut: '2' },
   ];
 
   readonly pitchSteps: Array<'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B'> = [
@@ -72,11 +53,21 @@ export class ToolbarComponent {
 
   readonly octaveOptions: Array<{ value: number | null; label: string; title: string }> = [
     { value: null, label: 'Auto', title: 'Auto Nearest Octave (Alt+0)' },
-    { value: 2, label: 'Oct 2', title: 'Low Bass E2–B2 (Alt+2)' },
-    { value: 3, label: 'Oct 3', title: 'Mid-Low C3–B3 (Alt+3)' },
-    { value: 4, label: 'Oct 4', title: 'Mid-High C4–B4 (Alt+4)' },
-    { value: 5, label: 'Oct 5', title: 'High C5–C6 (Alt+5)' },
+    { value: 2, label: '2', title: 'Low Bass Octave E2–B2 (Alt+2)' },
+    { value: 3, label: '3', title: 'Mid-Low Octave C3–B3 (Alt+3)' },
+    { value: 4, label: '4', title: 'Mid-High Octave C4–B4 (Alt+4)' },
+    { value: 5, label: '5', title: 'High Octave C5–C6 (Alt+5)' },
   ];
+
+  constructor() {
+    effect(() => {
+      const write = this.store.writeMode();
+      const leftW = !write ? '0px' : this.leftCollapsed() ? '50px' : '236px';
+      const rightW = !write ? '0px' : this.activeInspectorTab() !== null ? '282px' : '48px';
+      document.documentElement.style.setProperty('--left-dock-w', leftW);
+      document.documentElement.style.setProperty('--right-dock-w', rightW);
+    });
+  }
   readonly stringMarks: Array<{ num: GuitarString; badge: string; note: string }> = [
     { num: 1, badge: '①', note: 'E4' },
     { num: 2, badge: '②', note: 'B3' },
@@ -86,11 +77,11 @@ export class ToolbarComponent {
     { num: 6, badge: '⑥', note: 'E2' },
   ];
 
-  readonly articulations: Array<{ code: ArticulationType; label: string; title: string }> = [
-    { code: 'stacc', label: 'Stacc (.)', title: 'Staccato' },
-    { code: 'acc', label: 'Accent (>)', title: 'Accent' },
-    { code: 'ten', label: 'Tenuto (—)', title: 'Tenuto' },
-    { code: 'marc', label: 'Marcato (^)', title: 'Marcato' },
+  readonly articulations: Array<{ code: ArticulationType; label: string }> = [
+    { code: 'stacc', label: 'Staccato (.)' },
+    { code: 'acc', label: 'Accent (>)' },
+    { code: 'ten', label: 'Tenuto (—)' },
+    { code: 'marc', label: 'Marcato (^)' },
   ];
 
   readonly ornaments: Array<{ code: OrnamentType; label: string }> = [
@@ -110,17 +101,17 @@ export class ToolbarComponent {
     { value: 'rptboth', label: ':|:', title: 'Repeat Both Barline' },
   ];
 
-  readonly measureNumOptions: Array<{ value: MeasureNumberMode; label: string }> = [
-    { value: 'system', label: 'Line Start' },
-    { value: 'every', label: 'Every Bar' },
-    { value: 'none', label: 'None' },
+  readonly measureNumOptions: Array<{ value: MeasureNumberMode; label: string; title: string }> = [
+    { value: 'system', label: 'Line 1', title: 'Measure Numbers at Start of Each Line' },
+    { value: 'every', label: 'All', title: 'Measure Numbers on Every Bar' },
+    { value: 'none', label: 'Off', title: 'Hide Measure Numbers' },
   ];
 
-  readonly pageNumOptions: Array<{ value: PageNumberPosition; label: string }> = [
-    { value: 'top-right', label: 'Top Right' },
-    { value: 'bottom-center', label: 'Bottom Ctr' },
-    { value: 'bottom-right', label: 'Bottom Rt' },
-    { value: 'hidden', label: 'Hidden' },
+  readonly pageNumOptions: Array<{ value: PageNumberPosition; label: string; title: string }> = [
+    { value: 'top-right', label: 'Top R', title: 'Page Number Top Right' },
+    { value: 'bottom-center', label: 'Bot C', title: 'Page Number Bottom Center' },
+    { value: 'bottom-right', label: 'Bot R', title: 'Page Number Bottom Right' },
+    { value: 'hidden', label: 'Off', title: 'Hide Page Number' },
   ];
 
   readonly themeOptions: Array<{ id: 'ivory' | 'rosewood' | 'slate'; label: string }> = [
@@ -153,14 +144,12 @@ export class ToolbarComponent {
   }
 
   toggleLeftPanel(): void { this.leftCollapsed.update((v) => !v); }
-  toggleRightPanel(): void { this.rightCollapsed.update((v) => !v); }
+  toggleInspectorTab(tab: Exclude<InspectorCategory, null>): void {
+    this.activeInspectorTab.update((cur) => (cur === tab ? null : tab));
+  }
   toggleFileMenu(): void { const next = !this.fileMenuOpen(); this.closeAllMenus(); this.fileMenuOpen.set(next); }
   toggleThemeMenu(): void { const next = !this.themeMenuOpen(); this.closeAllMenus(); this.themeMenuOpen.set(next); }
   toggleAudioSettings(): void { const next = !this.audioSettingsOpen(); this.closeAllMenus(); this.audioSettingsOpen.set(next); }
-
-  toggleSection(section: AccordionSection): void {
-    this.openSections.update((prev) => ({ ...prev, [section]: !prev[section] }));
-  }
 
   setTheme(next: 'ivory' | 'rosewood' | 'slate'): void {
     this.theme.set(next);

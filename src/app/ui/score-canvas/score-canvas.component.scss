@@ -2,24 +2,28 @@
   position: fixed;
   top: var(--topbar-h, 48px);
   bottom: 34px;
-  left: 0;
-  right: 0;
+  left: var(--left-dock-w, 236px);
+  right: var(--right-dock-w, 282px);
   display: flex;
   justify-content: center;
   align-items: flex-start;
   padding: 24px 24px 48px 24px;
   scroll-padding-top: 24px;
   background: var(--bg-desk);
-  overflow-y: auto;
+  overflow-y: scroll;
   overflow-x: auto;
   box-sizing: border-box;
+  transition: left 0.18s ease, right 0.18s ease;
 }
 
 @media (max-width: 680px) {
   .engraving-viewport {
+    left: 0;
+    right: 0;
     padding: 12px 10px 36px 10px;
   }
 }
+
 
 .loading-banner {
   padding: 24px 32px;

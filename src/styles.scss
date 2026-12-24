@@ -1,6 +1,7 @@
 :root {
   --topbar-h: 48px;
-  --sidebar-w: 276px;
+  --left-dock-w: 236px;
+  --right-dock-w: 282px;
 }
 
 /* Theme 1 (Default): Ivory Manuscript */
@@ -19,7 +20,7 @@
   --accent-primary: #7a2e2e;
   --accent-primary-hover: #5e2121;
   --accent-contrast: #ffffff;
-  --accent-soft: rgba(122, 46, 46, 0.11);
+  --accent-soft: rgba(122, 46, 46, 0.12);
   --sheet-paper: #ffffff;
   --sheet-ink: #111111;
   --sheet-shadow: 0 10px 32px rgba(28, 25, 23, 0.14);
