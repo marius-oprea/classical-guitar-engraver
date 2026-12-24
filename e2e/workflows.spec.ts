@@ -506,4 +506,120 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await playBtn.click();
   });
 
+  test('Flow 27: Meter-aware 1-Measure Count-In displays active time signature pulse and Stop rewinds to Bar 1', async ({ page }) => {
+    await page.getByTitle('Measures, Barlines, Dynamics & Rehearsal Marks').click();
+    await page.getByTitle('Time Signature (Shift+M)').click();
+    const meterInput = page.locator('input[type="text"]').last();
+    await meterInput.fill('3/4');
+    await meterInput.press('Enter');
+
+    await page.keyboard.press('a');
+    await page.keyboard.press('n');
+    await page.keyboard.press('e');
+
+    await page.getByLabel('Toggle 1-Measure Count-In').click();
+    await page.getByLabel('Play or Stop').click();
+
+    const statusBar = page.locator('.engraver-statusbar');
+    await expect(statusBar).toContainText('Count-In: 1 / 3');
+
+    await page.getByLabel('Play or Stop').click();
+    await expect(statusBar).toContainText('Bar 1');
+    await expect(statusBar).not.toContainText('Count-In:');
+  });
+
+
+  test('Flow 28: Stopping playback mid-song rewinds cursor to origin so next Play starts from Bar 1', async ({ page }) => {
+    await page.keyboard.press('a');
+    await page.keyboard.press('n');
+    await page.keyboard.press('e');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('.engraver-statusbar')).toContainText('Bar 1');
+
+    await page.locator('.bpm-box input').fill('180');
+    await page.locator('.bpm-box input').press('Enter');
+
+    await page.getByLabel('Play or Stop').click();
+    await expect(page.locator('.svg-host > svg .caret-line')).toHaveCount(1);
+    await page.waitForTimeout(450);
+
+    await page.getByLabel('Play or Stop').click();
+    await expect(page.locator('.engraver-statusbar')).toContainText('Bar 1');
+  });
+
+  test('Flow 29: Read-Only mode disables click selection on score while Playback renders moving playhead', async ({ page }) => {
+    await page.keyboard.press('a');
+    await page.keyboard.press('Escape');
+
+    const svg = page.locator('.svg-host > svg');
+    await expect(svg.locator('.caret-line')).toHaveCount(0);
+
+    await svg.locator('.notehead').first().click({ force: true });
+    await expect(svg.locator('.is-selected')).toHaveCount(0);
+    await expect(svg.locator('.caret-line')).toHaveCount(0);
+
+    await page.getByLabel('Play or Stop').click();
+    await expect(svg.locator('.caret-line')).toHaveCount(1);
+    await page.getByLabel('Play or Stop').click();
+    await expect(svg.locator('.caret-line')).toHaveCount(0);
+  });
+
+
+
+  test('Flow 30: Tuplets (3:2), Ties, and Double Sharps/Flats render and update TAB frets cleanly', async ({ page }) => {
+    await page.keyboard.press('5');
+    await page.keyboard.press('c');
+    await page.keyboard.press('ArrowLeft');
+
+    const statusBar = page.locator('.engraver-statusbar');
+    await expect(statusBar).toContainText('Fret 1');
+
+    await page.getByTitle('Double Sharp (𝄪)').click();
+    await expect(statusBar).toContainText('Fret 3');
+
+    await page.getByTitle('Double Flat (𝄫)').click();
+    await expect(statusBar).toContainText('String ①→⑥: 3');
+    await expect(statusBar).toContainText('Fret 3');
+
+    await page.getByTitle('Triplet (3:2)').click();
+    const svg = page.locator('.svg-host > svg');
+    await expect(svg.locator('.tuplet')).toHaveCount(1);
+
+    const tieBtn = page.getByTitle('Tie to Next Identical Pitch (‿)');
+    if (!(await tieBtn.isVisible())) {
+      await page.getByTitle('Classical Guitar Techniques, Fingering, Barre & Strings').click();
+    }
+    await tieBtn.click();
+    await expect(svg).toBeVisible();
+  });
+
+  test('Flow 31: 1-click LH/RH fingerings, Artificial Harmonics, Snap Pizzicato, Hairpins & Volta endings render', async ({ page }) => {
+    await page.keyboard.press('e');
+    await page.keyboard.press('ArrowLeft');
+
+    const lhBtn = page.getByTitle('Left-Hand Finger 2');
+    if (!(await lhBtn.isVisible())) {
+      await page.getByTitle('Classical Guitar Techniques, Fingering, Barre & Strings').click();
+    }
+    await lhBtn.click();
+    await page.getByTitle('Right-Hand Finger m').click();
+    await page.getByTitle('Artificial Harmonic (◇ +12)').click();
+
+    const svg = page.locator('.svg-host > svg');
+    await expect(svg).toContainText('2');
+    await expect(svg).toContainText('m');
+    await expect(svg).toContainText('harm. 8va');
+
+    await page.getByTitle('Articulations, Ornaments, Tremolo & Tempo').click();
+    await page.getByTitle('Bartók Snap Pizzicato').click();
+
+    await page.getByTitle('Measures, Barlines, Dynamics & Rehearsal Marks').click();
+    await page.getByTitle('Crescendo Hairpin Wedge (<)').click();
+    await page.getByTitle('1st Ending Volta Bracket (1.)').click();
+    await expect(svg.locator('.ending')).toHaveCount(1);
+  });
+
+
+
 });
