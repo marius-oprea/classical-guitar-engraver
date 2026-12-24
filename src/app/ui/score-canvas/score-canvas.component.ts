@@ -115,8 +115,8 @@ export class ScoreCanvasComponent implements AfterViewInit {
         let top = mBox.y;
         let bottom = mBox.y + mBox.height;
         if (staves.length > 0) {
-          const firstBounds = this.getStaffLinesBounds(staves[0], mBox);
-          const lastBounds = this.getStaffLinesBounds(staves[staves.length - 1], mBox);
+          const firstBounds = this.getStaffLinesBounds(staves.at(0)!, mBox);
+          const lastBounds = this.getStaffLinesBounds(staves.at(-1)!, mBox);
           top = firstBounds.top;
           bottom = lastBounds.bottom;
         }
@@ -134,7 +134,7 @@ export class ScoreCanvasComponent implements AfterViewInit {
       }
     });
 
-    svgEl.querySelectorAll('.notehead, .rest, .mRest, .tabGrp').forEach((el) => {
+    svgEl.querySelectorAll('.notehead, .rest, .mRest, .tabGrp, .dynam, .fing, .barre, .dir').forEach((el) => {
       try {
         const bbox = (el as SVGGraphicsElement).getBBox();
         if (bbox.width <= 0 || bbox.height <= 0) return;
@@ -152,7 +152,6 @@ export class ScoreCanvasComponent implements AfterViewInit {
       }
     });
   }
-
 
   private getStaffLinesBounds(staffEl: SVGGraphicsElement | null, fallback: DOMRect): { top: number; bottom: number } {
     if (!staffEl) return { top: fallback.y, bottom: fallback.y + fallback.height };

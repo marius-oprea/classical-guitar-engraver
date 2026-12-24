@@ -295,20 +295,22 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 17: Clicking empty measures or rests selects them and system-start bars keep trailing rests', async ({ page }) => {
-    for (let i = 0; i < 4; i++) {
-      await page.keyboard.press('n');
-    }
+    await page.keyboard.press('n');
+    await page.keyboard.press('n');
+    await page.keyboard.press('n');
+    await page.keyboard.press('n');
+
     const measures = page.locator('.svg-host > svg .measure');
     await expect(measures).toHaveCount(5);
 
     await measures.nth(4).click();
     await expect(page.locator('.engraver-statusbar')).toContainText('Bar 5');
 
-    await page.keyboard.press('5');
     await page.keyboard.press('e');
     const bar5Rests = measures.nth(4).locator('.staff').first().locator('.layer').first().locator('.rest');
     await expect(bar5Rests).toHaveCount(2);
   });
+
 
   test('Flow 18: Clicking empty staff space selects measure reliably and barline selector syncs per measure', async ({ page }) => {
     await page.keyboard.press('n');
@@ -516,6 +518,8 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('a');
     await page.keyboard.press('n');
     await page.keyboard.press('e');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
 
     await page.getByLabel('Toggle 1-Measure Count-In').click();
     await page.getByLabel('Play or Stop').click();
@@ -527,6 +531,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(statusBar).toContainText('Bar 1');
     await expect(statusBar).not.toContainText('Count-In:');
   });
+
 
 
   test('Flow 28: Stopping playback mid-song rewinds cursor to origin so next Play starts from Bar 1', async ({ page }) => {
@@ -619,6 +624,27 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.getByTitle('1st Ending Volta Bracket (1.)').click();
     await expect(svg.locator('.ending')).toHaveCount(1);
   });
+
+  test('Flow 32: Dot + Whole Note clamps cleanly to enter a valid note (no empty rest) and sticky pre-accidental arms next note', async ({ page }) => {
+    await page.getByTitle('Dotted Rhythm (.)').click();
+    await page.getByTitle('Whole Note (7)').click();
+    await page.getByTitle('Enter E4 (Key E, Shift+Click to stack chord)').click();
+
+    const statusBar = page.locator('.engraver-statusbar');
+    await expect(statusBar).toContainText('Bar 2');
+
+    await page.locator('.svg-host > svg .measure').nth(1).click();
+    await expect(statusBar).toContainText('Rest (1/1)');
+
+    await page.getByTitle('Sharp (=)').click();
+    await page.getByTitle('Enter F♯4 (Key F, Shift+Click to stack chord)').click();
+    await page.keyboard.press('ArrowLeft');
+    await expect(statusBar).toContainText('Selection: F♯4');
+
+    await page.getByTitle('Voice 2 — Lower Bass Stems Down (Key V)').click();
+    await expect(statusBar).toContainText('Voice V2');
+  });
+
 
 
 

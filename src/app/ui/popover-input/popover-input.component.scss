@@ -1,48 +1,91 @@
 .popover-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.25);
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 110;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
 }
+
 .popover-box {
+  width: min(420px, 92vw);
+  background: var(--bg-subbar);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  padding: 16px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.popover-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: #0f172a;
-  color: #f8fafc;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 2px solid #38bdf8;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  justify-content: space-between;
 }
-.badge {
-  font-size: 12px;
-  font-weight: 600;
-  color: #38bdf8;
-  white-space: nowrap;
+
+.popover-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
 }
-input {
-  background: #1e293b;
-  color: #ffffff;
-  border: 1px solid #475569;
-  border-radius: 4px;
-  padding: 6px 10px;
-  font-size: 14px;
-  width: 210px;
+
+.popover-close {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover { background: var(--bg-btn-hover); border-color: var(--border-ui); color: var(--text-primary); }
+}
+
+.popover-box input {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  background: var(--bg-btn);
+  color: var(--text-primary);
+  font-size: 13.5px;
   outline: none;
 }
-input:focus {
-  border-color: #38bdf8;
+
+.popover-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
 }
-button {
-  background: #0284c7;
-  color: #ffffff;
-  border: none;
-  border-radius: 4px;
-  padding: 6px 12px;
+
+.popover-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.popover-actions button {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border-ui);
+  border-radius: 0;
+  background: var(--bg-btn);
+  color: var(--text-primary);
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+
+  &:hover { background: var(--bg-btn-hover); border-color: var(--border-strong); }
+  &.primary {
+    background: var(--accent-primary, #7a2e2e);
+    color: var(--accent-contrast, #ffffff);
+    border-color: var(--accent-primary, #7a2e2e);
+  }
 }
