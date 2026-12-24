@@ -2,258 +2,195 @@
   position: fixed;
   top: var(--topbar-h, 48px);
   bottom: 34px;
-  left: var(--left-dock-w, 236px);
-  right: var(--right-dock-w, 282px);
+  left: 0;
+  right: var(--right-rail-w, 48px);
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 24px 24px 48px 24px;
-  scroll-padding-top: 24px;
+  padding: 28px 24px 28px calc(24px + var(--right-rail-w, 48px) + 10px);
+  scroll-padding-top: 28px;
+  scrollbar-gutter: stable;
   background: var(--bg-desk);
   overflow-y: scroll;
   overflow-x: auto;
   box-sizing: border-box;
-  transition: left 0.18s ease, right 0.18s ease;
+  transition: right 0.18s ease, padding-left 0.18s ease;
 }
 
 @media (max-width: 680px) {
   .engraving-viewport {
-    left: 0;
     right: 0;
-    padding: 12px 10px 36px 10px;
+    padding: 16px 10px;
   }
 }
 
-
-.loading-banner {
-  padding: 24px 32px;
-  background: var(--sheet-paper);
-  border-radius: 8px;
-  font-weight: 500;
-  color: var(--text-primary);
-  box-shadow: var(--sheet-shadow);
-}
-
-.sheet-page {
-  background: var(--sheet-paper);
-  width: 100%;
-  max-width: 960px;
+.sheet-page,
+.paper-page,
+.score-sheet {
+  position: relative;
+  width: min(860px, 100%);
   min-height: 1120px;
+  margin-bottom: 28px;
+  background: var(--sheet-paper);
+  color: var(--sheet-ink);
   box-shadow: var(--sheet-shadow);
-  border-radius: 2px;
-  padding: 20px;
+  border-radius: 3px;
+  padding: 44px 48px 56px;
   box-sizing: border-box;
-  scroll-margin-top: 24px;
-  cursor: default;
-  transition: background-color 0.2s ease;
+  flex-shrink: 0;
 }
 
-@media (max-width: 768px) {
-  .sheet-page {
-    padding: 10px;
-    min-height: 760px;
-  }
-}
-
-.page-header-overlay {
+.page-header,
+.score-header,
+.score-header-block,
+.title-block {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px 36px 4px;
-  gap: 4px;
-  scroll-margin-top: 24px;
+  text-align: center;
+  width: 100%;
+  margin-bottom: 18px;
 }
 
-.inline-header-btn {
+.title-row {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.title-btn {
   background: transparent;
   border: 1px dashed transparent;
-  border-radius: 6px;
-  color: var(--sheet-ink);
-  font-family: 'Times New Roman', Georgia, serif;
-  cursor: pointer;
-  padding: 2px 12px;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.inline-header-btn:hover {
-  border-color: var(--accent-primary);
-  background: var(--color-selection);
-}
-
-.inline-header-btn.is-placeholder {
-  opacity: 0.42;
-  font-size: 13px;
-}
-
-.title-btn,
-.title-input {
+  font-family: 'Georgia', 'Times New Roman', serif;
   font-size: 26px;
-  font-weight: 500;
-  text-align: center;
+  font-weight: 700;
+  color: var(--sheet-ink);
+  padding: 4px 12px;
+  border-radius: 6px;
+  cursor: pointer;
 }
 
-.subtitle-btn,
-.subtitle-input {
-  font-size: 15px;
-  font-style: italic;
-  text-align: center;
+.title-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: rgba(0, 0, 0, 0.03);
 }
 
-.composer-row {
-  width: 100%;
+.title-btn:disabled {
+  cursor: default;
+}
+
+.title-input {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-size: 26px;
+  font-weight: 700;
+  text-align: center;
+  border: 1px solid var(--accent-primary);
+  border-radius: 6px;
+  padding: 4px 12px;
+  width: min(560px, 92%);
+  outline: none;
+}
+.subtitle-row {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  width: 100%;
   margin-top: 2px;
 }
 
-.composer-btn,
-.composer-input {
-  font-size: 15px;
-  text-align: right;
+.subtitle-btn {
+  background: transparent;
+  border: 1px dashed transparent;
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 14px;
+  color: #57534e;
+  padding: 2px 10px;
+  border-radius: 4px;
+  cursor: pointer;
 }
 
-.inline-header-input {
-  background: var(--bg-btn);
-  color: var(--sheet-ink);
-  border: 1.5px solid var(--accent-primary);
-  border-radius: 6px;
-  font-family: 'Times New Roman', Georgia, serif;
-  padding: 3px 12px;
-  width: min(560px, 90%);
+.subtitle-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.subtitle-input {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 14px;
+  text-align: center;
+  border: 1px solid var(--accent-primary);
+  border-radius: 4px;
+  padding: 2px 10px;
+  width: 320px;
   outline: none;
 }
 
-.composer-input {
-  width: min(280px, 60%);
-}
-:host ::ng-deep .sheet-page .pgHead {
-  display: none;
+.composer-row {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin-top: 6px;
 }
 
-:host ::ng-deep .sheet-page svg {
+.composer-btn {
+  background: transparent;
+  border: 1px dashed transparent;
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-size: 14px;
+  color: var(--sheet-ink);
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.composer-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.composer-input {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-size: 14px;
+  text-align: right;
+  border: 1px solid var(--accent-primary);
+  border-radius: 4px;
+  padding: 2px 8px;
+  width: 240px;
+  outline: none;
+}
+
+.svg-host {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.svg-host ::ng-deep svg {
   width: 100%;
   height: auto;
   display: block;
 }
 
-:host ::ng-deep .sheet-page svg,
-:host ::ng-deep .sheet-page svg use,
-:host ::ng-deep .sheet-page svg text {
-  fill: var(--sheet-ink);
-  color: var(--sheet-ink);
-}
-
-:host ::ng-deep .sheet-page svg .staffLine,
-:host ::ng-deep .sheet-page svg .barLine path,
-:host ::ng-deep .sheet-page svg .stem path,
-:host ::ng-deep .sheet-page svg .ledgerLines path,
-:host ::ng-deep .sheet-page svg .beam polygon {
-  stroke: var(--sheet-ink);
-}
-
-:host ::ng-deep .sheet-page .staff:has(.tabGrp) .rest {
-  display: none;
-}
-
-:host ::ng-deep .sheet-page .layer[n='2'] .note,
-:host ::ng-deep .sheet-page .layer[n='2'] .note use,
-:host ::ng-deep .sheet-page .layer[n='2'] .note path,
-:host ::ng-deep .sheet-page .layer[n='2'] .stem path {
-  fill: var(--color-voice2) !important;
-  stroke: var(--color-voice2) !important;
-}
-
-:host ::ng-deep .sheet-page .fing,
-:host ::ng-deep .sheet-page .fing text,
-:host ::ng-deep .sheet-page .fing use {
-  fill: var(--color-lhand) !important;
-}
-
-:host ::ng-deep .sheet-page [id^='str-'],
-:host ::ng-deep .sheet-page [id^='str-'] text,
-:host ::ng-deep .sheet-page [id^='str-'] use {
-  fill: var(--color-string) !important;
-}
-
-:host ::ng-deep .sheet-page [id^='barre-'],
-:host ::ng-deep .sheet-page [id^='barre-'] text,
-:host ::ng-deep .sheet-page [id^='barre-'] use {
-  fill: var(--color-rhand) !important;
-}
-
-:host ::ng-deep .sheet-page .measure:hover .measure-hit-area {
-  fill: var(--color-selection) !important;
-  opacity: 0.35;
-}
-
-:host ::ng-deep .sheet-page .note,
-:host ::ng-deep .sheet-page .rest,
-:host ::ng-deep .sheet-page .mRest,
-:host ::ng-deep .sheet-page .fing,
-:host ::ng-deep .sheet-page .dir,
-:host ::ng-deep .sheet-page .slur,
-:host ::ng-deep .sheet-page .dynam {
-  cursor: pointer;
-}
-
-:host ::ng-deep .sheet-page .note:hover use,
-:host ::ng-deep .sheet-page .note:hover path,
-:host ::ng-deep .sheet-page .rest:hover use,
-:host ::ng-deep .sheet-page .rest:hover path,
-:host ::ng-deep .sheet-page .mRest:hover use,
-:host ::ng-deep .sheet-page .mRest:hover path,
-:host ::ng-deep .sheet-page .fing:hover text,
-:host ::ng-deep .sheet-page .fing:hover use,
-:host ::ng-deep .sheet-page .dir:hover text,
-:host ::ng-deep .sheet-page .dir:hover use,
-:host ::ng-deep .sheet-page .slur:hover path,
-:host ::ng-deep .sheet-page .dynam:hover text,
-:host ::ng-deep .sheet-page .dynam:hover use {
-  fill: var(--color-selection-stroke) !important;
-  stroke: var(--color-selection-stroke) !important;
-  filter: drop-shadow(0 0 3px var(--color-selection-stroke));
-}
-
-:host ::ng-deep .sheet-page .is-selected-caret use,
-:host ::ng-deep .sheet-page .is-selected-caret path,
-:host ::ng-deep .sheet-page .is-selected-caret text {
-  fill: var(--color-selection-stroke) !important;
-  stroke: var(--color-selection-stroke) !important;
-}
-
-:host ::ng-deep .sheet-page .measure-hit-area,
-:host ::ng-deep .sheet-page .hit-target {
+.svg-host ::ng-deep rect[fill='transparent'],
+.svg-host ::ng-deep .hit-target,
+.svg-host ::ng-deep .measure-hit-target {
   fill: transparent !important;
   stroke: none !important;
+}
+
+.svg-host ::ng-deep .notehead,
+.svg-host ::ng-deep .rest,
+.svg-host ::ng-deep .mRest,
+.svg-host ::ng-deep .measure {
   cursor: pointer;
 }
 
-@media print {
-  .engraving-viewport {
-    position: static;
-    padding: 0 !important;
-    background: #ffffff;
-    overflow: visible;
-  }
-  .sheet-page {
-    box-shadow: none;
-    max-width: 100%;
-    padding: 0;
-    background: #ffffff !important;
-  }
-  .inline-header-btn.is-placeholder {
-    display: none;
-  }
-  .inline-header-btn {
-    border-color: transparent !important;
-  }
-  :host ::ng-deep .sheet-page svg,
-  :host ::ng-deep .sheet-page svg use,
-  :host ::ng-deep .sheet-page svg text,
-  :host ::ng-deep .sheet-page .is-selected-caret use,
-  :host ::ng-deep .sheet-page .is-selected-caret path,
-  :host ::ng-deep .sheet-page .is-selected-caret text {
-    fill: #000000 !important;
-    stroke: #000000 !important;
-  }
+.svg-host ::ng-deep .notehead.is-selected,
+.svg-host ::ng-deep .rest.is-selected,
+.svg-host ::ng-deep .mRest.is-selected {
+  fill: var(--color-selection-stroke, #7a2e2e) !important;
+  stroke: var(--color-selection-stroke, #7a2e2e) !important;
+}
+
+.svg-host ::ng-deep .caret-line {
+  stroke: var(--color-selection-stroke, #7a2e2e) !important;
+  stroke-width: 2px;
 }

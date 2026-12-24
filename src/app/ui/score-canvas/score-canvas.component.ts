@@ -1,16 +1,15 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   ViewChild,
-  computed,
   effect,
   inject,
   signal,
 } from '@angular/core';
-import { DomSanitizer } from '@angular/platform-browser';
-import { VerovioService } from '../../engine/verovio.service';
 import { ScoreStore } from '../../state/score.store';
+import { VerovioService } from '../../engine/verovio.service';
 import { AudioPlaybackService } from '../../engine/audio-playback.service';
 
 @Component({
@@ -20,216 +19,189 @@ import { AudioPlaybackService } from '../../engine/audio-playback.service';
   templateUrl: './score-canvas.component.html',
   styleUrl: './score-canvas.component.scss',
 })
-export class ScoreCanvasComponent {
-  readonly verovio = inject(VerovioService);
+export class ScoreCanvasComponent implements AfterViewInit {
   readonly store = inject(ScoreStore);
-  private sanitizer = inject(DomSanitizer);
-  readonly audio = inject(AudioPlaybackService);
+  private readonly verovio = inject(VerovioService);
+  private readonly audio = inject(AudioPlaybackService);
 
-  @ViewChild('svgHost') svgHost?: ElementRef<HTMLDivElement>;
+  @ViewChild('svgHost', { static: true }) svgHost!: ElementRef<HTMLDivElement>;
+
   readonly editingField = signal<'title' | 'subtitle' | 'composer' | null>(null);
-
-  readonly renderedSvg = computed(() => {
-    const ready = this.verovio.isReady();
-    const mei = this.store.meiXml();
-    const mnumMode = this.store.score().measureNumberMode ?? 'system';
-    if (!ready) return '';
-    const rawSvg = this.verovio.renderMei(mei, 1, mnumMode);
-    return this.sanitizer.bypassSecurityTrustHtml(rawSvg);
-  });
+  private viewReady = false;
 
   constructor() {
     effect(() => {
-      this.renderedSvg();
-      const selectedId = this.store.selectedElementId();
-      this.store.writeMode();
-      this.audio.isPlaying();
-      setTimeout(() => {
-        const svg = this.svgHost?.nativeElement.querySelector('svg') as SVGSVGElement | null;
-        if (!svg) return;
-        this.injectHitTargets(svg);
-        this.highlightSelectedElement(selectedId);
-      }, 0);
-    });
-  }
-
-  private injectHitTargets(svg: SVGSVGElement): void {
-    svg.querySelectorAll('.measure').forEach((measureEl) => {
-      if (measureEl.querySelector('.measure-hit-area')) return;
-      try {
-        const mBox = (measureEl as SVGGraphicsElement).getBBox();
-        const staffLines = Array.from(measureEl.querySelectorAll('.staffLine')) as SVGGraphicsElement[];
-        let topY = mBox.y;
-        let bottomY = mBox.y + mBox.height;
-
-        if (staffLines.length > 0) {
-          topY = Infinity;
-          bottomY = -Infinity;
-          for (const line of staffLines) {
-            const lb = line.getBBox();
-            if (lb.y < topY) topY = lb.y;
-            if (lb.y + lb.height > bottomY) bottomY = lb.y + lb.height;
-          }
-        }
-
-        const height = Math.max(bottomY - topY, 40);
-        if (mBox.width <= 0 || height <= 0) return;
-
-        const rect = document.createElementNS(measureEl.namespaceURI!, 'rect');
-        rect.setAttribute('class', 'measure-hit-area');
-        rect.setAttribute('x', String(mBox.x));
-        rect.setAttribute('y', String(topY - 40));
-        rect.setAttribute('width', String(mBox.width));
-        rect.setAttribute('height', String(height + 80));
-        rect.setAttribute('fill', 'transparent');
-        rect.setAttribute('stroke', 'none');
-        rect.setAttribute('pointer-events', 'all');
-        measureEl.insertBefore(rect, measureEl.firstChild);
-      } catch {
-        // Ignore unrendered measure geometry
+      const mei = this.store.meiXml();
+      const mode = this.store.score().measureNumberMode ?? 'system';
+      if (this.viewReady) {
+        void this.renderScore(mei, mode);
       }
     });
 
-    const targets = svg.querySelectorAll('.notehead, .rest, .mRest, .fing, .dir, .slur, .dynam');
-    targets.forEach((el) => {
-      if (el.querySelector('.hit-target')) return;
-      try {
-        const bbox = (el as SVGGraphicsElement).getBBox();
-        const isRest = el.classList.contains('rest') || el.classList.contains('mRest');
-        const minW = isRest ? 28 : 16;
-        const minH = isRest ? 28 : 16;
-        const w = Math.max(bbox.width + 8, minW);
-        const h = Math.max(bbox.height + 8, minH);
-        const cx = bbox.x + bbox.width / 2;
-        const cy = bbox.y + bbox.height / 2;
-
-        const rect = document.createElementNS(el.namespaceURI!, 'rect');
-        rect.setAttribute('class', 'hit-target');
-        rect.setAttribute('x', String(cx - w / 2));
-        rect.setAttribute('y', String(cy - h / 2));
-        rect.setAttribute('width', String(w));
-        rect.setAttribute('height', String(h));
-        rect.setAttribute('fill', 'transparent');
-        rect.setAttribute('stroke', 'none');
-        rect.setAttribute('pointer-events', 'all');
-        el.appendChild(rect);
-      } catch {
-        // Ignore elements without rendered geometry
+    effect(() => {
+      const selId = this.store.selectedElementId();
+      const write = this.store.writeMode();
+      const playing = this.audio.isPlaying();
+      if (this.viewReady) {
+        this.applySelectionHighlight(selId, write || playing);
       }
     });
   }
-  private highlightSelectedElement(selectedId: string | null): void {
-    const host = this.svgHost?.nativeElement;
-    if (!host) return;
-    host.querySelectorAll('.is-selected-caret').forEach((el) => el.classList.remove('is-selected-caret'));
-    host.querySelectorAll('.engraver-caret-line').forEach((el) => el.remove());
 
-    const annId = this.store.selectedAnnotationId();
-    if (annId) {
-      const annEl = host.querySelector(`[id="${annId}"]`);
-      annEl?.classList.add('is-selected-caret');
-    }
-
-    if (!selectedId) return;
-    const cleanId = selectedId.replace(/-tab$/, '');
-    const primaryEl = host.querySelector(`[id="${cleanId}"]`) as SVGGraphicsElement | null;
-
-    host.querySelectorAll(`[id="${cleanId}"], [id="${cleanId}-tab"]`).forEach((el) => {
-      el.classList.add('is-selected-caret');
-    });
-
-    const showCaret = this.store.writeMode() || this.audio.isPlaying();
-    if (primaryEl && showCaret && typeof primaryEl.getBBox === 'function') {
-      const bbox = primaryEl.getBBox();
-      const parentStaff = primaryEl.closest('.staff') as SVGGraphicsElement | null;
-      if (bbox.width > 0 && parentStaff) {
-        const staffLines = Array.from(parentStaff.querySelectorAll('.staffLine')) as SVGGraphicsElement[];
-        let topY = parentStaff.getBBox().y;
-        let bottomY = topY + parentStaff.getBBox().height;
-        if (staffLines.length > 0) {
-          topY = Math.min(...staffLines.map((l) => l.getBBox().y));
-          bottomY = Math.max(...staffLines.map((l) => l.getBBox().y + l.getBBox().height));
-        }
-
-        const line = document.createElementNS(primaryEl.namespaceURI!, 'line');
-        const xPos = Math.max(0, bbox.x - 60);
-        line.setAttribute('class', 'engraver-caret-line');
-        line.setAttribute('x1', String(xPos));
-        line.setAttribute('x2', String(xPos));
-        line.setAttribute('y1', String(topY - 120));
-        line.setAttribute('y2', String(bottomY + 120));
-        line.setAttribute('stroke', 'var(--color-selection-stroke, #7A2E2E)');
-        line.setAttribute('stroke-width', '36');
-        parentStaff.appendChild(line);
-      }
-    }
+  ngAfterViewInit(): void {
+    this.viewReady = true;
+    void this.renderScore(
+      this.store.meiXml(),
+      this.store.score().measureNumberMode ?? 'system'
+    );
   }
-
-  onCanvasClick(event: MouseEvent): void {
-    const target = event.target as Element | null;
-    if (!target) return;
-
-    const annEl = target.closest('.fing, .dir, .slur, .dynam');
-    const annId = annEl?.getAttribute('id') ?? annEl?.getAttribute('xml:id');
-    if (annId) {
-      this.store.selectAnnotation(annId);
-      return;
-    }
-
-    const musicalEl = target.closest('.note, .rest, .mRest, .chord');
-    const rawId = musicalEl?.getAttribute('id') ?? musicalEl?.getAttribute('xml:id');
-    if (rawId) {
-      this.store.selectElement(rawId);
-      return;
-    }
-
-    const measureEl = target.closest('.measure');
-    if (!measureEl) return;
-
-    const candidates = Array.from(measureEl.querySelectorAll('.note, .rest, .mRest'));
-    if (candidates.length === 0) return;
-
-    let bestId: string | null = null;
-    let bestDist = Infinity;
-
-    for (const el of candidates) {
-      const id = el.getAttribute('id') ?? el.getAttribute('xml:id');
-      if (!id) continue;
-      const rect = el.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const dist = Math.abs(event.clientX - centerX);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestId = id;
-      }
-    }
-
-    if (bestId) {
-      this.store.selectElement(bestId);
-    }
-  }
-
-  startHeaderEdit(field: 'title' | 'subtitle' | 'composer'): void {
+  
+  startEdit(field: 'title' | 'subtitle' | 'composer'): void {
     if (!this.store.writeMode()) return;
     this.editingField.set(field);
-    setTimeout(() => {
-      const input = document.querySelector('.inline-header-input') as HTMLInputElement | null;
-      input?.focus();
-      input?.select();
+    window.setTimeout(() => {
+      const inp = document.querySelector<HTMLInputElement>(
+        '.title-input, .subtitle-input, .composer-input'
+      );
+      inp?.focus();
+      inp?.select();
     }, 0);
   }
 
-  commitHeaderEdit(field: 'title' | 'subtitle' | 'composer', value: string): void {
-    if (this.editingField() !== field) return;
+  commitTitle(val: string): void {
     const s = this.store.score();
-    if (field === 'title') {
-      this.store.updateMetadata(value, s.composer, s.subtitle);
-    } else if (field === 'subtitle') {
-      this.store.updateMetadata(s.title, s.composer, value);
-    } else {
-      this.store.updateMetadata(s.title, value, s.subtitle);
-    }
+    this.store.updateMetadata(val, s.composer, s.subtitle);
     this.editingField.set(null);
-    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  commitSubtitle(val: string): void {
+    const s = this.store.score();
+    this.store.updateMetadata(s.title, s.composer, val);
+    this.editingField.set(null);
+  }
+
+  commitComposer(val: string): void {
+    const s = this.store.score();
+    this.store.updateMetadata(s.title, val, s.subtitle);
+    this.editingField.set(null);
+  }
+
+  private async renderScore(mei: string, mnumMode: 'system' | 'every' | 'none'): Promise<void> {
+    const svg = await this.verovio.renderMeiToSvg(mei, mnumMode);
+    if (!svg || !this.svgHost?.nativeElement) return;
+    const host = this.svgHost.nativeElement;
+    host.innerHTML = svg;
+
+    const svgEl = host.querySelector('svg');
+    if (svgEl) {
+      this.injectHitTargets(svgEl);
+      this.applySelectionHighlight(
+        this.store.selectedElementId(),
+        this.store.writeMode() || this.audio.isPlaying()
+      );
+    }
+  }
+
+  private injectHitTargets(svgEl: SVGSVGElement): void {
+    const ns = svgEl.namespaceURI!;
+    svgEl.querySelectorAll('.measure').forEach((mEl) => {
+      try {
+        const bbox = (mEl as SVGGraphicsElement).getBBox();
+        if (bbox.width <= 0 || bbox.height <= 0) return;
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('class', 'measure-hit-target');
+        rect.setAttribute('x', String(bbox.x));
+        rect.setAttribute('y', String(bbox.y));
+        rect.setAttribute('width', String(bbox.width));
+        rect.setAttribute('height', String(bbox.height));
+        rect.setAttribute('fill', 'transparent');
+        rect.setAttribute('pointer-events', 'all');
+        mEl.insertBefore(rect, mEl.firstChild);
+      } catch {
+        // Ignore detached elements
+      }
+    });
+
+    svgEl.querySelectorAll('.notehead, .rest, .mRest').forEach((el) => {
+      try {
+        const bbox = (el as SVGGraphicsElement).getBBox();
+        if (bbox.width <= 0 || bbox.height <= 0) return;
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('class', 'hit-target');
+        rect.setAttribute('x', String(bbox.x - 4));
+        rect.setAttribute('y', String(bbox.y - 4));
+        rect.setAttribute('width', String(bbox.width + 8));
+        rect.setAttribute('height', String(bbox.height + 8));
+        rect.setAttribute('fill', 'transparent');
+        rect.setAttribute('pointer-events', 'all');
+        el.appendChild(rect);
+      } catch {
+        // Ignore detached elements
+      }
+    });
+  }
+
+
+
+  private applySelectionHighlight(selId: string | null, showCaret: boolean): void {
+    const host = this.svgHost?.nativeElement;
+    if (!host) return;
+    host.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    host.querySelectorAll('.caret-line').forEach((el) => el.remove());
+
+    if (!selId) return;
+    const target = host.querySelector<SVGGraphicsElement>(`[id="${selId}"]`);
+    if (!target) return;
+
+    target.classList.add('is-selected');
+
+    if (!showCaret) return;
+    const svgEl = host.querySelector('svg');
+    if (!svgEl || !svgEl.namespaceURI) return;
+
+    try {
+      const bbox = target.getBBox();
+      const line = document.createElementNS(svgEl.namespaceURI, 'line');
+      line.setAttribute('class', 'caret-line');
+      line.setAttribute('x1', String(bbox.x - 5));
+      line.setAttribute('x2', String(bbox.x - 5));
+      line.setAttribute('y1', String(bbox.y - 14));
+      line.setAttribute('y2', String(bbox.y + bbox.height + 14));
+      svgEl.appendChild(line);
+    } catch {
+      // Ignore if element has no bounding box
+    }
+  }
+
+  onSvgClick(event: MouseEvent): void {
+    const rawTarget = event.target as Element | null;
+    if (!rawTarget) return;
+
+    const annEl = rawTarget.closest('.dynam, .fing, .barre, .slur, .dir');
+    if (annEl && annEl.id) {
+      this.store.selectAnnotation(annEl.id);
+      return;
+    }
+
+    const noteOrRest = rawTarget.closest('.note, .rest, .mRest, .tabGrp');
+    if (noteOrRest && noteOrRest.id) {
+      this.store.selectElement(noteOrRest.id);
+      return;
+    }
+
+    const measureEl = rawTarget.closest('.measure');
+    if (measureEl) {
+      const firstRestOrNote = measureEl.querySelector('.note, .rest, .mRest');
+      if (firstRestOrNote && firstRestOrNote.id) {
+        this.store.selectElement(firstRestOrNote.id);
+      }
+    }
+  }
+
+  onCanvasBackgroundClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.editingField.set(null);
+    }
   }
 }
+

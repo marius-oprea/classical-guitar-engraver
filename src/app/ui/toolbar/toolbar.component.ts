@@ -10,6 +10,7 @@ import {
   MeasureNumberMode,
   OrnamentType,
   PageNumberPosition,
+  TupletRatio,
 } from '../../engine/model/score.model';
 
 export type InspectorCategory = 'guitar' | 'articulations' | 'measures' | 'layout' | null;
@@ -25,6 +26,7 @@ export class ToolbarComponent {
   readonly store = inject(ScoreStore);
   readonly fileSystem = inject(FileSystemService);
   readonly audio = inject(AudioPlaybackService);
+  protected readonly String = String;
 
   readonly theme = signal<'ivory' | 'rosewood' | 'slate'>('ivory');
   readonly leftCollapsed = signal(false);
@@ -47,6 +49,12 @@ export class ToolbarComponent {
     { code: '32', label: '32nd Note', shortcut: '2' },
   ];
 
+  readonly tupletRatios: Array<{ ratio: TupletRatio; label: string; title: string }> = [
+    { ratio: '3:2', label: '3', title: 'Triplet (3:2)' },
+    { ratio: '5:4', label: '5', title: 'Quintuplet (5:4)' },
+    { ratio: '6:4', label: '6', title: 'Sextuplet (6:4)' },
+  ];
+
   readonly pitchSteps: Array<'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B'> = [
     'C', 'D', 'E', 'F', 'G', 'A', 'B',
   ];
@@ -62,10 +70,7 @@ export class ToolbarComponent {
   constructor() {
     effect(() => {
       const write = this.store.writeMode();
-      const leftW = !write ? '0px' : this.leftCollapsed() ? '50px' : '236px';
-      const rightW = !write ? '0px' : this.activeInspectorTab() !== null ? '282px' : '48px';
-      document.documentElement.style.setProperty('--left-dock-w', leftW);
-      document.documentElement.style.setProperty('--right-dock-w', rightW);
+      document.documentElement.style.setProperty('--right-rail-w', write ? '48px' : '0px');
     });
   }
   readonly stringMarks: Array<{ num: GuitarString; badge: string; note: string }> = [
@@ -77,21 +82,17 @@ export class ToolbarComponent {
     { num: 6, badge: '⑥', note: 'E2' },
   ];
 
-  readonly articulations: Array<{ code: ArticulationType; label: string }> = [
-    { code: 'stacc', label: 'Staccato (.)' },
-    { code: 'acc', label: 'Accent (>)' },
-    { code: 'ten', label: 'Tenuto (—)' },
-    { code: 'marc', label: 'Marcato (^)' },
-  ];
-
   readonly ornaments: Array<{ code: OrnamentType; label: string }> = [
     { code: 'trill', label: 'Trill (tr)' },
     { code: 'mordent', label: 'Mordent' },
     { code: 'turn', label: 'Turn' },
   ];
 
-  readonly guitarTexts = ['rasg.', 'tamb.', 'Golpe', 'pizz.', 'pont.', 'tasto'];
+  readonly guitarTexts = ['rasg.', 'tamb.', 'Golpe', 'pizz.', 'pont.', 'tasto', 'Pos. V', 'Pos. VII', 'Pos. IX'];
   readonly tempoPresets = ['Adagio', 'Andante', 'Moderato', 'Allegro', 'Rit.', 'A tempo'];
+  readonly dynamicPresets = ['pp', 'p', 'mp', 'mf', 'f', 'ff', 'sfz'];
+  readonly rehearsalMarks = ['A', 'B', 'C', 'D'];
+  readonly navigationMarks = ['D.C. al Fine', 'D.S. al Coda', 'Fine', '𝄋', '𝄌'];
 
   readonly barlineOptions: Array<{ value: BarlineType; label: string; title: string }> = [
     { value: 'single', label: '|', title: 'Single Barline' },
@@ -158,7 +159,11 @@ export class ToolbarComponent {
   }
 
   togglePlayback(): void { this.audio.togglePlayback(); }
-  toggleMetronome(): void { this.audio.metronomeOn.update((v) => !v); }
+  toggleMetronome(): void {
+    const next = !this.metronomeOn();
+    this.metronomeOn.set(next);
+    if (next) this.audio.playMetronomeClick(true);
+  }
   updateTempo(raw: string): void {
     const val = Math.max(30, Math.min(240, Number(raw) || 96));
     this.audio.tempoBpm.set(val);

@@ -14,9 +14,9 @@ import {
   MeasureNumberMode,
   ArticulationType,
   OrnamentType,
+  TupletRatio,
   GuitarStaffData,
 } from '../engine/model/score.model';
-
 import {
   calculateFret,
   findBestStringForPitch,
@@ -28,7 +28,6 @@ import { scoreToMei } from '../engine/serializer/mei.serializer';
 
 export type DurationCode = '1' | '2' | '4' | '8' | '16' | '32' | '64';
 export type PopoverMode = 'fingering' | 'barre' | 'meter' | 'key' | 'dynamic' | null;
-export type DynamicCode = 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff' | 'cresc' | 'dim';
 
 export interface CaretPosition {
   measureIndex: number;
@@ -424,6 +423,7 @@ export class ScoreStore {
           for (const v of st.voices) {
             for (const ev of v.events) {
               delete ev.dynamic;
+              delete ev.hairpin;
               for (const n of ev.notes) {
                 if (`str-${n.id}` === annId) n.showString = false;
                 delete n.lhFinger;
@@ -895,6 +895,53 @@ export class ScoreStore {
     });
   }
 
+  private mutateSelectedEvent(mutator: (ev: ChordEvent, m: Measure) => void): void {
+    if (!this.writeMode()) return;
+    const c = this.caret();
+    this.commit((draft) => {
+      const m = draft.measures[c.measureIndex];
+      if (!m) return;
+      const st = this.getStaffData(m, c.guitarIndex);
+      const v = st.voices.find((vo) => vo.voiceNumber === c.voiceNumber);
+      const ev = v?.events[c.eventIndex];
+      if (!ev || ev.isRest) return;
+      mutator(ev, m);
+    });
+  }
+
+  toggleArticulation(art: ArticulationType): void { this.mutateSelectedEvent((ev) => { ev.articulation = ev.articulation === art ? undefined : art; }); }
+  toggleOrnament(orn: OrnamentType): void { this.mutateSelectedEvent((ev) => { ev.ornament = ev.ornament === orn ? undefined : orn; }); }
+  toggleFermata(): void { this.mutateSelectedEvent((ev) => { ev.fermata = !ev.fermata; }); }
+  toggleArpeggio(): void { this.mutateSelectedEvent((ev) => { ev.arpeggio = !ev.arpeggio; }); }
+  toggleTremolo(slashes: '1' | '2' | '3' = '3'): void { this.mutateSelectedEvent((ev) => { ev.tremolo = ev.tremolo === slashes ? undefined : slashes; }); }
+  toggleGraceNote(): void { this.mutateSelectedEvent((ev) => { ev.isGrace = !ev.isGrace; }); }
+  toggleLetRing(): void { this.mutateSelectedEvent((ev) => { ev.letRing = !ev.letRing; }); }
+  toggleVibrato(): void { this.mutateSelectedEvent((ev) => { ev.vibrato = !ev.vibrato; }); }
+  toggleTechniqueText(label: string): void { this.mutateSelectedEvent((ev) => { ev.techniqueText = ev.techniqueText === label ? undefined : label; }); }
+  toggleBreathAfter(): void { this.mutateSelectedEvent((ev) => { ev.breathAfter = !ev.breathAfter; }); }
+  toggleGlissToNext(): void { this.mutateSelectedEvent((ev) => { const n = ev.notes[0]; if (n) n.glissToNext = !n.glissToNext; }); }
+  toggleTuplet(ratio: TupletRatio = '3:2'): void { this.mutateSelectedEvent((ev) => { ev.tuplet = ev.tuplet === ratio ? undefined : ratio; }); }
+  toggleTieToNext(): void { this.mutateSelectedEvent((ev) => { const n = ev.notes[0]; if (n) n.tieToNext = !n.tieToNext; }); }
+  toggleHairpin(form: 'cres' | 'dim'): void { this.mutateSelectedEvent((ev) => { ev.hairpin = ev.hairpin === form ? undefined : form; }); }
+  setEventDynamic(dyn: string): void { this.mutateSelectedEvent((ev) => { ev.dynamic = ev.dynamic === dyn ? undefined : dyn; }); }
+
+  setMeasureTempoText(tempo: string): void {
+    if (!this.writeMode()) return;
+    const c = this.caret();
+    this.commit((draft) => { const m = draft.measures[c.measureIndex]; if (m) m.tempoText = m.tempoText === tempo ? undefined : tempo; });
+  }
+
+  setMeasureRehearsalMark(mark: string): void {
+    if (!this.writeMode()) return;
+    const c = this.caret();
+    this.commit((draft) => { const m = draft.measures[c.measureIndex]; if (m) m.rehearsalMark = m.rehearsalMark === mark ? undefined : mark; });
+  }
+
+  setMeasureNavigation(nav: string): void {
+    if (!this.writeMode()) return;
+    const c = this.caret();
+    this.commit((draft) => { const m = draft.measures[c.measureIndex]; if (m) m.navigationText = m.navigationText === nav ? undefined : nav; });
+  }
   applyFingeringPopover(rawInput: string): void {
     if (!this.writeMode()) { this.popoverMode.set(null); return; }
     const selId = this.selectedElementId();
@@ -935,6 +982,7 @@ export class ScoreStore {
     });
     this.popoverMode.set(null);
   }
+
   applyBarrePopover(rawInput: string): void {
     if (!this.writeMode()) { this.popoverMode.set(null); return; }
     const c = this.caret();
@@ -1057,98 +1105,6 @@ export class ScoreStore {
       }
     });
   }
-
-  private mutateSelectedEvent(mutator: (ev: ChordEvent, m: Measure) => void): void {
-    if (!this.writeMode()) return;
-    const c = this.caret();
-    this.commit((draft) => {
-      const m = draft.measures[c.measureIndex];
-      if (!m) return;
-      const st = this.getStaffData(m, c.guitarIndex);
-      const v = st.voices.find((vo) => vo.voiceNumber === c.voiceNumber);
-      const ev = v?.events[c.eventIndex];
-      if (!ev || ev.isRest) return;
-      mutator(ev, m);
-    });
-  }
-
-  toggleArticulation(art: ArticulationType): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.articulation = ev.articulation === art ? undefined : art;
-    });
-  }
-
-  toggleOrnament(orn: OrnamentType): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.ornament = ev.ornament === orn ? undefined : orn;
-    });
-  }
-
-  toggleFermata(): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.fermata = !ev.fermata;
-    });
-  }
-
-  toggleArpeggio(): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.arpeggio = !ev.arpeggio;
-    });
-  }
-
-  toggleTremolo(slashes: '1' | '2' | '3' = '3'): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.tremolo = ev.tremolo === slashes ? undefined : slashes;
-    });
-  }
-
-    toggleGraceNote(): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.isGrace = !ev.isGrace;
-    });
-  }
-
-  toggleLetRing(): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.letRing = !ev.letRing;
-    });
-  }
-
-  toggleVibrato(): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.vibrato = !ev.vibrato;
-    });
-  }
-
-  toggleTechniqueText(label: string): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.techniqueText = ev.techniqueText === label ? undefined : label;
-    });
-  }
-
-  toggleBreathAfter(): void {
-    this.mutateSelectedEvent((ev) => {
-      ev.breathAfter = !ev.breathAfter;
-    });
-  }
-
-  toggleGlissToNext(): void {
-    this.mutateSelectedEvent((ev) => {
-      const note = ev.notes[0];
-      if (note) note.glissToNext = !note.glissToNext;
-    });
-  }
-
-  setMeasureTempoText(tempo: string): void {
-    if (!this.writeMode()) return;
-    const c = this.caret();
-    this.commit((draft) => {
-      const m = draft.measures[c.measureIndex];
-      if (!m) return;
-      m.tempoText = m.tempoText === tempo ? undefined : tempo;
-    });
-  }
-
 
   resetScore(): void {
     this.commit((draft) => {

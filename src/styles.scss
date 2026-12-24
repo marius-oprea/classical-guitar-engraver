@@ -58,7 +58,6 @@
   --color-rhand: #fb923c;
   --color-string: #c084fc;
 }
-
 /* Theme 3: Slate Studio */
 [data-theme='slate'] {
   --bg-desk: #dce3ea;
@@ -98,4 +97,29 @@ body {
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--bg-subbar);
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--bg-subbar);
+  border-radius: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 6px;
+  border: 2px solid var(--bg-subbar);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
 }

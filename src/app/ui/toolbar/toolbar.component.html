@@ -23,12 +23,16 @@
     </div>
     <input type="file" accept=".json,.guitar.json" (change)="onFileSelected($event)" #fileInput hidden />
 
-    <button class="mode-btn" [class.active]="store.writeMode()" (click)="store.toggleWriteMode()" [title]="store.writeMode() ? 'Write Mode Active — Click or press Esc to lock for Read/Playback' : 'Read Only Mode — Click or press Esc to enable Write Mode'">
-      <svg class="ui-icon" viewBox="0 0 24 24">
-        @if (store.writeMode()) { <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/> } @else { <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/> }
-      </svg>
-      <span>{{ store.writeMode() ? 'Write' : 'Read Only' }}</span>
-    </button>
+    <div class="mode-segmented" role="group" aria-label="Editor Mode">
+      <button class="mode-btn seg-btn" [class.active]="store.writeMode()" (click)="!store.writeMode() && store.toggleWriteMode()" title="Write Mode — Edit notes, rhythms, and guitar markings (Esc)">
+        <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>Write</span>
+      </button>
+      <button class="seg-btn" [class.active]="!store.writeMode()" (click)="store.writeMode() && store.toggleWriteMode()" title="Read Only Mode — Lock score against edits for sight-reading & playback (Esc)">
+        <svg class="ui-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Read Only</span>
+      </button>
+    </div>
 
     @if (store.writeMode()) {
       <button class="icon-btn icon-only-btn" (click)="store.undo()" title="Undo (Ctrl+Z)" aria-label="Undo">
@@ -49,10 +53,12 @@
     <button class="transport-btn icon-only-btn desktop-only" [class.active]="metronomeOn()" (click)="toggleMetronome()" title="Toggle Audible Metronome Click" aria-label="Toggle Metronome">
       <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 2 6 21h12L12 2Z"/><path d="M12 15 18 7"/></svg>
     </button>
-    <label class="bpm-box desktop-only" title="Playback & Metronome Tempo (BPM)">
+    <div class="bpm-box desktop-only" title="Playback & Metronome Tempo (BPM)">
       <svg class="ui-icon" viewBox="0 0 24 24"><ellipse cx="9" cy="18" rx="3.5" ry="2.5" fill="currentColor"/><path d="M12.5 18V5"/></svg>
+      <button type="button" class="bpm-step-btn" (click)="updateTempo(String(tempoBpm() - 4))" aria-label="Decrease BPM">−</button>
       <input type="number" min="30" max="240" [value]="tempoBpm()" (change)="updateTempo(bpmInput.value)" #bpmInput />
-    </label>
+      <button type="button" class="bpm-step-btn" (click)="updateTempo(String(tempoBpm() + 4))" aria-label="Increase BPM">+</button>
+    </div>
     <div class="menu-anchor desktop-only">
       <button class="icon-btn" [class.active]="audioSettingsOpen()" (click)="toggleAudioSettings()" title="Playback Reference Pitch Calibration (A4 Hz)" aria-label="Playback Pitch Calibration">
         <span>A4={{ referencePitchHz() }}Hz</span>
@@ -70,15 +76,6 @@
     </div>
   </div>
   <div class="topbar-right">
-    <button class="action-btn" [class.active]="store.score().showTablature" (click)="store.toggleTablature()" title="Toggle Linked 6-Line Guitar Tablature">
-      {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
-    </button>
-    <button class="action-btn desktop-only" [class.active]="store.score().isDuet" (click)="store.toggleDuet()" title="Toggle 2-Guitar Duet Mode">
-      {{ store.score().isDuet ? 'Duet ON' : 'Solo' }}
-    </button>
-    @if (store.score().isDuet) {
-      <button class="voice-btn" (click)="store.cycleGuitar()" title="Switch Active Guitar Staff">{{ store.caret().guitarIndex === 2 ? 'Gtr II' : 'Gtr I' }}</button>
-    }
     <div class="menu-anchor">
       <button class="icon-btn" [class.active]="themeMenuOpen()" (click)="toggleThemeMenu()" title="Switch Studio Theme" aria-label="Theme Selector">
         <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
@@ -99,7 +96,7 @@
 </header>
 
 @if (store.writeMode()) {
-<aside class="engraver-sidebar left-dock" [class.collapsed]="leftCollapsed()" aria-label="Note Entry Tools">
+<aside class="engraver-sidebar left-dock floating-overlay" [class.collapsed]="leftCollapsed()" aria-label="Note Entry Tools">
   <div class="sidebar-header">
     @if (!leftCollapsed()) { <span class="sidebar-brand">Note Entry</span> }
     <button class="panel-toggle-btn" (click)="toggleLeftPanel()" [title]="leftCollapsed() ? 'Expand Note Entry Panel' : 'Collapse Note Entry Panel'">
@@ -109,7 +106,7 @@
     </button>
   </div>
   <div class="sidebar-scroll">
-    <div class="grid-3">
+    <div [class]="leftCollapsed() ? 'collapsed-strip' : 'grid-3'">
       @for (d of durations; track d.code) {
         <button class="glyph-btn" [class.active]="store.activeDuration() === d.code" (click)="store.setDuration(d.code)" [title]="d.label + ' (' + d.shortcut + ')'">
           <svg class="note-svg" viewBox="0 0 24 24">
@@ -132,6 +129,12 @@
         <button class="glyph-btn" (click)="store.deleteSelected(true)" title="Delete Selected Note or Symbol (Del/Backspace)">
           <svg class="ui-icon" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/></svg>
         </button>
+      </div>
+
+      <div class="grid-3">
+        @for (tup of tupletRatios; track tup.ratio) {
+          <button class="glyph-btn" (click)="store.toggleTuplet(tup.ratio)" [title]="tup.title"><span class="sym">[{{ tup.label }}]</span></button>
+        }
       </div>
 
       <div class="grid-3">
@@ -172,7 +175,7 @@
     <button class="rail-btn" [class.active]="activeInspectorTab() === 'articulations'" (click)="toggleInspectorTab('articulations')" title="Articulations, Ornaments, Tremolo & Tempo">
       <span class="sym">𝄐</span>
     </button>
-    <button class="rail-btn" [class.active]="activeInspectorTab() === 'measures'" (click)="toggleInspectorTab('measures')" title="Measures, Barlines, Meter, Key & Dynamics">
+    <button class="rail-btn" [class.active]="activeInspectorTab() === 'measures'" (click)="toggleInspectorTab('measures')" title="Measures, Barlines, Dynamics & Rehearsal Marks">
       <span class="sym">:|</span>
     </button>
     <button class="rail-btn" [class.active]="activeInspectorTab() === 'layout'" (click)="toggleInspectorTab('layout')" title="Measure Numbers, Page Numbers & Guitar Tunings">
@@ -180,13 +183,13 @@
     </button>
   </nav>
   @if (activeInspectorTab() !== null) {
-    <div class="inspector-drawer">
+    <div class="inspector-drawer floating-overlay">
       <div class="sidebar-header">
         <span class="sidebar-brand">
           @switch (activeInspectorTab()) {
             @case ('guitar') { Guitar Techniques }
             @case ('articulations') { Articulations &amp; Tempo }
-            @case ('measures') { Measures &amp; Barlines }
+            @case ('measures') { Measures &amp; Form }
             @case ('layout') { Layout &amp; Tuning }
           }
         </span>
@@ -199,25 +202,27 @@
         @if (activeInspectorTab() === 'guitar') {
           <div class="grid-3">
             <button class="glyph-btn" (click)="store.popoverMode.set('fingering')" title="Fingering & String Popover (Shift+F)"><span class="sym">p i m</span></button>
-            <button class="glyph-btn" (click)="store.popoverMode.set('barre')" title="Barre / Cejilla Popover (Alt+B)"><span class="sym">B V</span></button>
-            <button class="glyph-btn" (click)="store.toggleHarmonic()" title="Natural Harmonic Diamond Notehead (Key H)"><span class="sym">◇</span></button>
+            <button class="glyph-btn" (click)="store.popoverMode.set('barre')" title="Full Barre Popover (Alt+B)"><span class="sym">B V</span></button>
+            <button class="glyph-btn" (click)="store.applyBarrePopover('1/2 V, 2')" title="Quick Half-Barre ½B V"><span class="sym">½B V</span></button>
           </div>
-          <div class="grid-3">
+          <div class="grid-4">
             <button class="glyph-btn" (click)="store.toggleSlurToNext()" title="Slur / Hammer-on / Pull-off (Key L)">
               <svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 16c4-7 12-7 16 0"/></svg>
             </button>
+            <button class="glyph-btn" (click)="store.toggleTieToNext()" title="Tie to Next Identical Pitch (‿)"><span class="sym">‿</span></button>
+            <button class="glyph-btn" (click)="store.toggleHarmonic()" title="Natural Harmonic Diamond Notehead (Key H)"><span class="sym">◇</span></button>
             <button class="glyph-btn" (click)="store.toggleArpeggio()" title="Arpeggio Chord Roll Wave"><span class="sym">𝆃</span></button>
+          </div>
+          <div class="grid-3">
             <button class="glyph-btn" (click)="store.toggleGlissToNext()" title="Glissando / Slide to Next Note">
               <svg class="ui-icon" viewBox="0 0 24 24"><line x1="5" y1="18" x2="19" y2="6"/></svg>
             </button>
-          </div>
-          <div class="row-2">
             <button (click)="store.toggleLetRing()" title="Let Ring / Laissez Vibrer">let ring</button>
             <button (click)="store.toggleVibrato()" title="Vibrato Wave">vib. ~~~</button>
           </div>
           <div class="grid-3">
             @for (txt of guitarTexts; track txt) {
-              <button (click)="store.toggleTechniqueText(txt)" [title]="'Guitar Technique: ' + txt">{{ txt }}</button>
+              <button (click)="store.toggleTechniqueText(txt)" [title]="'Guitar Technique / Position: ' + txt">{{ txt }}</button>
             }
           </div>
           <div class="pill-grid-6">
@@ -269,14 +274,53 @@
               <button [class.active]="store.selectedMeasureRightBarline() === b.value" (click)="store.setRightBarline(b.value)" [title]="b.title">{{ b.label }}</button>
             }
           </div>
-          <div class="row-3">
-            <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">4/4</button>
-            <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">♯/♭</button>
-            <button (click)="store.popoverMode.set('dynamic')" title="Dynamic Marking (Shift+D)">mf</button>
+          <div class="row-2">
+            <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">Meter (4/4)</button>
+            <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">Key (♯/♭)</button>
+          </div>
+          <div class="dropdown-heading">Dynamics &amp; Hairpins</div>
+          <div class="grid-4">
+            @for (dyn of dynamicPresets; track dyn) {
+              <button (click)="store.setEventDynamic(dyn)" [title]="'Dynamic Marking: ' + dyn">{{ dyn }}</button>
+            }
+            <button (click)="store.popoverMode.set('dynamic')" title="Custom Dynamic Text (Shift+D)">...</button>
+          </div>
+          <div class="row-2">
+            <button (click)="store.toggleHairpin('cres')" title="Crescendo Hairpin (<)">cresc. &lt;</button>
+            <button (click)="store.toggleHairpin('dim')" title="Diminuendo Hairpin (>)">dim. &gt;</button>
+          </div>
+          <div class="dropdown-heading">Rehearsal &amp; Form</div>
+          <div class="grid-4">
+            @for (rm of rehearsalMarks; track rm) {
+              <button (click)="store.setMeasureRehearsalMark(rm)" [title]="'Rehearsal Mark [' + rm + ']'">[{{ rm }}]</button>
+            }
+          </div>
+          <div class="grid-3">
+            @for (nav of navigationMarks; track nav) {
+              <button (click)="store.setMeasureNavigation(nav)" [title]="'Navigation Marking: ' + nav">{{ nav }}</button>
+            }
           </div>
         }
 
         @if (activeInspectorTab() === 'layout') {
+          <div class="dropdown-heading">Staff &amp; Ensemble</div>
+          <div class="row-2">
+            <button [class.active]="store.score().showTablature" (click)="store.toggleTablature()" title="Toggle Linked 6-Line Guitar Tablature">
+              {{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}
+            </button>
+            <button [class.active]="store.score().isDuet" (click)="store.toggleDuet()" title="Toggle 2-Guitar Duet Mode">
+              {{ store.score().isDuet ? 'Duet ON' : 'Solo' }}
+            </button>
+          </div>
+          <div class="row-2">
+            <button [class.active]="store.score().showTabStems" (click)="store.toggleTabStems()" title="Show Rhythm Stems on Tablature">TAB Stems</button>
+            <button [class.active]="store.score().showStringNumbers" (click)="store.toggleStringNumbers()" title="Auto-Show Circled String Numbers ①–⑥">①–⑥ Auto</button>
+          </div>
+          @if (store.score().isDuet) {
+            <button class="voice-btn full-w" (click)="store.cycleGuitar()" title="Switch Active Guitar Staff">
+              Active Staff: {{ store.caret().guitarIndex === 2 ? 'Guitar II' : 'Guitar I' }}
+            </button>
+          }
           <div class="dropdown-heading">Measure Numbers</div>
           <div class="grid-3">
             @for (mn of measureNumOptions; track mn.value) {

@@ -8,6 +8,7 @@ export type PageNumberPosition = 'top-right' | 'bottom-center' | 'bottom-right' 
 export type MeasureNumberMode = 'system' | 'every' | 'none';
 export type ArticulationType = 'stacc' | 'acc' | 'ten' | 'marc';
 export type OrnamentType = 'trill' | 'mordent' | 'turn';
+export type TupletRatio = '3:2' | '5:4' | '6:4';
 
 export interface Pitch {
   step: PitchStep;
@@ -44,15 +45,16 @@ export interface SlurAnnotation {
   endEventId: string;
   type?: 'hammer-on' | 'pull-off' | 'legato';
 }
-
 export interface ChordEvent {
   id: string;
   duration: '1' | '2' | '4' | '8' | '16' | '32' | '64';
   dots?: 1 | 2;
+  tuplet?: TupletRatio;
   isRest?: boolean;
   isGrace?: boolean;
   notes: GuitarNote[];
   dynamic?: string;
+  hairpin?: 'cres' | 'dim';
   articulation?: ArticulationType;
   ornament?: OrnamentType;
   fermata?: boolean;
@@ -81,6 +83,8 @@ export interface Measure extends GuitarStaffData {
   leftBarline?: BarlineType;
   rightBarline?: BarlineType;
   tempoText?: string;
+  rehearsalMark?: string;
+  navigationText?: string;
   guitar2?: GuitarStaffData;
 }
 

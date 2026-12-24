@@ -1,39 +1,34 @@
-﻿import { Injectable, signal } from '@angular/core';
+﻿import { Injectable } from '@angular/core';
 import createVerovioModule from 'verovio/wasm';
 import { VerovioToolkit } from 'verovio/esm';
-import { MeasureNumberMode } from './model/score.model';
 
 @Injectable({ providedIn: 'root' })
 export class VerovioService {
-  private tk: VerovioToolkit | null = null;
-  readonly isReady = signal(false);
+  private toolkitPromise: Promise<VerovioToolkit> | null = null;
 
-  constructor() {
-    this.init();
+  private getToolkit(): Promise<VerovioToolkit> {
+    if (!this.toolkitPromise) {
+      this.toolkitPromise = createVerovioModule().then((mod) => new VerovioToolkit(mod));
+    }
+    return this.toolkitPromise;
   }
 
-  private async init(): Promise<void> {
-    const VerovioModule = await createVerovioModule();
-    this.tk = new VerovioToolkit(VerovioModule);
-    this.isReady.set(true);
-  }
-
-  renderMei(meiXml: string, page = 1, measureNumberMode: MeasureNumberMode = 'system'): string {
-    if (!this.tk) return '';
-    this.tk.setOptions({
+  async renderMeiToSvg(
+    mei: string,
+    measureNumberMode: 'system' | 'every' | 'none' = 'system'
+  ): Promise<string> {
+    const tk = await this.getToolkit();
+    const mnumInterval = measureNumberMode === 'every' ? 1 : measureNumberMode === 'none' ? 0 : 0;
+    tk.setOptions({
+      pageWidth: 1850,
+      pageHeight: 2600,
       scale: 42,
-      pageWidth: 2100,
-      pageHeight: 2970,
       adjustPageHeight: true,
-      footer: 'none',
-      header: 'none',
-      mnumInterval: measureNumberMode === 'every' ? 1 : 0,
+      breaks: 'auto',
+      mnumInterval,
+      font: 'Leipzig',
     });
-    this.tk.loadData(meiXml);
-    return this.tk.renderToSVG(page);
-  }
-
-  getPageCount(): number {
-    return this.tk ? this.tk.getPageCount() : 1;
+    tk.loadData(mei);
+    return tk.renderToSVG(1);
   }
 }

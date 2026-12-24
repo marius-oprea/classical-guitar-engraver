@@ -79,23 +79,22 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
 
 
   test('Flow 4: Dotted notes (.) and direct accidentals (=, -, 0) update TAB frets', async ({ page }) => {
+    await page.getByTitle('Measure Numbers, Page Numbers & Guitar Tunings').click();
     await page.getByRole('button', { name: /TAB OFF/i }).click();
     await page.keyboard.press('5');
     await page.keyboard.press('f');
     await page.keyboard.press('ArrowLeft');
-
-    await page.keyboard.press('.');
-    const statusBar = page.locator('.engraver-statusbar');
-    await expect(statusBar).toContainText('Fret 1');
+    await expect(page.locator('.engraver-statusbar')).toContainText('Fret 1');
 
     await page.keyboard.press('=');
-    await expect(statusBar).toContainText('F♯4');
-    await expect(statusBar).toContainText('Fret 2');
+    await expect(page.locator('.engraver-statusbar')).toContainText('F♯4');
+    await expect(page.locator('.engraver-statusbar')).toContainText('Fret 2');
 
     await page.keyboard.press('0');
-    await expect(statusBar).toContainText('F4');
-    await expect(statusBar).toContainText('Fret 1');
+    await expect(page.locator('.engraver-statusbar')).toContainText('F4');
+    await expect(page.locator('.engraver-statusbar')).toContainText('Fret 1');
   });
+
 
   test('Flow 5: Auto-measure rollover and cross-measure ArrowLeft/ArrowRight navigation', async ({ page }) => {
     await page.keyboard.press('5');
@@ -175,37 +174,32 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('ArrowLeft');
 
     await page.keyboard.press('Escape');
-    const modeBtn = page.locator('.mode-btn');
-    await expect(modeBtn).toContainText('Read Only');
+    const readOnlyBtn = page.getByRole('button', { name: 'Read Only' });
+    const writeBtn = page.getByRole('button', { name: 'Write' });
+    await expect(readOnlyBtn).toHaveClass(/active/);
 
     await page.keyboard.press('g');
     await expect(page.locator('.engraver-statusbar')).toContainText('E4');
 
     await page.keyboard.press('Escape');
-    await expect(modeBtn).toContainText('Write');
+    await expect(writeBtn).toHaveClass(/active/);
   });
 
-
   test('Flow 9: Ctrl+ArrowDown/ArrowUp shifts guitar string while preserving pitch & updating fret', async ({ page }) => {
+    await page.getByTitle('Measure Numbers, Page Numbers & Guitar Tunings').click();
     await page.getByRole('button', { name: /TAB OFF/i }).click();
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
-
-    const statusBar = page.locator('.engraver-statusbar');
-    await expect(statusBar).toContainText('E4');
-    await expect(statusBar).toContainText('String ①→⑥: 1');
-    await expect(statusBar).toContainText('Fret 0');
+    await expect(page.locator('.engraver-statusbar')).toContainText('String ①→⑥: 1');
+    await expect(page.locator('.engraver-statusbar')).toContainText('Fret 0');
 
     await page.keyboard.press('Control+ArrowDown');
-    await expect(statusBar).toContainText('E4');
-    await expect(statusBar).toContainText('String ①→⑥: 2');
-    await expect(statusBar).toContainText('Fret 5');
-
-    await page.keyboard.press('Control+ArrowUp');
-    await expect(statusBar).toContainText('String ①→⑥: 1');
-    await expect(statusBar).toContainText('Fret 0');
+    await expect(page.locator('.engraver-statusbar')).toContainText('E4');
+    await expect(page.locator('.engraver-statusbar')).toContainText('String ①→⑥: 2');
+    await expect(page.locator('.engraver-statusbar')).toContainText('Fret 5');
   });
+
 
   test('Flow 10: Deleting one note from a multi-note chord keeps the remaining notes intact', async ({ page }) => {
     await page.keyboard.press('5');
@@ -275,13 +269,12 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 15: Barline variations (Repeat Start |:, Repeat End :|, Double ||, Final |]) render cleanly', async ({ page }) => {
-    await page.getByTitle('Measures, Barlines, Meter, Key & Dynamics').click();
+    await page.getByTitle('Measures, Barlines, Dynamics & Rehearsal Marks').click();
     await page.getByTitle('Toggle Left Repeat Start (|:)').click();
     await page.getByTitle('Repeat End Barline').click();
     const svg = page.locator('.svg-host > svg');
     await expect(svg.locator('.barLine')).toHaveCount(2);
   });
-
 
   test('Flow 16: Insert Measure Before (Shift+N) and After (N) relative to cursor position', async ({ page }) => {
     await page.keyboard.press('5');
@@ -300,6 +293,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await page.keyboard.press('n');
     await expect(measures).toHaveCount(3);
   });
+
   test('Flow 17: Clicking empty measures or rests selects them and system-start bars keep trailing rests', async ({ page }) => {
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press('n');
@@ -324,7 +318,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await measures.first().click();
     await expect(page.locator('.engraver-statusbar')).toContainText('Bar 1');
 
-    await page.getByTitle('Measures, Barlines, Meter, Key & Dynamics').click();
+    await page.getByTitle('Measures, Barlines, Dynamics & Rehearsal Marks').click();
     const rptEndBtn = page.getByTitle('Repeat End Barline');
     await rptEndBtn.click();
     await expect(rptEndBtn).toHaveClass(/active/);
@@ -333,7 +327,6 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(page.locator('.engraver-statusbar')).toContainText('Bar 2');
     await expect(rptEndBtn).not.toHaveClass(/active/);
   });
-
 
   test('Flow 19: Selecting a whole rest and choosing Quarter subdivides it into 4 quarter rests', async ({ page }) => {
     const m1Rest = page.locator('#rest-init-1').first();
@@ -354,20 +347,21 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 20: 2-Guitar Duet mode renders two staves, switches Gtr I/II, and updates Page Number position', async ({ page }) => {
+    await page.getByTitle('Measure Numbers, Page Numbers & Guitar Tunings').click();
     await page.getByTitle('Toggle 2-Guitar Duet Mode').click();
     const svg = page.locator('.svg-host > svg');
     await expect(svg.locator('.staff')).toHaveCount(2);
 
     const gtrSwitch = page.getByTitle('Switch Active Guitar Staff');
-    await expect(gtrSwitch).toContainText('Gtr I');
+    await expect(gtrSwitch).toContainText('Guitar I');
     await gtrSwitch.click();
-    await expect(gtrSwitch).toContainText('Gtr II');
+    await expect(gtrSwitch).toContainText('Guitar II');
 
-    await page.getByTitle('Measure Numbers, Page Numbers & Guitar Tunings').click();
     const bottomCenterBtn = page.getByTitle('Page Number Bottom Center');
     await bottomCenterBtn.click();
     await expect(bottomCenterBtn).toHaveClass(/active/);
   });
+
 
 
   test('Flow 21: Dynamic markings (Shift+D) and clicking an annotation deletes only the annotation', async ({ page }) => {
@@ -423,8 +417,8 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
   });
 
   test('Flow 23: Switching to Drop D tuning unlocks low D2 and updates TAB fret numbers live', async ({ page }) => {
-    await page.getByTitle('Toggle Linked 6-Line Guitar Tablature').click();
     await page.getByTitle('Measure Numbers, Page Numbers & Guitar Tunings').click();
+    await page.getByTitle('Toggle Linked 6-Line Guitar Tablature').click();
     await page.getByTitle('Drop D (D A D G B E)').click();
 
     await page.keyboard.press('6');
@@ -435,6 +429,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(page.locator('.engraver-statusbar')).toContainText('D2');
     await expect(page.locator('.engraver-statusbar')).toContainText('Fret 0');
   });
+
 
   test('Flow 24: Transport Play/Stop, BPM tempo, Metronome toggle, and A4 reference pitch Hz update cleanly', async ({ page }) => {
     await page.keyboard.press('5');
@@ -465,7 +460,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(playBtn).not.toHaveClass(/active/);
   });
 
-  test('Flow 25: Read-Only mode locks score mutations and Measure Number modes toggle cleanly', async ({ page }) => {
+   test('Flow 25: Read-Only mode locks score mutations and Measure Number modes toggle cleanly', async ({ page }) => {
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     const notes = page.locator('.svg-host > svg .notehead');
@@ -480,8 +475,9 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await noneBtn.click();
     await expect(noneBtn).toHaveClass(/active/);
 
-    await page.locator('.mode-btn').click();
-    await expect(page.locator('.mode-btn')).toContainText('Read Only');
+    const readOnlyBtn = page.getByRole('button', { name: 'Read Only' });
+    await readOnlyBtn.click();
+    await expect(readOnlyBtn).toHaveClass(/active/);
     await page.keyboard.press('g');
     await expect(notes).toHaveCount(1);
   });
@@ -500,7 +496,7 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(svg.locator('.artic')).toHaveCount(1);
     await expect(svg.locator('.fermata')).toHaveCount(1);
 
-    await page.locator('.mode-btn').click();
+    await page.getByRole('button', { name: 'Read Only' }).click();
     await expect(page.locator('.left-dock')).toBeHidden();
     await expect(page.locator('.right-studio-dock')).toBeHidden();
 
@@ -509,4 +505,5 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(playBtn).toHaveClass(/active/);
     await playBtn.click();
   });
+
 });

@@ -1,84 +1,60 @@
-<main class="engraving-viewport" (click)="onCanvasClick($event)">
-  @if (!verovio.isReady()) {
-    <div class="loading-banner">Initializing Classical Guitar Engraving Engine...</div>
-  }
+<main class="engraving-viewport" (click)="onCanvasBackgroundClick($event)">
+  <article class="sheet-page">
+    <header class="page-header">
+      <div class="title-row">
+        @if (editingField() === 'title') {
+          <input
+            class="title-input"
+            [value]="store.score().title"
+            (blur)="commitTitle(titleBox.value)"
+            (keydown.enter)="commitTitle(titleBox.value)"
+            (keydown.escape)="editingField.set(null)"
+            #titleBox
+          />
+        } @else {
+          <button type="button" class="title-btn" [disabled]="!store.writeMode()" (click)="startEdit('title')">
+            {{ store.score().title }}
+          </button>
+        }
+      </div>
 
-  <div class="sheet-page" [hidden]="!verovio.isReady()">
-    <!-- Direct-on-Page Clickable Header Zones (Matches Engraving Font & Alignment) -->
-    <div class="page-header-overlay">
-      @if (editingField() === 'title') {
-        <input
-          class="inline-header-input title-input"
-          type="text"
-          [value]="store.score().title"
-          (keydown.enter)="commitHeaderEdit('title', titleBox.value)"
-          (keydown.escape)="editingField.set(null)"
-          (blur)="commitHeaderEdit('title', titleBox.value)"
-          #titleBox
-          autofocus
-        />
-      } @else {
-        <button
-          type="button"
-          class="inline-header-btn title-btn"
-          (click)="$event.stopPropagation(); startHeaderEdit('title')"
-          title="Click to Edit Piece Title Directly on Page"
-        >
-          {{ store.score().title || 'Click to add Title' }}
-        </button>
-      }
-
-      @if (editingField() === 'subtitle') {
-        <input
-          class="inline-header-input subtitle-input"
-          type="text"
-          [value]="store.score().subtitle ?? ''"
-          placeholder="Subtitle / Opus / Tempo (e.g. Op. 35, No. 22 — Andante)"
-          (keydown.enter)="commitHeaderEdit('subtitle', subBox.value)"
-          (keydown.escape)="editingField.set(null)"
-          (blur)="commitHeaderEdit('subtitle', subBox.value)"
-          #subBox
-          autofocus
-        />
-      } @else {
-        <button
-          type="button"
-          class="inline-header-btn subtitle-btn"
-          [class.is-placeholder]="!store.score().subtitle"
-          (click)="$event.stopPropagation(); startHeaderEdit('subtitle')"
-          title="Click to Add or Edit Subtitle / Opus"
-        >
-          {{ store.score().subtitle || '+ Add Subtitle / Opus' }}
-        </button>
-      }
+      <div class="subtitle-row">
+        @if (editingField() === 'subtitle') {
+          <input
+            class="subtitle-input"
+            [value]="store.score().subtitle ?? ''"
+            placeholder="Subtitle / Opus"
+            (blur)="commitSubtitle(subBox.value)"
+            (keydown.enter)="commitSubtitle(subBox.value)"
+            (keydown.escape)="editingField.set(null)"
+            #subBox
+          />
+        } @else {
+          <button type="button" class="subtitle-btn" [disabled]="!store.writeMode()" (click)="startEdit('subtitle')">
+            {{ store.score().subtitle || '+ Add Subtitle / Opus' }}
+          </button>
+        }
+      </div>
 
       <div class="composer-row">
         @if (editingField() === 'composer') {
           <input
-            class="inline-header-input composer-input"
-            type="text"
-            [value]="store.score().composer"
-            placeholder="Composer / Arranger"
-            (keydown.enter)="commitHeaderEdit('composer', compBox.value)"
+            class="composer-input"
+            [value]="store.score().composer ?? ''"
+            placeholder="Composer"
+            (blur)="commitComposer(compBox.value)"
+            (keydown.enter)="commitComposer(compBox.value)"
             (keydown.escape)="editingField.set(null)"
-            (blur)="commitHeaderEdit('composer', compBox.value)"
             #compBox
-            autofocus
           />
         } @else {
-          <button
-            type="button"
-            class="inline-header-btn composer-btn"
-            [class.is-placeholder]="!store.score().composer"
-            (click)="$event.stopPropagation(); startHeaderEdit('composer')"
-            title="Click to Edit Composer Directly on Page"
-          >
-            {{ store.score().composer || '+ Add Composer' }}
+          <button type="button" class="composer-btn" [disabled]="!store.writeMode()" (click)="startEdit('composer')">
+            {{ store.score().composer || 'Composer' }}
           </button>
         }
       </div>
-    </div>
+    </header>
 
-    <div #svgHost class="svg-host" [innerHTML]="renderedSvg()"></div>
-  </div>
+    <div class="svg-host" #svgHost (click)="onSvgClick($event)"></div>
+  </article>
 </main>
