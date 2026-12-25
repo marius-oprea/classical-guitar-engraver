@@ -15,11 +15,12 @@
   --border-strong: #a89f91;
   --text-primary: #241f1c;
   --text-secondary: #6e655d;
+  --rhythm-ink: #5c534c;
   --accent-primary: #7a2e2e;
   --accent-contrast: #ffffff;
   --shadow-toolbar: 0 2px 10px rgba(30, 24, 18, 0.08);
   --topbar-h: 48px;
-  --right-rail-w: 296px;
+  --right-rail-w: 300px;
 }
 
 [data-theme='rosewood'] {
@@ -38,6 +39,7 @@
   --border-strong: #6b564e;
   --text-primary: #f2ebe4;
   --text-secondary: #b8aba0;
+  --rhythm-ink: currentColor;
   --accent-primary: #b84a4a;
   --accent-contrast: #ffffff;
   --shadow-toolbar: 0 4px 16px rgba(0, 0, 0, 0.35);
@@ -59,11 +61,11 @@
   --border-strong: #677387;
   --text-primary: #edf1f7;
   --text-secondary: #a8b2c1;
+  --rhythm-ink: currentColor;
   --accent-primary: #3b7ddd;
   --accent-contrast: #ffffff;
   --shadow-toolbar: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
-
 * {
   box-sizing: border-box;
 }
@@ -105,4 +107,3 @@ body {
     background: #ffffff !important;
   }
 }
-

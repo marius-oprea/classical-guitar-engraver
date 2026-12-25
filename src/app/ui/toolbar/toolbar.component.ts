@@ -82,6 +82,16 @@ export class ToolbarComponent {
     });
   }
 
+  private static readonly NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+  formatTuningNotes(midi: readonly number[]): string {
+    return [...midi]
+      .reverse()
+      .map((m) => ToolbarComponent.NOTE_NAMES[((m % 12) + 12) % 12])
+      .join(' ');
+  }
+
+
   readonly lhFingers: LeftHandFinger[] = Array.of(0, 1, 2, 3, 4);
   readonly rhFingers: RightHandFinger[] = ['p', 'i', 'm', 'a', 'c'];
 

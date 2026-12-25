@@ -1,79 +1,122 @@
 @if (store.helpOpen()) {
-  <div class="guide-backdrop manual-backdrop" (click)="store.toggleHelp()">
-    <div class="manual-modal" role="dialog" aria-modal="true" aria-label="Classical Guitar Engraver User Manual" (click)="$event.stopPropagation()">
-      <header class="manual-header">
-        <div>
-          <h2>Classical Guitar Engraver — User Manual &amp; Quick Start</h2>
-          <p>Step-time engraving built specifically for Classical Guitar (Standard, Linked TAB &amp; 2-Guitar Duet)</p>
-        </div>
-        <button type="button" class="close-btn" (click)="store.toggleHelp()" title="Close Manual (Esc)" aria-label="Close Manual">✕</button>
-      </header>
-
-      <nav class="manual-tabs" role="tablist">
-        <button [class.active]="activeTab() === 'quickstart'" (click)="activeTab.set('quickstart')">1. Quick Start</button>
-        <button [class.active]="activeTab() === 'guitar'" (click)="activeTab.set('guitar')">2. Guitar Notation Guide</button>
-        <button [class.active]="activeTab() === 'shortcuts'" (click)="activeTab.set('shortcuts')">3. All Keyboard &amp; Mouse Controls</button>
-        <button [class.active]="activeTab() === 'recipes'" (click)="activeTab.set('recipes')">4. Step-by-Step Recipes</button>
-      </nav>
-
-      <div class="manual-body">
-        @if (activeTab() === 'quickstart') {
-          <h3>How Note Entry Works (Rhythm → Pitch Step Flow)</h3>
-          <ol>
-            <li><strong>Pick a Note Length &amp; Rests:</strong> Press <kbd>5</kbd> for Quarter, <kbd>6</kbd> for Half, <kbd>4</kbd> for Eighth, or click a square tile in the left <strong>Note Entry</strong> dock. Press <kbd>.</kbd> to toggle a dot. The <strong>Rest</strong> tile dynamically mirrors your active duration.</li>
-            <li><strong>Pre-Arm Accidentals &amp; Target Octaves:</strong> Click <kbd>𝄫</kbd>, <kbd>♭</kbd>, <kbd>♮</kbd>, <kbd>♯</kbd>, or <kbd>𝄪</kbd> while on a rest to arm an accidental for your next note, or select an octave (<kbd>Auto</kbd>, <kbd>2</kbd>–<kbd>5</kbd>) to preview exact pitches on the pitch tiles.</li>
-            <li><strong>Switch Polyphonic Voices:</strong> Click <strong>V1</strong> (upper melody, stems up) or <strong>V2</strong> (lower bass, stems down), or press <kbd>V</kbd>.</li>
-            <li><strong>Write Mode vs. Read-Only Lock:</strong> Click <strong>Write / Read Only</strong> (or press <kbd>Esc</kbd>) to lock the score against accidental edits while keeping <strong>Audio Playback</strong>, <strong>Meter-Aware 1-Measure Count-In</strong>, and the smooth 60fps playhead active.</li>
-          </ol>
-        }
-
-        @if (activeTab() === 'guitar') {
-          <h3>Classical Guitar Engraving Symbols</h3>
-          <ul>
-            <li><strong>Left-Hand Fingering (<kbd>0</kbd>–<kbd>4</kbd>):</strong> 1-click tiles in the <strong>Guitar Techniques</strong> drawer or press <kbd>Shift</kbd>+<kbd>F</kbd> (use <kbd>-2</kbd> for guide-finger slides).</li>
-            <li><strong>Right-Hand Plucking (<kbd>p i m a c</kbd>):</strong> 1-click tiles in <strong>Guitar Techniques</strong> or <kbd>Shift</kbd>+<kbd>F</kbd>.</li>
-            <li><strong>String Indicators (<kbd>①</kbd>–<kbd>⑥</kbd>):</strong> Click any circled string tile in <strong>Guitar Techniques</strong>, or press <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> to shift strings while preserving pitch.</li>
-            <li><strong>Full, Half &amp; Hinged Barres (<kbd>B V</kbd>, <kbd>½B V</kbd>, <kbd>c.B</kbd>):</strong> Use the engraved barre tiles (<kbd>Alt</kbd>+<kbd>B</kbd>) to place fret barres across consecutive beats.</li>
-            <li><strong>Harmonics, Snap Pizzicato &amp; Techniques:</strong> Natural (<kbd>H</kbd>) and Artificial (<kbd>◇ +12</kbd>) harmonics, Bartók snap pizzicato, <em>apoy.</em>, <em>tir.</em>, <em>rasg.</em>, <em>tamb.</em>, <em>Golpe</em>, <em>camp.</em>, <em>pont.</em>, <em>tasto</em>, and <em>l.v.</em></li>
-          </ul>
-        }
-        @if (activeTab() === 'shortcuts') {
-          <table class="shortcut-table">
-            <thead>
-              <tr><th>Key / Mouse Action</th><th>Result</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><kbd>A</kbd> – <kbd>G</kbd></td><td>Enter note at cursor (auto-advances and adds bars)</td></tr>
-              <tr><td><kbd>Shift</kbd> + <kbd>A</kbd> – <kbd>G</kbd></td><td>Stack note onto current chord</td></tr>
-              <tr><td><kbd>Space</kbd> / <kbd>Backspace</kbd></td><td>Insert rest of active duration / Step back &amp; clear</td></tr>
-              <tr><td><kbd>2</kbd> – <kbd>7</kbd> / <kbd>.</kbd></td><td>Set duration (32nd to Whole) / Toggle dotted rhythm</td></tr>
-              <tr><td><kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Sharp / Flat / Natural (arms on rest, edits on note)</td></tr>
-              <tr><td><kbd>↑</kbd> / <kbd>↓</kbd> / <kbd>Shift</kbd>+<kbd>↑↓</kbd></td><td>Move pitch diatonically / Shift ±1 octave (<kbd>8vb</kbd> / <kbd>8va</kbd>)</td></tr>
-              <tr><td><kbd>Ctrl</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move note to adjacent string keeping same pitch</td></tr>
-              <tr><td><kbd>V</kbd> / <kbd>N</kbd> / <kbd>Shift</kbd>+<kbd>N</kbd></td><td>Switch V1/V2 voice / Add bar after / Insert bar before</td></tr>
-              <tr><td><kbd>Shift+F</kbd> / <kbd>Alt+B</kbd></td><td>Fingering &amp; string popover / Fret barre popover</td></tr>
-              <tr><td><kbd>L</kbd> / <kbd>H</kbd></td><td>Toggle slur to next note / Toggle harmonic diamond</td></tr>
-              <tr><td><kbd>Shift+M</kbd> / <kbd>Shift+K</kbd> / <kbd>Shift+D</kbd></td><td>Meter popover / Key signature popover / Dynamic popover</td></tr>
-              <tr><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> / <kbd>Esc</kbd></td><td>Undo / Redo / Toggle Write vs. Read-Only Mode</td></tr>
-            </tbody>
-          </table>
-        }
-
-        @if (activeTab() === 'recipes') {
-          <div class="recipe-card">
-            <strong>1. Enter Polyphonic Melody + Bass (e.g., Tárrega Arpeggio):</strong><br />
-            In <strong>V1</strong>, enter treble melody notes. Click <strong>V2</strong> (or press <kbd>V</kbd>), click Beat 1, and enter low bass notes (<kbd>E2</kbd>, <kbd>A2</kbd>, <kbd>D3</kbd>).
-          </div>
-          <div class="recipe-card">
-            <strong>2. Practice with Meter-Aware Count-In:</strong><br />
-            Click <strong>Count-In</strong> in the top bar and press <strong>Play</strong>. The status bar counts one full bar in your active meter (e.g., <kbd>1 / 3</kbd> in 3/4) before starting playback.
-          </div>
-          <div class="recipe-card">
-            <strong>3. Edit Title, Subtitle &amp; Composer Directly on the Page:</strong><br />
-            Click the Title, Subtitle/Opus, or Composer text at the top of the sheet in Write Mode to edit inline.
-          </div>
-        }
+<div class="guide-backdrop" (click)="store.toggleHelp()">
+  <div class="guide-modal" role="dialog" aria-modal="true" aria-labelledby="manual-title" (click)="$event.stopPropagation()">
+    <header class="guide-header">
+      <div>
+        <span class="guide-badge">Classical Guitar Engraver</span>
+        <h2 id="manual-title">User Manual &amp; Quick-Start Guide</h2>
       </div>
+      <button type="button" class="close-btn" (click)="store.toggleHelp()" title="Close User Manual (Esc)" aria-label="Close User Manual">✕</button>
+    </header>
+
+    <nav class="guide-tabs">
+      <button type="button" [class.active]="activeTab() === 'quickstart'" (click)="activeTab.set('quickstart')">1. Quick Start</button>
+      <button type="button" [class.active]="activeTab() === 'guitar'" (click)="activeTab.set('guitar')">2. Classical Guitar</button>
+      <button type="button" [class.active]="activeTab() === 'shortcuts'" (click)="activeTab.set('shortcuts')">3. All Keyboard &amp; Mouse Controls</button>
+      <button type="button" [class.active]="activeTab() === 'export'" (click)="activeTab.set('export')">4. Playback &amp; Export</button>
+    </nav>
+
+    <div class="guide-body">
+      @if (activeTab() === 'quickstart') {
+        <section class="guide-section">
+          <h3>1. Two-Mode Studio Workspace (Write vs. Read Only)</h3>
+          <p>Switch modes anytime in the top-left bar or press <kbd>Esc</kbd>:</p>
+          <ul>
+            <li><strong>Write Mode:</strong> Opens the collapsible <strong>Note Input</strong> dock on the left and the 4-category <strong>Classical Guitar Inspector</strong> on the right (<em>Guitar Techniques</em>, <em>Articulations &amp; Tempo</em>, <em>Measures &amp; Form</em>, and <em>Settings</em>). Click any sub-panel header to collapse or expand that section.</li>
+            <li><strong>Read Only Mode:</strong> Hides editing docks and locks the manuscript against accidental edits so you can sight-read, follow the moving playhead, or use audio transport cleanly.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section">
+          <h3>2. Entering Notes, Chords, Octaves &amp; Polyphonic Voices</h3>
+          <ul>
+            <li><strong>Rhythm &amp; Tuplets:</strong> Pick a duration (<kbd>1</kbd>–<kbd>6</kbd> for 1/32 through Whole Note), toggle a dotted rhythm (<kbd>.</kbd>), insert rests (<kbd>Space</kbd>), apply beamed <strong>Triplet (3)</strong> or <strong>Quintuplet (5)</strong> tuplets, or delete the selected note with the slashed-note icon (<kbd>Del</kbd> / <kbd>Backspace</kbd>).</li>
+            <li><strong>Accidentals &amp; Step Pitch:</strong> Arm double-flat (<kbd>𝄫</kbd>), flat (<kbd>-</kbd>), natural (<kbd>0</kbd>), sharp (<kbd>=</kbd>), or double-sharp (<kbd>𝄪</kbd>), then press <kbd>A</kbd>–<kbd>G</kbd> or click a pitch tile. Hold <kbd>Shift</kbd> + <kbd>A</kbd>–<kbd>G</kbd> (or click the stacked-noteheads <strong>Chord</strong> button) to stack chord tones onto the current beat.</li>
+            <li><strong>Target Octave &amp; Octave Shift:</strong> Choose <strong>Auto</strong> (nearest register to the caret) or lock <strong>Oct 2</strong> through <strong>Oct 5</strong> (<kbd>Alt</kbd>+<kbd>0</kbd> / <kbd>2</kbd>–<kbd>5</kbd>). Use <strong>− 8va</strong> / <strong>+ 8va</strong> (<kbd>Shift</kbd>+<kbd>↓</kbd>/<kbd>↑</kbd>) to shift an existing note by an octave.</li>
+            <li><strong>Polyphonic Voice:</strong> Switch between <strong>Voice 1 ↑</strong> (upper melody, stems up) and <strong>Voice 2 ↓</strong> (lower bass accompaniment, stems down) with <kbd>V</kbd>.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section">
+          <h3>3. Editing Title, Subtitle &amp; Composer Directly on the Page</h3>
+          <p>In <strong>Write Mode</strong>, click directly on the centered score title, italic subtitle, or right-aligned composer credit at the top of the manuscript sheet. Press <kbd>Enter</kbd> or click outside to commit.</p>
+        </section>
+      }
+      @if (activeTab() === 'guitar') {
+        <section class="guide-section">
+          <h3>Guitar Techniques Inspector (Right Rail — ① Icon)</h3>
+          <ul>
+            <li><strong>Fingering (LH &amp; RH):</strong> Click <strong>0–4</strong> for left-hand fingers, <strong>−1</strong> (<kbd>Shift</kbd>+<kbd>F</kbd>) for guide-finger slides and custom fingering strings, or <strong>p, i, m, a, c</strong> for right-hand plucking fingers.</li>
+            <li><strong>Guitar Strings:</strong> Click circled string badges <strong>1–6</strong> to engrave string indicators above or beside notes, or click <strong>Clear String</strong> to remove them.</li>
+            <li><strong>Barres, Slurs &amp; Harmonics:</strong> Apply full or partial barres (<strong>BV</strong>, <strong>½BV</strong>, <kbd>Alt</kbd>+<kbd>B</kbd>), hinged barres (<em>c.B</em>), capo marks, slurs/hammer-ons/pull-offs (<kbd>L</kbd>), ties, natural harmonics (<kbd>H</kbd>), artificial octave harmonics (<em>harm. 8va</em>), arpeggio rolls, glissando slides, <em>l.v.</em>, and vibrato.</li>
+            <li><strong>Timbre &amp; Stroke / Neck Position:</strong> Toggle classical stroke &amp; tone markings (<em>apoy.</em>, <em>tir.</em>, <em>rasg.</em>, <em>tamb.</em>, <em>Golpe</em>, <em>pizz.</em>, <em>camp.</em>, <em>pont.</em>, <em>tasto</em>) and Roman-numeral neck positions (<strong>Pos. I</strong>–<strong>Pos. XIV</strong>).</li>
+          </ul>
+        </section>
+
+        <section class="guide-section">
+          <h3>Articulations &amp; Tempo (Right Rail — Fermata Icon)</h3>
+          <ul>
+            <li><strong>Articulations &amp; Ornaments:</strong> Add staccato, accent, tenuto, marcato, Bartók snap pizzicato, fermata, acciaccatura grace notes, 3-beam classical tremolo, trills, mordents, turns, and breath/caesura marks.</li>
+            <li><strong>Tempo Markings:</strong> Stamp standard Italian tempo directions (<em>Adagio</em>, <em>Andante</em>, <em>Moderato</em>, <em>Allegro</em>, <em>Rit.</em>, <em>A tempo</em>) onto the active bar.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section">
+          <h3>Measures &amp; Form + Settings (Right Rail — Repeat &amp; Gear Icons)</h3>
+          <ul>
+            <li><strong>Measures &amp; Form:</strong> Insert bars before/after (<kbd>Shift</kbd>+<kbd>N</kbd> / <kbd>N</kbd>), delete the active bar (<kbd>Ctrl</kbd>+<kbd>Delete</kbd>), set left/right repeat barlines, 1st/2nd volta endings, time/key signatures (<kbd>Shift</kbd>+<kbd>M</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd>), dynamics &amp; hairpins (<kbd>Shift</kbd>+<kbd>D</kbd>), rehearsal marks, and <em>D.C. al Fine</em> / <em>D.S. al Coda</em> / <em>Fine</em> navigation.</li>
+            <li><strong>Settings:</strong> Toggle linked 6-line tablature (<strong>TAB ON/OFF</strong>), 2-guitar <strong>Duet</strong> mode, and <strong>Auto Strings</strong>; configure <strong>Measure Numbers</strong> (<em>Line 1</em>, <em>All</em>, <em>Off</em>), <strong>Page Number Position</strong> (<em>Top-Right</em>, <em>Bottom-Center</em>, <em>Bottom-Right</em>, <em>Hidden</em>), and <strong>Guitar Tuning</strong> presets (<em>Standard</em>, <em>Drop D</em>, <em>DADGAD</em>, <em>Open D</em>, <em>Open G</em>, <em>Lute F♯</em>).</li>
+          </ul>
+        </section>
+      }
+      @if (activeTab() === 'shortcuts') {
+        <table class="shortcut-table">
+          <thead>
+            <tr>
+              <th>Shortcut</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><kbd>A</kbd> – <kbd>G</kbd></td><td>Enter note at caret (or replace selected note)</td></tr>
+            <tr><td><kbd>Shift</kbd> + <kbd>A</kbd> – <kbd>G</kbd></td><td>Stack additional chord note onto current beat</td></tr>
+            <tr><td><kbd>1</kbd> – <kbd>6</kbd> / <kbd>.</kbd> / <kbd>Space</kbd></td><td>Duration (1/32 to Whole), Dotted note, Insert Rest</td></tr>
+            <tr><td><kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Sharp (♯), Flat (♭), or Natural (♮)</td></tr>
+            <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Transpose selected note diatonically up / down</td></tr>
+            <tr><td><kbd>Shift</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></td><td>Shift selected note +1 / −1 octave</td></tr>
+            <tr><td><kbd>Ctrl</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move note to adjacent guitar string (same pitch)</td></tr>
+            <tr><td><kbd>Alt</kbd> + <kbd>0</kbd> / <kbd>2</kbd>–<kbd>5</kbd></td><td>Set Target Octave: Auto or Oct 2–5</td></tr>
+            <tr><td><kbd>V</kbd></td><td>Switch Polyphonic Voice (Voice 1 ↑ / Voice 2 ↓)</td></tr>
+            <tr><td><kbd>Shift</kbd>+<kbd>F</kbd> / <kbd>Alt</kbd>+<kbd>B</kbd></td><td>Open Fingering/String or Barre popover</td></tr>
+            <tr><td><kbd>L</kbd> / <kbd>H</kbd> / <kbd>Shift</kbd>+<kbd>D</kbd></td><td>Toggle Slur, Natural Harmonic, or Dynamic popover</td></tr>
+            <tr><td><kbd>Shift</kbd>+<kbd>M</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Open Time Signature or Key Signature popover</td></tr>
+            <tr><td><kbd>N</kbd> / <kbd>Shift</kbd>+<kbd>N</kbd> / <kbd>Ctrl</kbd>+<kbd>Del</kbd></td><td>Insert bar after, insert bar before, or delete bar</td></tr>
+            <tr><td><kbd>←</kbd> / <kbd>→</kbd> / <kbd>Del</kbd></td><td>Navigate notes/measures or delete selected item</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo / Redo</td></tr>
+            <tr><td><kbd>Esc</kbd> / <kbd>F1</kbd></td><td>Toggle Write / Read Only mode, or open User Manual</td></tr>
+          </tbody>
+        </table>
+      }
+
+      @if (activeTab() === 'export') {
+        <section class="guide-section">
+          <h3>1. Classical Guitar Audio Preview, Count-In &amp; Reference Pitch</h3>
+          <ul>
+            <li><strong>Play / Stop &amp; Smooth Playhead:</strong> Click the Play button in the top transport bar to hear a synthesized nylon-string guitar preview with a smooth real-time sweep across the score. Stopping rewinds cleanly to Bar 1.</li>
+            <li><strong>Metronome, Tempo &amp; Count-In:</strong> Adjust tempo (30–240 BPM), toggle the audible click, or enable <strong>Count-In</strong> for a 1-measure beat countdown before playback starts.</li>
+            <li><strong>Concert Pitch Calibration:</strong> Click <strong>A4=440Hz</strong> in the top bar to switch between Standard (440 Hz), Verdi (432 Hz), Orchestral (442 Hz), or Baroque (415 Hz).</li>
+          </ul>
+        </section>
+
+        <section class="guide-section">
+          <h3>2. Saving Projects &amp; Vector Engraving Export</h3>
+          <ul>
+            <li><strong>Automatic Recovery:</strong> Every edit auto-saves locally in your browser so your score is preserved across reloads.</li>
+            <li><strong>File Menu:</strong> Start a blank score, open or save portable <code>.guitar.json</code> project files, print/export PDF, or export publication-ready <strong>SVG</strong> vectors and <strong>MEI 5.0 XML</strong>.</li>
+          </ul>
+        </section>
+      }
     </div>
   </div>
+</div>
 }
