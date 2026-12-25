@@ -61,35 +61,27 @@ export class ToolbarComponent {
   readonly tupletRatios: Array<{ ratio: TupletRatio; label: string; title: string }> = [
     { ratio: '3:2', label: '3', title: 'Triplet (3:2)' },
     { ratio: '5:4', label: '5', title: 'Quintuplet (5:4)' },
-    { ratio: '6:4', label: '6', title: 'Sextuplet (6:4)' },
   ];
 
   readonly pitchSteps: PitchStep[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
   readonly octaveOptions: Array<{ value: number | null; label: string; title: string }> = [
     { value: null, label: 'Auto', title: 'Auto Nearest Octave (Alt+0)' },
-    { value: 2, label: '2', title: 'Low Bass Octave E2–B2 (Alt+2)' },
-    { value: 3, label: '3', title: 'Mid-Low Octave C3–B3 (Alt+3)' },
-    { value: 4, label: '4', title: 'Mid-High Octave C4–B4 (Alt+4)' },
-    { value: 5, label: '5', title: 'High Octave C5–C6 (Alt+5)' },
+    { value: 2, label: 'C2', title: 'Octave 2 — Low Bass E2–B2 (Alt+2)' },
+    { value: 3, label: 'C3', title: 'Octave 3 — Mid-Low C3–B3 (Alt+3)' },
+    { value: 4, label: 'C4', title: 'Octave 4 — Mid-High C4–B4 (Alt+4)' },
+    { value: 5, label: 'C5', title: 'Octave 5 — High C5–C6 (Alt+5)' },
   ];
 
   constructor() {
     effect(() => {
       const write = this.store.writeMode();
       const drawerOpen = this.activeInspectorTab() !== null;
-      const rightOffset = !write ? '0px' : drawerOpen ? '284px' : '52px';
+      const rightOffset = !write ? '0px' : drawerOpen ? '300px' : '52px';
       document.documentElement.style.setProperty('--right-rail-w', rightOffset);
     });
   }
 
-  isCardCollapsed(id: string): boolean {
-    return !!this.collapsedCards()[id];
-  }
-
-  toggleCard(id: string): void {
-    this.collapsedCards.update((cur) => ({ ...cur, [id]: !cur[id] }));
-  }
   readonly lhFingers: LeftHandFinger[] = Array.of(0, 1, 2, 3, 4);
   readonly rhFingers: RightHandFinger[] = ['p', 'i', 'm', 'a', 'c'];
 
@@ -118,14 +110,9 @@ export class ToolbarComponent {
     { label: 'camp.', title: 'Campanella (Harp-Like Cross-String Ring)' },
     { label: 'pont.', title: 'Sul Ponticello (Metallic Near Bridge)' },
     { label: 'tasto', title: 'Sul Tasto (Warm Over Fingerboard)' },
-    { label: 'nat.', title: 'Naturale (Return to Normal Tone)' },
   ];
 
-  readonly positionMarks = [
-    'Pos. I', 'Pos. II', 'Pos. III', 'Pos. IV',
-    'Pos. V', 'Pos. VII', 'Pos. IX', 'Pos. XII',
-  ];
-
+  readonly positionMarks = ['Pos. I', 'Pos. II', 'Pos. III', 'Pos. IV', 'Pos. V', 'Pos. VII', 'Pos. IX', 'Pos. XII', 'Pos. XIV'];
   readonly tempoPresets = ['Adagio', 'Andante', 'Moderato', 'Allegro', 'Rit.', 'A tempo'];
   readonly dynamicPresets = ['pp', 'p', 'mp', 'mf', 'f', 'ff', 'sfz'];
   readonly rehearsalMarks = ['A', 'B', 'C', 'D'];
@@ -193,6 +180,8 @@ export class ToolbarComponent {
     return midi < minMidi || midi > maxMidi;
   }
 
+  isCardCollapsed(id: string): boolean { return !!this.collapsedCards()[id]; }
+  toggleCard(id: string): void { this.collapsedCards.update((cur) => ({ ...cur, [id]: !cur[id] })); }
   closeAllMenus(): void { this.fileMenuOpen.set(false); this.themeMenuOpen.set(false); this.audioSettingsOpen.set(false); }
   toggleLeftPanel(): void { this.leftCollapsed.update((v) => !v); }
   toggleInspectorTab(tab: Exclude<InspectorCategory, null>): void { this.activeInspectorTab.update((cur) => (cur === tab ? null : tab)); }

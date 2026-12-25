@@ -101,8 +101,8 @@
 @if (store.writeMode()) {
 <aside class="engraver-sidebar left-dock" [class.collapsed]="leftCollapsed()" aria-label="Note Entry Tools">
   <div class="sidebar-header">
-    @if (!leftCollapsed()) { <span class="sidebar-brand">Note Entry</span> }
-    <button class="panel-toggle-btn btn-tertiary" (click)="toggleLeftPanel()" [title]="leftCollapsed() ? 'Expand Note Entry Panel' : 'Collapse Note Entry Panel'">
+    @if (!leftCollapsed()) { <span class="sidebar-brand">Note Input</span> }
+    <button class="panel-toggle-btn btn-tertiary" (click)="toggleLeftPanel()" [title]="leftCollapsed() ? 'Expand Note Input Panel' : 'Collapse Note Input Panel'">
       <svg class="ui-icon" viewBox="0 0 24 24">
         @if (leftCollapsed()) { <path d="m9 18 6-6-6-6"/> } @else { <path d="m15 18-6-6 6-6"/> }
       </svg>
@@ -110,130 +110,109 @@
   </div>
   <div class="sidebar-scroll">
     <div [class]="leftCollapsed() ? 'collapsed-strip' : 'note-group-card'">
-      @if (!leftCollapsed()) { <div class="group-label">Rhythm &amp; Rests</div> }
-      <div [class]="leftCollapsed() ? 'collapsed-strip' : 'grid-4'">
-        @for (d of durations; track d.code) {
-          <button class="glyph-btn" [class.active]="store.activeDuration() === d.code" (click)="store.setDuration(d.code)" [title]="d.label + ' (' + d.shortcut + ')'">
-            <svg class="note-svg" viewBox="0 0 28 28">
-              @switch (d.code) {
-                @case ('1') { <ellipse cx="14" cy="16" rx="6.2" ry="4.1" fill="none" stroke="currentColor" stroke-width="2.1"/> }
-                @case ('2') { <ellipse cx="11.5" cy="20.5" rx="4.8" ry="3.3" transform="rotate(-20 11.5 20.5)" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 19.6V5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/> }
-                @case ('4') { <ellipse cx="11.5" cy="20.5" rx="4.9" ry="3.4" transform="rotate(-20 11.5 20.5)" fill="currentColor"/><path d="M16 20V5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/> }
-                @case ('8') { <ellipse cx="10.5" cy="21" rx="4.7" ry="3.2" transform="rotate(-20 10.5 21)" fill="currentColor"/><path d="M14.8 20.4V4.5c2.8 2 5.2 3.8 4.8 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/> }
-                @case ('16') { <ellipse cx="10.5" cy="21.5" rx="4.6" ry="3.1" transform="rotate(-20 10.5 21.5)" fill="currentColor"/><path d="M14.8 21V4c2.8 1.8 5.2 3.3 4.8 6.4M14.8 9.2c2.8 1.8 5.2 3.3 4.8 6.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/> }
-                @case ('32') { <ellipse cx="10.5" cy="22" rx="4.5" ry="3" transform="rotate(-20 10.5 22)" fill="currentColor"/><path d="M14.8 21.5V3.5c2.8 1.6 5.2 2.9 4.8 5.6M14.8 7.8c2.8 1.6 5.2 2.9 4.8 5.6M14.8 12.1c2.8 1.6 5.2 2.9 4.8 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/> }
-              }
-            </svg>
-          </button>
-        }
-        @if (!leftCollapsed()) {
-          <button class="glyph-btn" [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">
-            <svg class="note-svg" viewBox="0 0 28 28"><ellipse cx="10.5" cy="20.5" rx="4.6" ry="3.1" transform="rotate(-20 10.5 20.5)" fill="currentColor"/><path d="M14.8 20V5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="20.5" cy="20.5" r="2.2" fill="currentColor"/></svg>
-          </button>
-          <button class="glyph-btn" (click)="store.insertRest()" [title]="'Insert ' + activeDurationLabel() + ' Rest (Space)'">
-            <svg class="note-svg" viewBox="0 0 28 28">
-              @switch (store.activeDuration()) {
-                @case ('1') { <line x1="6" y1="11" x2="22" y2="11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="10" y="11" width="8" height="4.6" fill="currentColor"/> }
-                @case ('2') { <rect x="10" y="12.4" width="8" height="4.6" fill="currentColor"/><line x1="6" y1="17" x2="22" y2="17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/> }
-                @case ('4') { <path d="M12 5l4.5 4.8-4.5 4.6 4.5 4.6c-2.8.6-5 2.2-3.8 4.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/> }
-                @case ('8') { <circle cx="11" cy="10" r="2.3" fill="currentColor"/><path d="M12.2 11.4c2.2.7 4.2-.4 5.3-2L13.2 22.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/> }
-                @case ('16') { <circle cx="11.8" cy="8.2" r="2.1" fill="currentColor"/><circle cx="10.4" cy="14" r="2.1" fill="currentColor"/><path d="M12.8 9.5c2 .6 3.8-.3 4.8-1.7M11.4 15.3c2 .6 3.8-.3 4.8-1.7M17.6 7.8 13 23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/> }
-                @case ('32') { <circle cx="12.4" cy="6.5" r="1.9" fill="currentColor"/><circle cx="11.2" cy="11.5" r="1.9" fill="currentColor"/><circle cx="10" cy="16.5" r="1.9" fill="currentColor"/><path d="M13.3 7.6c1.8.5 3.4-.2 4.3-1.5M12.1 12.6c1.8.5 3.4-.2 4.3-1.5M10.9 17.6c1.8.5 3.4-.2 4.3-1.5M17.6 6.1 13.1 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/> }
-              }
-            </svg>
-          </button>
-          <button class="glyph-btn btn-tertiary" (click)="store.deleteSelected(true)" title="Delete Selected Note or Symbol (Del/Backspace)">
-            <svg class="note-svg" viewBox="0 0 28 28"><path d="M23 6H10l-6 8 6 8h13a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM19.5 11l-6 6M13.5 11l6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          @for (tup of tupletRatios; track tup.ratio) {
-            <button class="glyph-btn" (click)="store.toggleTuplet(tup.ratio)" [title]="tup.title">
-              <svg class="note-svg" viewBox="0 0 28 28">
-                <text x="14" y="8.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">{{ tup.label }}</text>
-                <line x1="10.2" y1="11.5" x2="21.2" y2="11.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
-                <line x1="10.2" y1="11.5" x2="10.2" y2="21.5" stroke="currentColor" stroke-width="1.7"/>
-                <line x1="21.2" y1="11.5" x2="21.2" y2="21.5" stroke="currentColor" stroke-width="1.7"/>
-                <ellipse cx="7.6" cy="22" rx="3.2" ry="2.2" transform="rotate(-20 7.6 22)" fill="currentColor"/>
-                <ellipse cx="18.6" cy="22" rx="3.2" ry="2.2" transform="rotate(-20 18.6 22)" fill="currentColor"/>
+      @if (!leftCollapsed()) {
+        <button type="button" class="card-header-btn" (click)="toggleCard('rhythm')">
+          <span>Rhythm &amp; Tuplets</span>
+          <span>{{ isCardCollapsed('rhythm') ? '+' : '−' }}</span>
+        </button>
+      }
+      @if (leftCollapsed() || !isCardCollapsed('rhythm')) {
+        <div [class]="leftCollapsed() ? 'collapsed-strip' : 'dtrack t6'">
+          @for (d of durations; track d.code) {
+            <button class="glyph-btn" [class.active]="store.activeDuration() === d.code" (click)="store.setDuration(d.code)" [title]="d.label + ' (' + d.shortcut + ')'">
+              <svg class="rhythm-svg" viewBox="0 0 24 24">
+                @switch (d.code) {
+                  @case ('1') { <ellipse cx="12" cy="13.5" rx="6" ry="3.8"/> }
+                  @case ('2') { <ellipse cx="9.8" cy="17.5" rx="4.5" ry="3.1" transform="rotate(-20 9.8 17.5)"/><path d="M14 16.5V3.5"/> }
+                  @case ('4') { <ellipse cx="9.8" cy="17.5" rx="4.6" ry="3.2" transform="rotate(-20 9.8 17.5)" fill="currentColor" stroke="none"/><path d="M14 17V3.5"/> }
+                  @case ('8') { <ellipse cx="9" cy="18" rx="4.4" ry="3" transform="rotate(-20 9 18)" fill="currentColor" stroke="none"/><path d="M13 17.5V3.5c2.7 1.7 5 3.3 4.5 6.8"/> }
+                  @case ('16') { <ellipse cx="9" cy="18.5" rx="4.2" ry="2.9" transform="rotate(-20 9 18.5)" fill="currentColor" stroke="none"/><path d="M13 18V3c2.7 1.5 5 2.8 4.5 5.8M13 7.8c2.7 1.5 5 2.8 4.5 5.8"/> }
+                  @case ('32') { <ellipse cx="9" cy="19" rx="4" ry="2.7" transform="rotate(-20 9 19)" fill="currentColor" stroke="none"/><path d="M13 18.5V2.5c2.7 1.4 5 2.5 4.5 5M13 6.6c2.7 1.4 5 2.5 4.5 5M13 10.7c2.7 1.4 5 2.5 4.5 5"/> }
+                }
               </svg>
             </button>
           }
+        </div>
+        @if (!leftCollapsed()) {
+          <div class="dtrack t5">
+            <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">
+              <svg class="rhythm-svg" viewBox="0 0 24 24"><ellipse cx="9" cy="17.5" rx="4.3" ry="3" transform="rotate(-20 9 17.5)" fill="currentColor" stroke="none"/><path d="M13 17V3.5"/><circle cx="18.2" cy="17.5" r="2" fill="currentColor" stroke="none"/></svg>
+            </button>
+            <button (click)="store.insertRest()" [title]="'Insert ' + activeDurationLabel() + ' Rest (Space)'">
+              <svg class="rhythm-svg" viewBox="0 0 24 24">
+                @switch (store.activeDuration()) {
+                  @case ('1') { <line x1="4" y1="8.5" x2="20" y2="8.5"/><rect x="8" y="8.5" width="8" height="4.5" fill="currentColor" stroke="none"/> }
+                  @case ('2') { <rect x="8" y="10" width="8" height="4.5" fill="currentColor" stroke="none"/><line x1="4" y1="14.5" x2="20" y2="14.5"/> }
+                  @case ('4') { <path d="M10 4l4.2 4.3-4.2 4 4.2 4c-2.5.5-4.5 1.9-3.4 3.8"/> }
+                  @case ('8') { <circle cx="9.5" cy="8.2" r="2.1" fill="currentColor" stroke="none"/><path d="M10.5 9.5c2.1.6 3.8-.3 4.8-1.7L11.4 19.5"/> }
+                  @case ('16') { <circle cx="10" cy="6.8" r="1.9" fill="currentColor" stroke="none"/><circle cx="8.8" cy="12" r="1.9" fill="currentColor" stroke="none"/><path d="M11 8c1.9.5 3.3-.3 4.1-1.5M9.8 13.2c1.9.5 3.3-.3 4.1-1.5M15.2 6.5 11.2 20"/> }
+                  @case ('32') { <circle cx="10.5" cy="5.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="9.5" cy="9.6" r="1.7" fill="currentColor" stroke="none"/><circle cx="8.5" cy="14" r="1.7" fill="currentColor" stroke="none"/><path d="M11.4 6.2c1.7.4 3-.2 3.8-1.3M10.4 10.6c1.7.4 3-.2 3.8-1.3M9.4 15c1.7.4 3-.2 3.8-1.3M15.2 5 11.3 20.5"/> }
+                }
+              </svg>
+            </button>
+            <button (click)="store.toggleTuplet('3:2')" title="Triplet (3:2)">3</button>
+            <button (click)="store.toggleTuplet('5:4')" title="Quintuplet (5:4)">5</button>
+            <button (click)="store.deleteSelected(true)" title="Delete Selected Note or Symbol (Del/Backspace)">
+              <svg class="note-svg" viewBox="0 0 24 24"><path d="M20 6H9l-5 6 5 6h11a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM16 10l-4 4M12 10l4 4"/></svg>
+            </button>
+          </div>
         }
-      </div>
+      }
     </div>
     @if (!leftCollapsed()) {
       <div class="note-group-card">
-        <div class="group-label">Pitch, Accidental &amp; Octave</div>
-        <div class="pill-grid-5">
-          <button class="glyph-btn" [class.active]="store.activeAccidental() === -2" (click)="store.setAccidental(-2)" title="Double Flat (𝄫)"><span class="sym-acc">𝄫</span></button>
-          <button class="glyph-btn" [class.active]="store.activeAccidental() === -1" (click)="store.setAccidental(-1)" title="Flat (-)"><span class="sym-acc">♭</span></button>
-          <button class="glyph-btn" [class.active]="store.activeAccidental() === 0" (click)="store.setAccidental(0)" title="Natural (0)"><span class="sym-acc">♮</span></button>
-          <button class="glyph-btn" [class.active]="store.activeAccidental() === 1" (click)="store.setAccidental(1)" title="Sharp (=)"><span class="sym-acc">♯</span></button>
-          <button class="glyph-btn" [class.active]="store.activeAccidental() === 2" (click)="store.setAccidental(2)" title="Double Sharp (𝄪)">
-            <svg class="note-svg" viewBox="0 0 28 28">
-              <path d="M8 8l12 12M20 8L8 20" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
-              <rect x="6.5" y="6.5" width="4" height="4" fill="currentColor"/>
-              <rect x="17.5" y="6.5" width="4" height="4" fill="currentColor"/>
-              <rect x="6.5" y="17.5" width="4" height="4" fill="currentColor"/>
-              <rect x="17.5" y="17.5" width="4" height="4" fill="currentColor"/>
-            </svg>
-          </button>
-        </div>
-
-        <div class="grid-4">
-          @for (step of pitchSteps; track step) {
-            <button
-              class="pitch-btn"
-              [class.out-of-range]="isStepOutOfGuitarRange(step)"
-              (click)="store.insertPitch(step, $event.shiftKey)"
-              [title]="'Enter ' + step + getPitchOctaveTag(step) + ' (Key ' + step + ', Shift+Click to stack chord)'"
-            >
-              <span>{{ step }}</span>
-              <span class="pitch-sub">{{ getPitchOctaveTag(step) }}</span>
+        <button type="button" class="card-header-btn" (click)="toggleCard('pitch')">
+          <span>Accidentals &amp; Step Pitch</span>
+          <span>{{ isCardCollapsed('pitch') ? '+' : '−' }}</span>
+        </button>
+        @if (!isCardCollapsed('pitch')) {
+          <div class="dtrack t5">
+            <button [class.active]="store.activeAccidental() === -2" (click)="store.setAccidental(-2)" title="Double Flat (𝄫)"><span class="sym-acc">𝄫</span></button>
+            <button [class.active]="store.activeAccidental() === -1" (click)="store.setAccidental(-1)" title="Flat (-)"><span class="sym-acc">♭</span></button>
+            <button [class.active]="store.activeAccidental() === 0" (click)="store.setAccidental(0)" title="Natural (0)"><span class="sym-acc">♮</span></button>
+            <button [class.active]="store.activeAccidental() === 1" (click)="store.setAccidental(1)" title="Sharp (=)"><span class="sym-acc">♯</span></button>
+            <button [class.active]="store.activeAccidental() === 2" (click)="store.setAccidental(2)" title="Double Sharp (𝄪)">
+              <svg class="note-svg" viewBox="0 0 24 24">
+                <path d="M7.5 7.5l9 9M16.5 7.5l-9 9" stroke-width="1.6"/>
+                <path d="M6.5 6.5h2.4v2.4H6.5zM15.1 6.5h2.4v2.4h-2.4zM6.5 15.1h2.4v2.4H6.5zM15.1 15.1h2.4v2.4h-2.4z" fill="currentColor" stroke="none"/>
+              </svg>
             </button>
-          }
-        </div>
+          </div>
 
-        <div class="pill-grid-5" role="radiogroup" aria-label="Target Octave">
-          @for (oct of octaveOptions; track oct.label) {
-            <button
-              role="radio"
-              [attr.aria-checked]="store.preferredOctave() === oct.value"
-              [class.active]="store.preferredOctave() === oct.value"
-              (click)="store.setPreferredOctave(oct.value)"
-              [title]="oct.title"
-            >{{ oct.label }}</button>
-          }
-        </div>
-        <div class="row-2">
-          <button class="btn-tertiary" (click)="store.transposeSelected('octaveDown')" title="Shift Selected Note -1 Octave (Shift+↓)">- 8va</button>
-          <button class="btn-tertiary" (click)="store.transposeSelected('octaveUp')" title="Shift Selected Note +1 Octave (Shift+↑)">+ 8va</button>
-        </div>
+          <div class="dtrack t4 pitch-grid">
+            @for (step of pitchSteps; track step) {
+              <button class="pitch-btn" [class.out-of-range]="isStepOutOfGuitarRange(step)" (click)="store.insertPitch(step, $event.shiftKey)" [title]="'Enter ' + step + getPitchOctaveTag(step) + ' (Key ' + step + ', Shift+Click to stack chord)'">
+                <span>{{ step }}</span>
+                <span class="pitch-sub">{{ getPitchOctaveTag(step) }}</span>
+              </button>
+            }
+            <button (click)="store.insertPitch('E', true)" title="Stack Chord Note (Shift+A–G)">
+              <svg class="note-svg" viewBox="0 0 24 24">
+                <path d="M12 6v12M6 12h12" stroke-width="1.7"/>
+              </svg>
+            </button>
+          </div>
+        }
       </div>
 
       <div class="note-group-card">
-        <div class="group-label">Polyphonic Voice (Key V)</div>
-        <div class="row-2" role="radiogroup" aria-label="Polyphonic Voice">
-          <button
-            role="radio"
-            [attr.aria-checked]="store.caret().voiceNumber === 1"
-            [class.active]="store.caret().voiceNumber === 1"
-            (click)="store.setVoice(1)"
-            title="Voice 1 — Upper Melody Stems Up (Key V)"
-          >
-            <svg class="voice-svg" viewBox="0 0 24 24"><ellipse cx="7" cy="17" rx="3.4" ry="2.4" transform="rotate(-20 7 17)" fill="currentColor"/><path d="M10.1 16.5V6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="17.5" y="16" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">1</text></svg>
-            <span>V1</span>
-          </button>
-          <button
-            role="radio"
-            [attr.aria-checked]="store.caret().voiceNumber === 2"
-            [class.active]="store.caret().voiceNumber === 2"
-            (click)="store.setVoice(2)"
-            title="Voice 2 — Lower Bass Stems Down (Key V)"
-          >
-            <svg class="voice-svg" viewBox="0 0 24 24"><ellipse cx="9.5" cy="7.5" rx="3.4" ry="2.4" transform="rotate(-20 9.5 7.5)" fill="currentColor"/><path d="M6.4 8v10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><text x="17.5" y="16" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">2</text></svg>
-            <span>V2</span>
-          </button>
-        </div>
+        <button type="button" class="card-header-btn" (click)="toggleCard('voice')">
+          <span>Register &amp; Polyphonic Voice</span>
+          <span>{{ isCardCollapsed('voice') ? '+' : '−' }}</span>
+        </button>
+        @if (!isCardCollapsed('voice')) {
+          <div class="dtrack t5" role="radiogroup" aria-label="Target Octave">
+            @for (oct of octaveOptions; track oct.label) {
+              <button class="text-pad" role="radio" [attr.aria-checked]="store.preferredOctave() === oct.value" [class.active]="store.preferredOctave() === oct.value" (click)="store.setPreferredOctave(oct.value)" [title]="oct.title">{{ oct.label }}</button>
+            }
+          </div>
+          <div class="dtrack t4">
+            <button class="text-pad" (click)="store.transposeSelected('octaveDown')" title="Shift Selected Note -1 Octave (Shift+↓)">−8va</button>
+            <button class="text-pad" (click)="store.transposeSelected('octaveUp')" title="Shift Selected Note +1 Octave (Shift+↑)">+8va</button>
+            <button class="text-pad" [class.active]="store.caret().voiceNumber === 1" (click)="store.setVoice(1)" title="Voice 1 — Upper Melody Stems Up (Key V)">V1 ↑</button>
+            <button class="text-pad" [class.active]="store.caret().voiceNumber === 2" (click)="store.setVoice(2)" title="Voice 2 — Lower Bass Stems Down (Key V)">V2 ↓</button>
+          </div>
+        }
       </div>
     }
   </div>
@@ -242,13 +221,13 @@
 <aside class="right-studio-dock" aria-label="Classical Guitar Inspector">
   <nav class="inspector-rail" aria-label="Inspector Categories">
     <button class="rail-btn" [class.active]="activeInspectorTab() === 'guitar'" (click)="toggleInspectorTab('guitar')" title="Classical Guitar Techniques, Fingering, Barre & Strings">
-      <span class="sym-lg">①</span>
+      <svg class="note-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><text x="12" y="15.8" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none">1</text></svg>
     </button>
     <button class="rail-btn" [class.active]="activeInspectorTab() === 'articulations'" (click)="toggleInspectorTab('articulations')" title="Articulations, Ornaments, Tremolo & Tempo">
-      <svg class="note-svg" viewBox="0 0 24 24"><path d="M4 16c3-7 13-7 16 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="15" r="2" fill="currentColor"/></svg>
+      <svg class="note-svg" viewBox="0 0 24 24"><path d="M4 16c3-7 13-7 16 0"/><circle cx="12" cy="15" r="1.9" fill="currentColor" stroke="none"/></svg>
     </button>
     <button class="rail-btn" [class.active]="activeInspectorTab() === 'measures'" (click)="toggleInspectorTab('measures')" title="Measures, Barlines, Dynamics & Rehearsal Marks">
-      <svg class="note-svg" viewBox="0 0 24 24"><circle cx="6" cy="9" r="1.7" fill="currentColor"/><circle cx="6" cy="15" r="1.7" fill="currentColor"/><line x1="11" y1="4" x2="11" y2="20" stroke="currentColor" stroke-width="1.8"/><line x1="16" y1="4" x2="16" y2="20" stroke="currentColor" stroke-width="3.2"/></svg>
+      <svg class="note-svg" viewBox="0 0 24 24"><circle cx="6" cy="9" r="1.7" fill="currentColor" stroke="none"/><circle cx="6" cy="15" r="1.7" fill="currentColor" stroke="none"/><line x1="11" y1="4" x2="11" y2="20" stroke-width="1.6"/><line x1="16" y1="4" x2="16" y2="20" stroke-width="3"/></svg>
     </button>
     <button class="rail-btn" [class.active]="activeInspectorTab() === 'layout'" (click)="toggleInspectorTab('layout')" title="Measure Numbers, Page Numbers & Guitar Tunings">
       <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -274,19 +253,19 @@
         @if (activeInspectorTab() === 'guitar') {
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('lh-rh')">
-              <span>Left &amp; Right Hand Fingering</span>
+              <span>Fingering (LH &amp; RH)</span>
               <span>{{ isCardCollapsed('lh-rh') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('lh-rh')) {
-              <div class="grid-4">
+              <div class="dtrack t6">
                 @for (lh of lhFingers; track lh) {
                   <button class="finger-btn" (click)="store.applyFingeringPopover(String(lh))" [title]="'Left-Hand Finger ' + lh">{{ lh }}</button>
                 }
-                <button class="glyph-btn" (click)="store.popoverMode.set('fingering')" title="Custom Fingering & Guide-Finger Popover (Shift+F)">
-                  <svg class="note-svg" viewBox="0 0 28 24"><path d="M4 13h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><text x="19" y="16" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">1</text></svg>
-                </button>
+                <button class="finger-btn" (click)="store.popoverMode.set('fingering')" title="Custom Fingering & Guide-Finger Popover (Shift+F)">−1</button>
+              </div>
+              <div class="dtrack t5">
                 @for (rh of rhFingers; track rh) {
-                  <button class="finger-btn" (click)="store.applyFingeringPopover(rh)" [title]="'Right-Hand Finger ' + rh"><i>{{ rh }}</i></button>
+                  <button class="rh-btn" (click)="store.applyFingeringPopover(rh)" [title]="'Right-Hand Finger ' + rh">{{ rh }}</button>
                 }
               </div>
             }
@@ -294,127 +273,100 @@
 
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('strings')">
-              <span>Strings ①–⑥ &amp; Shift</span>
+              <span>Guitar Strings</span>
               <span>{{ isCardCollapsed('strings') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('strings')) {
-              <div class="grid-4">
+              <div class="dtrack t6">
                 @for (s of stringMarks; track s.num) {
-                  <button class="string-btn" (click)="store.applyFingeringPopover('s' + s.num)" [title]="'Assign String ' + s.badge + ' (' + s.note + ')'">{{ s.badge }}</button>
+                  <button (click)="store.applyFingeringPopover('s' + s.num)" [title]="'Assign String ' + s.num + ' (' + s.note + ')'">
+                    <svg class="note-svg" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="8.6"/>
+                      <text x="12" y="15.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="currentColor" stroke="none">{{ s.num }}</text>
+                    </svg>
+                  </button>
                 }
               </div>
-              <div class="row-2">
-                <button (click)="store.shiftSelectedString(1)" title="Move Note to Lower String (Ctrl+↓)">String ↓</button>
-                <button class="btn-tertiary" (click)="store.applyFingeringPopover('s0')" title="Clear String Mark">Clear ①–⑥</button>
+              <div class="dtrack t1">
+                <button class="text-pad" (click)="store.applyFingeringPopover('s0')" title="Clear String Mark">Clear String</button>
               </div>
             }
           </div>
-
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('barres')">
-              <span>Barres &amp; Capo</span>
+              <span>Barres, Slurs &amp; Harmonics</span>
               <span>{{ isCardCollapsed('barres') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('barres')) {
-              <div class="grid-4">
-                <button class="glyph-btn" (click)="store.popoverMode.set('barre')" title="Full Barre Popover (Alt+B)"><span class="sym">B V</span></button>
-                <button class="glyph-btn" (click)="store.applyBarrePopover('1/2 V, 2')" title="Quick Half-Barre ½B V"><span class="sym">½B V</span></button>
-                <button class="glyph-btn" (click)="store.toggleTechniqueText('c.B')" title="Hinged / Pivot Barre (c.B)"><span class="sym">c.B</span></button>
-                <button class="glyph-btn" (click)="store.toggleTechniqueText('Capo II')" title="Capo Fret II"><span class="sym">Capo</span></button>
-              </div>
-            }
-          </div>
-          <div class="note-group-card">
-            <button type="button" class="card-header-btn" (click)="toggleCard('slurs')">
-              <span>Slurs, Harmonics &amp; Resonance</span>
-              <span>{{ isCardCollapsed('slurs') ? '+' : '−' }}</span>
-            </button>
-            @if (!isCardCollapsed('slurs')) {
-              <div class="grid-4">
-                <button class="glyph-btn" (click)="store.toggleSlurToNext()" title="Slur / Hammer-on / Pull-off (Key L)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M3 16c4.5-8 13.5-8 18 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleTieToNext()" title="Tie to Next Identical Pitch (‿)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M3 10c4.5 8 13.5 8 18 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleHarmonic('natural')" title="Natural Harmonic Diamond (Key H)"><svg class="note-svg" viewBox="0 0 24 24"><polygon points="12,5 19,12 12,19 5,12" fill="none" stroke="currentColor" stroke-width="2.1"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleHarmonic('artificial')" title="Artificial Harmonic (◇ +12)"><svg class="note-svg" viewBox="0 0 24 24"><polygon points="9,6 15,12 9,18 3,12" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleArpeggio()" title="Arpeggio Chord Roll Wave"><svg class="note-svg" viewBox="0 0 24 24"><path d="M12 3c-2.5 2-2.5 4 0 6s2.5 4 0 6-2.5 4 0 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleGlissToNext()" title="Glissando / Arrastre Slide"><svg class="note-svg" viewBox="0 0 24 24"><line x1="4" y1="19" x2="20" y2="5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleLetRing()" title="Let Ring / Laissez Vibrer (l.v.)"><svg class="note-svg" viewBox="0 0 28 24"><text x="14" y="13" text-anchor="middle" font-size="11" font-style="italic" font-weight="600" fill="currentColor">l.v.</text><path d="M6 16c4 4 12 4 16 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleVibrato()" title="Vibrato Wave"><svg class="note-svg" viewBox="0 0 28 24"><path d="M3 12c2.5-4 4.5-4 7 0s4.5 4 7 0 4.5-4 7 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>
+              <div class="dtrack t4">
+                <button (click)="store.popoverMode.set('barre')" title="Full Barre Popover (Alt+B)"><span class="sym">BV</span></button>
+                <button (click)="store.applyBarrePopover('1/2 V, 2')" title="Quick Half-Barre ½B V"><span class="sym">½BV</span></button>
+                <button (click)="store.toggleTechniqueText('c.B')" title="Hinged / Pivot Barre (c.B)"><i class="sym">c.B</i></button>
+                <button (click)="store.toggleTechniqueText('Capo II')" title="Capo Fret II"><span class="sym">Capo</span></button>
+                <button (click)="store.toggleSlurToNext()" title="Slur / Hammer-on / Pull-off (Key L)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M4 15c4-7 12-7 16 0"/></svg></button>
+                <button (click)="store.toggleTieToNext()" title="Tie to Next Identical Pitch (‿)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M4 9c4 7 12 7 16 0"/></svg></button>
+                <button (click)="store.toggleHarmonic('natural')" title="Natural Harmonic Diamond (Key H)"><svg class="note-svg" viewBox="0 0 24 24"><polygon points="12,5 19,12 12,19 5,12"/></svg></button>
+                <button (click)="store.toggleHarmonic('artificial')" title="Artificial Harmonic (◇ +12)"><svg class="note-svg" viewBox="0 0 24 24"><polygon points="9,6 15,12 9,18 3,12"/><circle cx="19" cy="12" r="2" fill="currentColor" stroke="none"/></svg></button>
+                <button (click)="store.toggleArpeggio()" title="Arpeggio Chord Roll Wave"><svg class="note-svg" viewBox="0 0 24 24"><path d="M12 3c-2.5 2-2.5 4 0 6s2.5 4 0 6-2.5 4 0 6"/></svg></button>
+                <button (click)="store.toggleGlissToNext()" title="Glissando / Arrastre Slide"><svg class="note-svg" viewBox="0 0 24 24"><line x1="4" y1="19" x2="20" y2="5"/></svg></button>
+                <button (click)="store.toggleLetRing()" title="Let Ring / Laissez Vibrer (l.v.)"><i class="sym">l.v.</i></button>
+                <button (click)="store.toggleVibrato()" title="Vibrato Wave"><svg class="note-svg" viewBox="0 0 24 24"><path d="M3 12c2.5-4 4.5-4 7 0s4.5 4 7 0 4.5-4 7 0"/></svg></button>
               </div>
             }
           </div>
 
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('strokes')">
-              <span>Strokes &amp; Timbre</span>
+              <span>Timbre &amp; Position</span>
               <span>{{ isCardCollapsed('strokes') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('strokes')) {
-              <div class="grid-2">
+              <div class="dtrack t3">
                 @for (st of strokeTechniques; track st.label) {
-                  <button (click)="store.toggleTechniqueText(st.label)" [title]="st.title">{{ st.label }}</button>
+                  <button class="text-pad" (click)="store.toggleTechniqueText(st.label)" [title]="st.title"><span class="rh-btn">{{ st.label }}</span></button>
                 }
               </div>
-            }
-          </div>
-
-          <div class="note-group-card">
-            <button type="button" class="card-header-btn" (click)="toggleCard('positions')">
-              <span>Fingerboard Positions</span>
-              <span>{{ isCardCollapsed('positions') ? '+' : '−' }}</span>
-            </button>
-            @if (!isCardCollapsed('positions')) {
-              <div class="grid-2">
+              <div class="dtrack t3">
                 @for (pos of positionMarks; track pos) {
-                  <button (click)="store.toggleTechniqueText(pos)" [title]="'Neck Position: ' + pos">{{ pos }}</button>
+                  <button class="text-pad" (click)="store.toggleTechniqueText(pos)" [title]="'Neck Position: ' + pos">{{ pos }}</button>
                 }
               </div>
             }
           </div>
         }
-
         @if (activeInspectorTab() === 'articulations') {
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('artics')">
-              <span>Articulations &amp; Snap Pizzicato</span>
+              <span>Articulations &amp; Ornaments</span>
               <span>{{ isCardCollapsed('artics') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('artics')) {
-              <div class="grid-4">
-                <button class="glyph-btn" (click)="store.toggleArticulation('stacc')" title="Staccato"><svg class="note-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.8" fill="currentColor"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleArticulation('acc')" title="Accent / Apoyando"><svg class="note-svg" viewBox="0 0 24 24"><path d="M5 7l14 5-14 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleArticulation('ten')" title="Tenuto"><svg class="note-svg" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleArticulation('marc')" title="Marcato"><svg class="note-svg" viewBox="0 0 24 24"><path d="M7 18l5-12 5 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleArticulation('snap')" title="Bartók Snap Pizzicato"><svg class="note-svg" viewBox="0 0 24 24"><circle cx="12" cy="13" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="3" x2="12" y2="12" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleFermata()" title="Fermata Pause (𝄐)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M3 16c3.5-7.5 14.5-7.5 18 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="15" r="2.2" fill="currentColor"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleGraceNote()" title="Acciaccatura Grace Note"><svg class="note-svg" viewBox="0 0 24 24"><ellipse cx="9" cy="17" rx="3.4" ry="2.5" transform="rotate(-18 9 17)" fill="currentColor"/><path d="M12 16.5V6c2 1.5 3.6 2.8 3.4 5.2M7 12l8-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-                <button class="glyph-btn" (click)="store.toggleTremolo('3')" title="Classical 3-Beam Tremolo"><svg class="note-svg" viewBox="0 0 24 24"><path d="M7 9l10-3M7 13l10-3M7 17l10-3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>
+              <div class="dtrack t6">
+                <button (click)="store.toggleArticulation('stacc')" title="Staccato"><svg class="note-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></svg></button>
+                <button (click)="store.toggleArticulation('acc')" title="Accent / Apoyando"><svg class="note-svg" viewBox="0 0 24 24"><path d="M5 7l14 5-14 5"/></svg></button>
+                <button (click)="store.toggleArticulation('ten')" title="Tenuto"><svg class="note-svg" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                <button (click)="store.toggleArticulation('marc')" title="Marcato"><svg class="note-svg" viewBox="0 0 24 24"><path d="M7 18l5-12 5 12"/></svg></button>
+                <button (click)="store.toggleArticulation('snap')" title="Bartók Snap Pizzicato"><svg class="note-svg" viewBox="0 0 24 24"><circle cx="12" cy="13" r="5"/><line x1="12" y1="3" x2="12" y2="12"/></svg></button>
+                <button (click)="store.toggleFermata()" title="Fermata Pause (𝄐)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M3 16c3.5-7.5 14.5-7.5 18 0"/><circle cx="12" cy="15" r="2" fill="currentColor" stroke="none"/></svg></button>
+                <button (click)="store.toggleGraceNote()" title="Acciaccatura Grace Note"><svg class="note-svg" viewBox="0 0 24 24"><ellipse cx="9" cy="17" rx="3.2" ry="2.3" transform="rotate(-18 9 17)" fill="currentColor" stroke="none"/><path d="M12 16.5V6c2 1.5 3.6 2.8 3.4 5.2M7 12l8-5"/></svg></button>
+                <button (click)="store.toggleTremolo('3')" title="Classical 3-Beam Tremolo"><svg class="note-svg" viewBox="0 0 24 24"><path d="M7 9l10-3M7 13l10-3M7 17l10-3"/></svg></button>
+                <button (click)="store.toggleOrnament('trill')" title="Trill (tr~~~)"><i class="sym">tr</i></button>
+                <button (click)="store.toggleOrnament('mordent')" title="Mordent"><svg class="note-svg" viewBox="0 0 24 24"><path d="M3 13l4-4 4 4 4-4 4 4"/><line x1="11" y1="4" x2="11" y2="19"/></svg></button>
+                <button (click)="store.toggleOrnament('turn')" title="Turn"><svg class="note-svg" viewBox="0 0 24 24"><path d="M4 15c0-4 4-6 8-3s8 1 8-3"/></svg></button>
+                <button (click)="store.toggleBreathAfter()" title="Breath / Caesura Mark"><svg class="note-svg" viewBox="0 0 24 24"><path d="M13 6c1.5 3 1.5 6-1.5 9"/></svg></button>
               </div>
             }
           </div>
 
           <div class="note-group-card">
-            <button type="button" class="card-header-btn" (click)="toggleCard('ornaments')">
-              <span>Ornaments &amp; Tempo</span>
-              <span>{{ isCardCollapsed('ornaments') ? '+' : '−' }}</span>
+            <button type="button" class="card-header-btn" (click)="toggleCard('tempo')">
+              <span>Tempo Markings</span>
+              <span>{{ isCardCollapsed('tempo') ? '+' : '−' }}</span>
             </button>
-            @if (!isCardCollapsed('ornaments')) {
-              <div class="grid-4">
-                @for (orn of ornaments; track orn.code) {
-                  <button class="glyph-btn" (click)="store.toggleOrnament(orn.code)" [title]="orn.label">
-                    <svg class="note-svg" viewBox="0 0 28 24">
-                      @switch (orn.code) {
-                        @case ('trill') { <text x="8" y="16" font-size="13" font-style="italic" font-weight="700" fill="currentColor">tr</text><path d="M16 12c2-3 3.5-3 5.5 0s3.5 3 5.5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/> }
-                        @case ('mordent') { <path d="M3 13l4-4 4 4 4-4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="13" y1="4" x2="13" y2="19" stroke="currentColor" stroke-width="1.8"/> }
-                        @case ('turn') { <path d="M4 15c0-4 4-6 8-3s8 1 8-3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/> }
-                      }
-                    </svg>
-                  </button>
-                }
-                <button class="glyph-btn" (click)="store.toggleBreathAfter()" title="Breath / Caesura Mark"><svg class="note-svg" viewBox="0 0 24 24"><path d="M13 6c1.5 3 1.5 6-1.5 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-              </div>
-              <div class="grid-2">
+            @if (!isCardCollapsed('tempo')) {
+              <div class="dtrack t2">
                 @for (tp of tempoPresets; track tp) {
-                  <button (click)="store.setMeasureTempoText(tp)" [title]="'Tempo Text: ' + tp">{{ tp }}</button>
+                  <button class="text-pad" (click)="store.setMeasureTempoText(tp)" [title]="'Tempo Text: ' + tp">{{ tp }}</button>
                 }
               </div>
             }
@@ -427,62 +379,61 @@
               <span>{{ isCardCollapsed('measures') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('measures')) {
-              <div class="row-2">
-                <button (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Shift+N)">+ Bar Before</button>
-                <button (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (N)">+ Bar After</button>
+              <div class="dtrack t2">
+                <button class="text-pad" (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Shift+N)">+ Bar Before</button>
+                <button class="text-pad" (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (N)">+ Bar After</button>
+                <button class="text-pad" (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">Delete Bar</button>
+                <button (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)"><svg class="note-svg" viewBox="0 0 24 24"><line x1="7" y1="4" x2="7" y2="20" stroke-width="3"/><line x1="11.5" y1="4" x2="11.5" y2="20" stroke-width="1.5"/><circle cx="16" cy="9.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="1.6" fill="currentColor" stroke="none"/></svg></button>
               </div>
-              <div class="row-2">
-                <button class="btn-tertiary" (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">Delete Bar</button>
-                <button (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)">Repeat |:</button>
+              <div class="dtrack t5">
+                <button [class.active]="store.selectedMeasureRightBarline() === 'single'" (click)="store.setRightBarline('single')" title="Single Barline"><svg class="note-svg" viewBox="0 0 24 24"><line x1="12" y1="4" x2="12" y2="20" stroke-width="1.7"/></svg></button>
+                <button [class.active]="store.selectedMeasureRightBarline() === 'dbl'" (click)="store.setRightBarline('dbl')" title="Double Barline"><svg class="note-svg" viewBox="0 0 24 24"><line x1="9.5" y1="4" x2="9.5" y2="20" stroke-width="1.5"/><line x1="14.5" y1="4" x2="14.5" y2="20" stroke-width="1.5"/></svg></button>
+                <button [class.active]="store.selectedMeasureRightBarline() === 'end'" (click)="store.setRightBarline('end')" title="Final End Barline"><svg class="note-svg" viewBox="0 0 24 24"><line x1="9" y1="4" x2="9" y2="20" stroke-width="1.5"/><line x1="14.5" y1="4" x2="14.5" y2="20" stroke-width="3.2"/></svg></button>
+                <button [class.active]="store.selectedMeasureRightBarline() === 'rptend'" (click)="store.setRightBarline('rptend')" title="Repeat End Barline"><svg class="note-svg" viewBox="0 0 24 24"><circle cx="7.5" cy="9.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="7.5" cy="14.5" r="1.6" fill="currentColor" stroke="none"/><line x1="12.5" y1="4" x2="12.5" y2="20" stroke-width="1.5"/><line x1="17" y1="4" x2="17" y2="20" stroke-width="3"/></svg></button>
+                <button [class.active]="store.selectedMeasureRightBarline() === 'rptboth'" (click)="store.setRightBarline('rptboth')" title="Repeat Both Barline"><svg class="note-svg" viewBox="0 0 24 24"><circle cx="5.5" cy="9.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="5.5" cy="14.5" r="1.4" fill="currentColor" stroke="none"/><line x1="10" y1="4" x2="10" y2="20" stroke-width="1.5"/><line x1="14" y1="4" x2="14" y2="20" stroke-width="1.5"/><circle cx="18.5" cy="9.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="14.5" r="1.4" fill="currentColor" stroke="none"/></svg></button>
               </div>
-              <div class="pill-grid-5">
-                @for (b of barlineOptions; track b.value) {
-                  <button [class.active]="store.selectedMeasureRightBarline() === b.value" (click)="store.setRightBarline(b.value)" [title]="b.title">{{ b.label }}</button>
-                }
-              </div>
-              <div class="row-2">
-                <button (click)="store.toggleVolta(1)" title="1st Ending Volta Bracket (1.)">1st Ending (1.)</button>
-                <button (click)="store.toggleVolta(2)" title="2nd Ending Volta Bracket (2.)">2nd Ending (2.)</button>
-              </div>
-              <div class="row-2">
-                <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)">Meter (4/4)</button>
-                <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)">Key (♯/♭)</button>
+              <div class="dtrack t4">
+                <button (click)="store.toggleVolta(1)" title="1st Ending Volta Bracket (1.)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M4 18V6h16"/><text x="11" y="17" font-size="10.5" font-weight="700" fill="currentColor" stroke="none">1.</text></svg></button>
+                <button (click)="store.toggleVolta(2)" title="2nd Ending Volta Bracket (2.)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M4 18V6h16v12"/><text x="11" y="17" font-size="10.5" font-weight="700" fill="currentColor" stroke="none">2.</text></svg></button>
+                <button (click)="store.popoverMode.set('meter')" title="Time Signature (Shift+M)"><svg class="note-svg" viewBox="0 0 24 24"><text x="12" y="10.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor" stroke="none">4</text><text x="12" y="20.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor" stroke="none">4</text></svg></button>
+                <button (click)="store.popoverMode.set('key')" title="Key Signature (Shift+K)"><svg class="note-svg" viewBox="0 0 24 24"><text x="7.5" y="14" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" stroke="none">♯</text><text x="16" y="18" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" stroke="none">♭</text></svg></button>
               </div>
             }
           </div>
 
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('dynamics')">
-              <span>Dynamics &amp; Rehearsal</span>
+              <span>Dynamics &amp; Form</span>
               <span>{{ isCardCollapsed('dynamics') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('dynamics')) {
-              <div class="grid-4">
+              <div class="dtrack t4">
                 @for (dyn of dynamicPresets; track dyn) {
-                  <button class="finger-btn" (click)="store.setEventDynamic(dyn)" [title]="'Dynamic Marking: ' + dyn"><i><b>{{ dyn }}</b></i></button>
+                  <button (click)="store.setEventDynamic(dyn)" [title]="'Dynamic Marking: ' + dyn"><span class="rh-btn"><b>{{ dyn }}</b></span></button>
                 }
-                <button class="finger-btn btn-tertiary" (click)="store.popoverMode.set('dynamic')" title="Custom Dynamic Text (Shift+D)">...</button>
+                <button (click)="store.popoverMode.set('dynamic')" title="Custom Dynamic Text (Shift+D)">...</button>
               </div>
-              <div class="row-2">
-                <button (click)="store.toggleHairpin('cres')" title="Crescendo Hairpin Wedge (<)">Cresc. (&lt;)</button>
-                <button (click)="store.toggleHairpin('dim')" title="Diminuendo Hairpin Wedge (>)">Dim. (&gt;)</button>
+              <div class="dtrack t4">
+                <button (click)="store.toggleHairpin('cres')" title="Crescendo Hairpin Wedge (<)"><svg class="note-svg" viewBox="0 0 32 24"><path d="M27 6L5 12l22 6"/></svg></button>
+                <button (click)="store.toggleHairpin('dim')" title="Diminuendo Hairpin Wedge (>)"><svg class="note-svg" viewBox="0 0 32 24"><path d="M5 6l22 6-22 6"/></svg></button>
+                <button (click)="store.setMeasureNavigation('𝄋')" title="Dal Segno Sign (𝄋)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M16 7c0-2-2-3-4-3s-4 1.5-4 3.5c0 4 8 4 8 8.5 0 2-2 3.5-4 3.5s-4-1-4-3"/><line x1="6" y1="19" x2="18" y2="5"/><circle cx="7" cy="11" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="13" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+                <button (click)="store.setMeasureNavigation('𝄌')" title="Coda Sign (𝄌)"><svg class="note-svg" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5.5" ry="7"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="3" y1="12" x2="21" y2="12"/></svg></button>
               </div>
-              <div class="grid-4">
+              <div class="dtrack t4">
                 @for (rm of rehearsalMarks; track rm) {
-                  <button class="finger-btn" (click)="store.setMeasureRehearsalMark(rm)" [title]="'Rehearsal Mark [' + rm + ']'">[{{ rm }}]</button>
+                  <button (click)="store.setMeasureRehearsalMark(rm)" [title]="'Rehearsal Mark [' + rm + ']'">[{{ rm }}]</button>
                 }
-                <button class="finger-btn" (click)="store.setMeasureNavigation('𝄋')" title="Dal Segno Sign">𝄋</button>
-                <button class="finger-btn" (click)="store.setMeasureNavigation('𝄌')" title="Coda Sign">𝄌</button>
               </div>
-              <div class="grid-2">
-                @for (nav of navigationMarks; track nav) {
-                  <button (click)="store.setMeasureNavigation(nav)" [title]="'Navigation Marking: ' + nav">{{ nav }}</button>
-                }
+              <div class="dtrack t2">
+                <button class="text-pad" (click)="store.setMeasureNavigation('D.C. al Fine')" title="Navigation Marking: D.C. al Fine">D.C. al Fine</button>
+                <button class="text-pad" (click)="store.setMeasureNavigation('D.S. al Coda')" title="Navigation Marking: D.S. al Coda">D.S. al Coda</button>
+              </div>
+              <div class="dtrack t1">
+                <button class="text-pad" (click)="store.setMeasureNavigation('Fine')" title="Navigation Marking: Fine">Fine</button>
               </div>
             }
           </div>
         }
-
         @if (activeInspectorTab() === 'layout') {
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('staff')">
@@ -490,30 +441,43 @@
               <span>{{ isCardCollapsed('staff') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('staff')) {
-              <div class="row-2">
-                <button [class.active]="store.score().showTablature" (click)="store.toggleTablature()" title="Toggle Linked 6-Line Guitar Tablature">{{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}</button>
-                <button [class.active]="store.score().isDuet" (click)="store.toggleDuet()" title="Toggle 2-Guitar Duet Mode">{{ store.score().isDuet ? 'Duet ON' : 'Solo' }}</button>
+              <div class="dtrack t2">
+                <button class="text-pad" [class.active]="store.score().showTablature" (click)="store.toggleTablature()" title="Toggle Linked 6-Line Guitar Tablature">{{ store.score().showTablature ? 'TAB ON' : 'TAB OFF' }}</button>
+                <button class="text-pad" [class.active]="store.score().isDuet" (click)="store.toggleDuet()" title="Toggle 2-Guitar Duet Mode">{{ store.score().isDuet ? 'Duet ON' : 'Solo' }}</button>
               </div>
-              <div class="row-2">
-                <button [class.active]="store.score().showTabStems" (click)="store.toggleTabStems()" title="Show Rhythm Stems on Tablature">TAB Stems</button>
-                <button [class.active]="store.score().showStringNumbers" (click)="store.toggleStringNumbers()" title="Auto-Show Circled String Numbers ①–⑥">①–⑥ Auto</button>
+              <div class="dtrack t1">
+                <button class="text-pad" [class.active]="store.score().showStringNumbers" (click)="store.toggleStringNumbers()" title="Auto-Show Circled String Numbers">Auto Strings</button>
               </div>
               @if (store.score().isDuet) {
-                <button class="full-w" (click)="store.cycleGuitar()" title="Switch Active Guitar Staff">Active Staff: {{ store.caret().guitarIndex === 2 ? 'Guitar II' : 'Guitar I' }}</button>
+                <div class="dtrack t1">
+                  <button class="text-pad full-w" (click)="store.cycleGuitar()" title="Switch Active Guitar Staff">Active Staff: {{ store.caret().guitarIndex === 2 ? 'Guitar II' : 'Guitar I' }}</button>
+                </div>
               }
-              <div class="grid-3">
+              <div class="sub-label">Measure Numbers</div>
+              <div class="dtrack t3">
                 @for (mn of measureNumOptions; track mn.value) {
-                  <button [class.active]="(store.score().measureNumberMode ?? 'system') === mn.value" (click)="store.setMeasureNumberMode(mn.value)" [title]="mn.title">{{ mn.label }}</button>
+                  <button class="text-pad" [class.active]="(store.score().measureNumberMode ?? 'system') === mn.value" (click)="store.setMeasureNumberMode(mn.value)" [title]="mn.title">{{ mn.label }}</button>
                 }
               </div>
-              <div class="grid-2">
-                @for (pg of pageNumOptions; track pg.value) {
-                  <button [class.active]="(store.score().pageNumberPosition ?? 'top-right') === pg.value" (click)="store.setPageNumberPosition(pg.value)" [title]="pg.title">{{ pg.label }}</button>
-                }
+              <div class="sub-label">Page Number Position</div>
+              <div class="dtrack t4">
+                <button [class.active]="(store.score().pageNumberPosition ?? 'top-right') === 'top-right'" (click)="store.setPageNumberPosition('top-right')" title="Page Number Top Right">
+                  <svg class="note-svg" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><text x="15.2" y="9" text-anchor="middle" font-size="6.5" font-weight="800" fill="currentColor" stroke="none">1</text></svg>
+                </button>
+                <button [class.active]="(store.score().pageNumberPosition ?? 'top-right') === 'bottom-center'" (click)="store.setPageNumberPosition('bottom-center')" title="Page Number Bottom Center">
+                  <svg class="note-svg" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><text x="12" y="19" text-anchor="middle" font-size="6.5" font-weight="800" fill="currentColor" stroke="none">1</text></svg>
+                </button>
+                <button [class.active]="(store.score().pageNumberPosition ?? 'top-right') === 'bottom-right'" (click)="store.setPageNumberPosition('bottom-right')" title="Page Number Bottom Right">
+                  <svg class="note-svg" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><text x="15.2" y="19" text-anchor="middle" font-size="6.5" font-weight="800" fill="currentColor" stroke="none">1</text></svg>
+                </button>
+                <button [class.active]="(store.score().pageNumberPosition ?? 'top-right') === 'hidden'" (click)="store.setPageNumberPosition('hidden')" title="Hide Page Number">
+                  <svg class="note-svg" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><line x1="4" y1="20" x2="20" y2="4" stroke-width="1.6"/></svg>
+                </button>
               </div>
-              <div class="grid-2">
+              <div class="sub-label">Guitar Tuning</div>
+              <div class="dtrack t2">
                 @for (t of tuningPresets; track t.id) {
-                  <button [class.active]="activeTuningId() === t.id" (click)="selectTuningPreset(t.id)" [title]="t.fullLabel">{{ t.shortLabel }}</button>
+                  <button class="text-pad" [class.active]="activeTuningId() === t.id" (click)="selectTuningPreset(t.id)" [title]="t.fullLabel">{{ t.shortLabel }}</button>
                 }
               </div>
             }
@@ -526,16 +490,15 @@
 }
 
 <footer class="engraver-statusbar">
-  <span class="status-pill">Bar {{ store.caret().measureIndex + 1 }}</span>
-  <span class="status-pill">Voice V{{ store.caret().voiceNumber }}</span>
-  <span class="status-pill status-pitch">Selection: {{ store.selectedSummary().pitchLabel }}</span>
+  <span class="status-item">Bar {{ store.caret().measureIndex + 1 }}</span>
+  <span class="status-item">Voice V{{ store.caret().voiceNumber }}</span>
+  <span class="status-item status-pitch">Selection: {{ store.selectedSummary().pitchLabel }}</span>
   @if (store.selectedSummary().string) {
-    <span class="status-pill">String ①→⑥: {{ store.selectedSummary().string }}</span>
-    <span class="status-pill">Fret {{ store.selectedSummary().fret }}</span>
+    <span class="status-item">String ①→⑥: {{ store.selectedSummary().string }} · Fret {{ store.selectedSummary().fret }}</span>
   }
-  <span class="status-pill">A4 = {{ referencePitchHz() }} Hz</span>
-  <span class="status-pill">{{ tempoBpm() }} BPM</span>
+  <span class="status-item">A4 = {{ referencePitchHz() }} Hz</span>
+  <span class="status-item">{{ tempoBpm() }} BPM</span>
   @if (audio.countInBeat() !== null) {
-    <span class="status-pill status-pitch">Count-In: {{ audio.countInBeat() }} / {{ store.score().measures.at(store.caret().measureIndex)?.timeSignature?.beats ?? 4 }}</span>
+    <span class="status-item status-pitch">Count-In: {{ audio.countInBeat() }} / {{ store.score().measures.at(store.caret().measureIndex)?.timeSignature?.beats ?? 4 }}</span>
   }
 </footer>

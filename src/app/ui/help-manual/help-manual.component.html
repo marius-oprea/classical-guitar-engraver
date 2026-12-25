@@ -6,7 +6,7 @@
           <h2>Classical Guitar Engraver — User Manual &amp; Quick Start</h2>
           <p>Step-time engraving built specifically for Classical Guitar (Standard, Linked TAB &amp; 2-Guitar Duet)</p>
         </div>
-        <button class="close-btn" (click)="store.toggleHelp()" title="Close Manual (Esc)">✕ Close</button>
+        <button type="button" class="close-btn" (click)="store.toggleHelp()" title="Close Manual (Esc)" aria-label="Close Manual">✕</button>
       </header>
 
       <nav class="manual-tabs" role="tablist">
@@ -21,7 +21,7 @@
           <h3>How Note Entry Works (Rhythm → Pitch Step Flow)</h3>
           <ol>
             <li><strong>Pick a Note Length &amp; Rests:</strong> Press <kbd>5</kbd> for Quarter, <kbd>6</kbd> for Half, <kbd>4</kbd> for Eighth, or click a square tile in the left <strong>Note Entry</strong> dock. Press <kbd>.</kbd> to toggle a dot. The <strong>Rest</strong> tile dynamically mirrors your active duration.</li>
-            <li><strong>Pre-Arm Accidentals &amp; Target Octaves:</strong> Click <kbd>♭</kbd>, <kbd>♮</kbd>, <kbd>♯</kbd>, <kbd>𝄫</kbd>, or <kbd>𝄪</kbd> while on a rest to arm an accidental for your next note, or select an octave (<kbd>Auto</kbd>, <kbd>2</kbd>–<kbd>5</kbd>) to preview exact pitches on the pitch tiles.</li>
+            <li><strong>Pre-Arm Accidentals &amp; Target Octaves:</strong> Click <kbd>𝄫</kbd>, <kbd>♭</kbd>, <kbd>♮</kbd>, <kbd>♯</kbd>, or <kbd>𝄪</kbd> while on a rest to arm an accidental for your next note, or select an octave (<kbd>Auto</kbd>, <kbd>2</kbd>–<kbd>5</kbd>) to preview exact pitches on the pitch tiles.</li>
             <li><strong>Switch Polyphonic Voices:</strong> Click <strong>V1</strong> (upper melody, stems up) or <strong>V2</strong> (lower bass, stems down), or press <kbd>V</kbd>.</li>
             <li><strong>Write Mode vs. Read-Only Lock:</strong> Click <strong>Write / Read Only</strong> (or press <kbd>Esc</kbd>) to lock the score against accidental edits while keeping <strong>Audio Playback</strong>, <strong>Meter-Aware 1-Measure Count-In</strong>, and the smooth 60fps playhead active.</li>
           </ol>
@@ -33,8 +33,8 @@
             <li><strong>Left-Hand Fingering (<kbd>0</kbd>–<kbd>4</kbd>):</strong> 1-click tiles in the <strong>Guitar Techniques</strong> drawer or press <kbd>Shift</kbd>+<kbd>F</kbd> (use <kbd>-2</kbd> for guide-finger slides).</li>
             <li><strong>Right-Hand Plucking (<kbd>p i m a c</kbd>):</strong> 1-click tiles in <strong>Guitar Techniques</strong> or <kbd>Shift</kbd>+<kbd>F</kbd>.</li>
             <li><strong>String Indicators (<kbd>①</kbd>–<kbd>⑥</kbd>):</strong> Click any circled string tile in <strong>Guitar Techniques</strong>, or press <kbd>Ctrl</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> to shift strings while preserving pitch.</li>
-            <li><strong>Full &amp; Half Barres (<kbd>B V</kbd>, <kbd>½B V</kbd>):</strong> Click <strong>B V</strong> (<kbd>Alt</kbd>+<kbd>B</kbd>) or <strong>½B V</strong> to place a fret barre across consecutive beats.</li>
-            <li><strong>Harmonics, Snap Pizzicato &amp; Techniques:</strong> Natural (<kbd>H</kbd>) and Artificial (<kbd>◇ +12</kbd>) harmonics, Bartók snap pizzicato, <em>rasg.</em>, <em>tamb.</em>, <em>Golpe</em>, <em>pont.</em>, <em>tasto</em>, and <em>l.v.</em></li>
+            <li><strong>Full, Half &amp; Hinged Barres (<kbd>B V</kbd>, <kbd>½B V</kbd>, <kbd>c.B</kbd>):</strong> Use the engraved barre tiles (<kbd>Alt</kbd>+<kbd>B</kbd>) to place fret barres across consecutive beats.</li>
+            <li><strong>Harmonics, Snap Pizzicato &amp; Techniques:</strong> Natural (<kbd>H</kbd>) and Artificial (<kbd>◇ +12</kbd>) harmonics, Bartók snap pizzicato, <em>apoy.</em>, <em>tir.</em>, <em>rasg.</em>, <em>tamb.</em>, <em>Golpe</em>, <em>camp.</em>, <em>pont.</em>, <em>tasto</em>, and <em>l.v.</em></li>
           </ul>
         }
         @if (activeTab() === 'shortcuts') {
@@ -48,7 +48,7 @@
               <tr><td><kbd>Space</kbd> / <kbd>Backspace</kbd></td><td>Insert rest of active duration / Step back &amp; clear</td></tr>
               <tr><td><kbd>2</kbd> – <kbd>7</kbd> / <kbd>.</kbd></td><td>Set duration (32nd to Whole) / Toggle dotted rhythm</td></tr>
               <tr><td><kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Sharp / Flat / Natural (arms on rest, edits on note)</td></tr>
-              <tr><td><kbd>↑</kbd> / <kbd>↓</kbd> / <kbd>Shift</kbd>+<kbd>↑↓</kbd></td><td>Move pitch diatonically / Shift ±1 octave (<kbd>- 8va</kbd> / <kbd>+ 8va</kbd>)</td></tr>
+              <tr><td><kbd>↑</kbd> / <kbd>↓</kbd> / <kbd>Shift</kbd>+<kbd>↑↓</kbd></td><td>Move pitch diatonically / Shift ±1 octave (<kbd>8vb</kbd> / <kbd>8va</kbd>)</td></tr>
               <tr><td><kbd>Ctrl</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move note to adjacent string keeping same pitch</td></tr>
               <tr><td><kbd>V</kbd> / <kbd>N</kbd> / <kbd>Shift</kbd>+<kbd>N</kbd></td><td>Switch V1/V2 voice / Add bar after / Insert bar before</td></tr>
               <tr><td><kbd>Shift+F</kbd> / <kbd>Alt+B</kbd></td><td>Fingering &amp; string popover / Fret barre popover</td></tr>
