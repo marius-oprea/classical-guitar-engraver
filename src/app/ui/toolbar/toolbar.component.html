@@ -113,7 +113,7 @@
       @if (!leftCollapsed()) {
         <button type="button" class="card-header-btn" (click)="toggleCard('rhythm')">
           <span>Rhythm &amp; Tuplets</span>
-          <span>{{ isCardCollapsed('rhythm') ? '+' : '−' }}</span>
+          <span class="collapse-sign">{{ isCardCollapsed('rhythm') ? '+' : '−' }}</span>
         </button>
       }
       @if (leftCollapsed() || !isCardCollapsed('rhythm')) {
@@ -122,12 +122,12 @@
             <button class="glyph-btn" [class.active]="store.activeDuration() === d.code" (click)="store.setDuration(d.code)" [title]="d.label + ' (' + d.shortcut + ')'">
               <svg class="rhythm-svg" viewBox="0 0 24 24">
                 @switch (d.code) {
-                  @case ('1') { <ellipse cx="12" cy="13.5" rx="6" ry="3.8"/> }
-                  @case ('2') { <ellipse cx="9.8" cy="17.5" rx="4.5" ry="3.1" transform="rotate(-20 9.8 17.5)"/><path d="M14 16.5V3.5"/> }
-                  @case ('4') { <ellipse cx="9.8" cy="17.5" rx="4.6" ry="3.2" transform="rotate(-20 9.8 17.5)" fill="currentColor" stroke="none"/><path d="M14 17V3.5"/> }
-                  @case ('8') { <ellipse cx="9" cy="18" rx="4.4" ry="3" transform="rotate(-20 9 18)" fill="currentColor" stroke="none"/><path d="M13 17.5V3.5c2.7 1.7 5 3.3 4.5 6.8"/> }
-                  @case ('16') { <ellipse cx="9" cy="18.5" rx="4.2" ry="2.9" transform="rotate(-20 9 18.5)" fill="currentColor" stroke="none"/><path d="M13 18V3c2.7 1.5 5 2.8 4.5 5.8M13 7.8c2.7 1.5 5 2.8 4.5 5.8"/> }
-                  @case ('32') { <ellipse cx="9" cy="19" rx="4" ry="2.7" transform="rotate(-20 9 19)" fill="currentColor" stroke="none"/><path d="M13 18.5V2.5c2.7 1.4 5 2.5 4.5 5M13 6.6c2.7 1.4 5 2.5 4.5 5M13 10.7c2.7 1.4 5 2.5 4.5 5"/> }
+                  @case ('1') { <ellipse cx="12" cy="17.2" rx="4.7" ry="2.9"/> }
+                  @case ('2') { <ellipse cx="10" cy="17.5" rx="3.9" ry="2.6" transform="rotate(-20 10 17.5)"/><path d="M13.6 16.8V4.2"/> }
+                  @case ('4') { <ellipse cx="10" cy="17.5" rx="3.8" ry="2.5" transform="rotate(-20 10 17.5)" fill="currentColor" stroke="none"/><path d="M13.5 17.2V4.2"/> }
+                  @case ('8') { <ellipse cx="9.2" cy="18" rx="3.7" ry="2.45" transform="rotate(-20 9.2 18)" fill="currentColor" stroke="none"/><path d="M12.6 17.6V4.2c2.5 1.6 4.6 3.1 4.1 6.3"/> }
+                  @case ('16') { <ellipse cx="9.2" cy="18.3" rx="3.6" ry="2.4" transform="rotate(-20 9.2 18.3)" fill="currentColor" stroke="none"/><path d="M12.6 18V3.6c2.5 1.4 4.6 2.6 4.1 5.4M12.6 8c2.5 1.4 4.6 2.6 4.1 5.4"/> }
+                  @case ('32') { <ellipse cx="9.2" cy="18.6" rx="3.5" ry="2.3" transform="rotate(-20 9.2 18.6)" fill="currentColor" stroke="none"/><path d="M12.6 18.2V3c2.5 1.3 4.6 2.4 4.1 4.7M12.6 6.9c2.5 1.3 4.6 2.4 4.1 4.7M12.6 10.8c2.5 1.3 4.6 2.4 4.1 4.7"/> }
                 }
               </svg>
             </button>
@@ -136,24 +136,28 @@
         @if (!leftCollapsed()) {
           <div class="dtrack t5">
             <button [class.active]="store.activeDots() === 1" (click)="store.toggleDot()" title="Dotted Rhythm (.)">
-              <svg class="rhythm-svg" viewBox="0 0 24 24"><ellipse cx="9" cy="17.5" rx="4.3" ry="3" transform="rotate(-20 9 17.5)" fill="currentColor" stroke="none"/><path d="M13 17V3.5"/><circle cx="18.2" cy="17.5" r="2" fill="currentColor" stroke="none"/></svg>
+              <svg class="rhythm-svg" viewBox="0 0 24 24"><ellipse cx="9.2" cy="17.5" rx="3.7" ry="2.45" transform="rotate(-20 9.2 17.5)" fill="currentColor" stroke="none"/><path d="M12.6 17.2V4.2"/><circle cx="17.5" cy="17.5" r="1.8" fill="currentColor" stroke="none"/></svg>
             </button>
             <button (click)="store.insertRest()" [title]="'Insert ' + activeDurationLabel() + ' Rest (Space)'">
               <svg class="rhythm-svg" viewBox="0 0 24 24">
                 @switch (store.activeDuration()) {
-                  @case ('1') { <line x1="4" y1="8.5" x2="20" y2="8.5"/><rect x="8" y="8.5" width="8" height="4.5" fill="currentColor" stroke="none"/> }
-                  @case ('2') { <rect x="8" y="10" width="8" height="4.5" fill="currentColor" stroke="none"/><line x1="4" y1="14.5" x2="20" y2="14.5"/> }
-                  @case ('4') { <path d="M10 4l4.2 4.3-4.2 4 4.2 4c-2.5.5-4.5 1.9-3.4 3.8"/> }
-                  @case ('8') { <circle cx="9.5" cy="8.2" r="2.1" fill="currentColor" stroke="none"/><path d="M10.5 9.5c2.1.6 3.8-.3 4.8-1.7L11.4 19.5"/> }
-                  @case ('16') { <circle cx="10" cy="6.8" r="1.9" fill="currentColor" stroke="none"/><circle cx="8.8" cy="12" r="1.9" fill="currentColor" stroke="none"/><path d="M11 8c1.9.5 3.3-.3 4.1-1.5M9.8 13.2c1.9.5 3.3-.3 4.1-1.5M15.2 6.5 11.2 20"/> }
-                  @case ('32') { <circle cx="10.5" cy="5.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="9.5" cy="9.6" r="1.7" fill="currentColor" stroke="none"/><circle cx="8.5" cy="14" r="1.7" fill="currentColor" stroke="none"/><path d="M11.4 6.2c1.7.4 3-.2 3.8-1.3M10.4 10.6c1.7.4 3-.2 3.8-1.3M9.4 15c1.7.4 3-.2 3.8-1.3M15.2 5 11.3 20.5"/> }
+                  @case ('1') { <line x1="5" y1="9" x2="19" y2="9"/><rect x="8.5" y="9" width="7" height="4" fill="currentColor" stroke="none"/> }
+                  @case ('2') { <rect x="8.5" y="10.5" width="7" height="4" fill="currentColor" stroke="none"/><line x1="5" y1="14.5" x2="19" y2="14.5"/> }
+                  @case ('4') { <path d="M10.2 4.5l3.8 4-3.8 3.8 3.8 3.8c-2.2.5-4.1 1.8-3.1 3.5"/> }
+                  @case ('8') { <circle cx="9.8" cy="8.5" r="1.9" fill="currentColor" stroke="none"/><path d="M10.7 9.7c1.9.6 3.4-.3 4.4-1.6L11.5 19"/> }
+                  @case ('16') { <circle cx="10.2" cy="7" r="1.7" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M11.1 8c1.7.5 3-.3 3.8-1.4M9.9 13c1.7.5 3-.3 3.8-1.4M14.9 6.8 11.1 19.5"/> }
+                  @case ('32') { <circle cx="10.6" cy="5.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="9.6" cy="9.8" r="1.5" fill="currentColor" stroke="none"/><circle cx="8.6" cy="14" r="1.5" fill="currentColor" stroke="none"/><path d="M11.4 6.5c1.5.4 2.7-.2 3.4-1.2M10.4 10.8c1.5.4 2.7-.2 3.4-1.2M9.4 15c1.5.4 2.7-.2 3.4-1.2M14.8 5.2 11.2 20"/> }
                 }
               </svg>
             </button>
             <button (click)="store.toggleTuplet('3:2')" title="Triplet (3:2)">3</button>
             <button (click)="store.toggleTuplet('5:4')" title="Quintuplet (5:4)">5</button>
             <button (click)="store.deleteSelected(true)" title="Delete Selected Note or Symbol (Del/Backspace)">
-              <svg class="note-svg" viewBox="0 0 24 24"><path d="M20 6H9l-5 6 5 6h11a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM16 10l-4 4M12 10l4 4"/></svg>
+              <svg class="rhythm-svg" viewBox="0 0 24 24">
+                <ellipse cx="10" cy="17.2" rx="3.7" ry="2.45" transform="rotate(-20 10 17.2)" fill="currentColor" stroke="none"/>
+                <path d="M13.4 16.8V4.5"/>
+                <line x1="5" y1="19" x2="19" y2="5" stroke-width="1.7"/>
+              </svg>
             </button>
           </div>
         }
@@ -163,7 +167,7 @@
       <div class="note-group-card">
         <button type="button" class="card-header-btn" (click)="toggleCard('pitch')">
           <span>Accidentals &amp; Step Pitch</span>
-          <span>{{ isCardCollapsed('pitch') ? '+' : '−' }}</span>
+          <span class="collapse-sign">{{ isCardCollapsed('pitch') ? '+' : '−' }}</span>
         </button>
         @if (!isCardCollapsed('pitch')) {
           <div class="dtrack t5">
@@ -186,29 +190,39 @@
                 <span class="pitch-sub">{{ getPitchOctaveTag(step) }}</span>
               </button>
             }
-            <button (click)="store.insertPitch('E', true)" title="Stack Chord Note (Shift+A–G)">
-              <svg class="note-svg" viewBox="0 0 24 24">
-                <path d="M12 6v12M6 12h12" stroke-width="1.7"/>
-              </svg>
+            <button class="pitch-btn" (click)="store.insertPitch('E', true)" title="Add Chord Note to Current Beat (Shift + A–G)">
+              <span>+ Note</span>
+              <span class="pitch-sub">Chord</span>
             </button>
           </div>
         }
       </div>
 
       <div class="note-group-card">
-        <button type="button" class="card-header-btn" (click)="toggleCard('voice')">
-          <span>Register &amp; Polyphonic Voice</span>
-          <span>{{ isCardCollapsed('voice') ? '+' : '−' }}</span>
+        <button type="button" class="card-header-btn" (click)="toggleCard('octave')">
+          <span>Target Octave</span>
+          <span class="collapse-sign">{{ isCardCollapsed('octave') ? '+' : '−' }}</span>
         </button>
-        @if (!isCardCollapsed('voice')) {
+        @if (!isCardCollapsed('octave')) {
           <div class="dtrack t5" role="radiogroup" aria-label="Target Octave">
             @for (oct of octaveOptions; track oct.label) {
-              <button class="text-pad" role="radio" [attr.aria-checked]="store.preferredOctave() === oct.value" [class.active]="store.preferredOctave() === oct.value" (click)="store.setPreferredOctave(oct.value)" [title]="oct.title">{{ oct.label }}</button>
+              <button class="compact-pad" role="radio" [attr.aria-checked]="store.preferredOctave() === oct.value" [class.active]="store.preferredOctave() === oct.value" (click)="store.setPreferredOctave(oct.value)" [title]="oct.title">{{ oct.label }}</button>
             }
           </div>
-          <div class="dtrack t4">
-            <button class="text-pad" (click)="store.transposeSelected('octaveDown')" title="Shift Selected Note -1 Octave (Shift+↓)">−8va</button>
-            <button class="text-pad" (click)="store.transposeSelected('octaveUp')" title="Shift Selected Note +1 Octave (Shift+↑)">+8va</button>
+        }
+      </div>
+
+      <div class="note-group-card">
+        <button type="button" class="card-header-btn" (click)="toggleCard('voice')">
+          <span>Octave Shift &amp; Voice</span>
+          <span class="collapse-sign">{{ isCardCollapsed('voice') ? '+' : '−' }}</span>
+        </button>
+        @if (!isCardCollapsed('voice')) {
+          <div class="dtrack t2">
+            <button class="text-pad" (click)="store.transposeSelected('octaveDown')" title="Shift Selected Note -1 Octave (Shift+↓)">− 8va</button>
+            <button class="text-pad" (click)="store.transposeSelected('octaveUp')" title="Shift Selected Note +1 Octave (Shift+↑)">+ 8va</button>
+          </div>
+          <div class="dtrack t2">
             <button class="text-pad" [class.active]="store.caret().voiceNumber === 1" (click)="store.setVoice(1)" title="Voice 1 — Upper Melody Stems Up (Key V)">V1 ↑</button>
             <button class="text-pad" [class.active]="store.caret().voiceNumber === 2" (click)="store.setVoice(2)" title="Voice 2 — Lower Bass Stems Down (Key V)">V2 ↓</button>
           </div>
@@ -217,11 +231,10 @@
     }
   </div>
 </aside>
-
 <aside class="right-studio-dock" aria-label="Classical Guitar Inspector">
   <nav class="inspector-rail" aria-label="Inspector Categories">
     <button class="rail-btn" [class.active]="activeInspectorTab() === 'guitar'" (click)="toggleInspectorTab('guitar')" title="Classical Guitar Techniques, Fingering, Barre & Strings">
-      <svg class="note-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><text x="12" y="15.8" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none">1</text></svg>
+      <svg class="string-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.8"/><text x="12" y="16.2" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" stroke="none">1</text></svg>
     </button>
     <button class="rail-btn" [class.active]="activeInspectorTab() === 'articulations'" (click)="toggleInspectorTab('articulations')" title="Articulations, Ornaments, Tremolo & Tempo">
       <svg class="note-svg" viewBox="0 0 24 24"><path d="M4 16c3-7 13-7 16 0"/><circle cx="12" cy="15" r="1.9" fill="currentColor" stroke="none"/></svg>
@@ -233,6 +246,7 @@
       <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
   </nav>
+
   @if (activeInspectorTab() !== null) {
     <div class="inspector-drawer">
       <div class="sidebar-header">
@@ -254,7 +268,7 @@
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('lh-rh')">
               <span>Fingering (LH &amp; RH)</span>
-              <span>{{ isCardCollapsed('lh-rh') ? '+' : '−' }}</span>
+              <span class="collapse-sign">{{ isCardCollapsed('lh-rh') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('lh-rh')) {
               <div class="dtrack t6">
@@ -274,15 +288,15 @@
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('strings')">
               <span>Guitar Strings</span>
-              <span>{{ isCardCollapsed('strings') ? '+' : '−' }}</span>
+              <span class="collapse-sign">{{ isCardCollapsed('strings') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('strings')) {
               <div class="dtrack t6">
                 @for (s of stringMarks; track s.num) {
                   <button (click)="store.applyFingeringPopover('s' + s.num)" [title]="'Assign String ' + s.num + ' (' + s.note + ')'">
-                    <svg class="note-svg" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="8.6"/>
-                      <text x="12" y="15.6" text-anchor="middle" font-size="10.5" font-weight="600" fill="currentColor" stroke="none">{{ s.num }}</text>
+                    <svg class="string-svg" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9.8"/>
+                      <text x="12" y="16.2" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor" stroke="none">{{ s.num }}</text>
                     </svg>
                   </button>
                 }
@@ -295,7 +309,7 @@
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('barres')">
               <span>Barres, Slurs &amp; Harmonics</span>
-              <span>{{ isCardCollapsed('barres') ? '+' : '−' }}</span>
+              <span class="collapse-sign">{{ isCardCollapsed('barres') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('barres')) {
               <div class="dtrack t4">
@@ -318,7 +332,7 @@
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('strokes')">
               <span>Timbre &amp; Position</span>
-              <span>{{ isCardCollapsed('strokes') ? '+' : '−' }}</span>
+              <span class="collapse-sign">{{ isCardCollapsed('strokes') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('strokes')) {
               <div class="dtrack t3">
@@ -338,7 +352,7 @@
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('artics')">
               <span>Articulations &amp; Ornaments</span>
-              <span>{{ isCardCollapsed('artics') ? '+' : '−' }}</span>
+              <span class="collapse-sign">{{ isCardCollapsed('artics') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('artics')) {
               <div class="dtrack t6">
@@ -361,7 +375,7 @@
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('tempo')">
               <span>Tempo Markings</span>
-              <span>{{ isCardCollapsed('tempo') ? '+' : '−' }}</span>
+              <span class="collapse-sign">{{ isCardCollapsed('tempo') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('tempo')) {
               <div class="dtrack t2">
@@ -375,17 +389,28 @@
         @if (activeInspectorTab() === 'measures') {
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('measures')">
-              <span>Measures &amp; Barlines</span>
-              <span>{{ isCardCollapsed('measures') ? '+' : '−' }}</span>
+              <span>Measures</span>
+              <span class="collapse-sign">{{ isCardCollapsed('measures') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('measures')) {
               <div class="dtrack t2">
                 <button class="text-pad" (click)="store.insertMeasureBefore()" title="Insert Measure Before Caret (Shift+N)">+ Bar Before</button>
                 <button class="text-pad" (click)="store.insertMeasureAfter()" title="Insert Measure After Caret (N)">+ Bar After</button>
-                <button class="text-pad" (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">Delete Bar</button>
-                <button (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)"><svg class="note-svg" viewBox="0 0 24 24"><line x1="7" y1="4" x2="7" y2="20" stroke-width="3"/><line x1="11.5" y1="4" x2="11.5" y2="20" stroke-width="1.5"/><circle cx="16" cy="9.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="1.6" fill="currentColor" stroke="none"/></svg></button>
               </div>
-              <div class="dtrack t5">
+              <div class="dtrack t1">
+                <button class="text-pad" (click)="store.deleteCurrentMeasure()" title="Delete Current Measure (Ctrl+Delete)">Delete Bar</button>
+              </div>
+            }
+          </div>
+
+          <div class="note-group-card">
+            <button type="button" class="card-header-btn" (click)="toggleCard('barlines')">
+              <span>Barlines, Repeats &amp; Signatures</span>
+              <span class="collapse-sign">{{ isCardCollapsed('barlines') ? '+' : '−' }}</span>
+            </button>
+            @if (!isCardCollapsed('barlines')) {
+              <div class="dtrack t6">
+                <button (click)="store.toggleLeftRepeat()" title="Toggle Left Repeat Start (|:)"><svg class="note-svg" viewBox="0 0 24 24"><line x1="7" y1="4" x2="7" y2="20" stroke-width="3"/><line x1="11.5" y1="4" x2="11.5" y2="20" stroke-width="1.5"/><circle cx="16" cy="9.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="1.6" fill="currentColor" stroke="none"/></svg></button>
                 <button [class.active]="store.selectedMeasureRightBarline() === 'single'" (click)="store.setRightBarline('single')" title="Single Barline"><svg class="note-svg" viewBox="0 0 24 24"><line x1="12" y1="4" x2="12" y2="20" stroke-width="1.7"/></svg></button>
                 <button [class.active]="store.selectedMeasureRightBarline() === 'dbl'" (click)="store.setRightBarline('dbl')" title="Double Barline"><svg class="note-svg" viewBox="0 0 24 24"><line x1="9.5" y1="4" x2="9.5" y2="20" stroke-width="1.5"/><line x1="14.5" y1="4" x2="14.5" y2="20" stroke-width="1.5"/></svg></button>
                 <button [class.active]="store.selectedMeasureRightBarline() === 'end'" (click)="store.setRightBarline('end')" title="Final End Barline"><svg class="note-svg" viewBox="0 0 24 24"><line x1="9" y1="4" x2="9" y2="20" stroke-width="1.5"/><line x1="14.5" y1="4" x2="14.5" y2="20" stroke-width="3.2"/></svg></button>
@@ -400,11 +425,10 @@
               </div>
             }
           </div>
-
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('dynamics')">
-              <span>Dynamics &amp; Form</span>
-              <span>{{ isCardCollapsed('dynamics') ? '+' : '−' }}</span>
+              <span>Dynamics &amp; Hairpins</span>
+              <span class="collapse-sign">{{ isCardCollapsed('dynamics') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('dynamics')) {
               <div class="dtrack t4">
@@ -413,18 +437,27 @@
                 }
                 <button (click)="store.popoverMode.set('dynamic')" title="Custom Dynamic Text (Shift+D)">...</button>
               </div>
-              <div class="dtrack t4">
+              <div class="dtrack t2">
                 <button (click)="store.toggleHairpin('cres')" title="Crescendo Hairpin Wedge (<)"><svg class="note-svg" viewBox="0 0 32 24"><path d="M27 6L5 12l22 6"/></svg></button>
                 <button (click)="store.toggleHairpin('dim')" title="Diminuendo Hairpin Wedge (>)"><svg class="note-svg" viewBox="0 0 32 24"><path d="M5 6l22 6-22 6"/></svg></button>
-                <button (click)="store.setMeasureNavigation('𝄋')" title="Dal Segno Sign (𝄋)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M16 7c0-2-2-3-4-3s-4 1.5-4 3.5c0 4 8 4 8 8.5 0 2-2 3.5-4 3.5s-4-1-4-3"/><line x1="6" y1="19" x2="18" y2="5"/><circle cx="7" cy="11" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="13" r="1.4" fill="currentColor" stroke="none"/></svg></button>
-                <button (click)="store.setMeasureNavigation('𝄌')" title="Coda Sign (𝄌)"><svg class="note-svg" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5.5" ry="7"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="3" y1="12" x2="21" y2="12"/></svg></button>
               </div>
+            }
+          </div>
+
+          <div class="note-group-card">
+            <button type="button" class="card-header-btn" (click)="toggleCard('form')">
+              <span>Rehearsal &amp; Navigation</span>
+              <span class="collapse-sign">{{ isCardCollapsed('form') ? '+' : '−' }}</span>
+            </button>
+            @if (!isCardCollapsed('form')) {
               <div class="dtrack t4">
                 @for (rm of rehearsalMarks; track rm) {
                   <button (click)="store.setMeasureRehearsalMark(rm)" [title]="'Rehearsal Mark [' + rm + ']'">[{{ rm }}]</button>
                 }
               </div>
               <div class="dtrack t2">
+                <button (click)="store.setMeasureNavigation('𝄋')" title="Dal Segno Sign (𝄋)"><svg class="note-svg" viewBox="0 0 24 24"><path d="M16 7c0-2-2-3-4-3s-4 1.5-4 3.5c0 4 8 4 8 8.5 0 2-2 3.5-4 3.5s-4-1-4-3"/><line x1="6" y1="19" x2="18" y2="5"/><circle cx="7" cy="11" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="13" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+                <button (click)="store.setMeasureNavigation('𝄌')" title="Coda Sign (𝄌)"><svg class="note-svg" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5.5" ry="7"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="3" y1="12" x2="21" y2="12"/></svg></button>
                 <button class="text-pad" (click)="store.setMeasureNavigation('D.C. al Fine')" title="Navigation Marking: D.C. al Fine">D.C. al Fine</button>
                 <button class="text-pad" (click)="store.setMeasureNavigation('D.S. al Coda')" title="Navigation Marking: D.S. al Coda">D.S. al Coda</button>
               </div>
@@ -438,7 +471,7 @@
           <div class="note-group-card">
             <button type="button" class="card-header-btn" (click)="toggleCard('staff')">
               <span>Staff, Numbers &amp; Tuning</span>
-              <span>{{ isCardCollapsed('staff') ? '+' : '−' }}</span>
+              <span class="collapse-sign">{{ isCardCollapsed('staff') ? '+' : '−' }}</span>
             </button>
             @if (!isCardCollapsed('staff')) {
               <div class="dtrack t2">

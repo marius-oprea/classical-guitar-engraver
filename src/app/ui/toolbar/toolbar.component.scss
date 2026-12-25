@@ -162,11 +162,23 @@ button.active:hover:not(:disabled) { filter: brightness(1.08); }
 }
 
 .rhythm-svg {
-  width: 26px;
-  height: 26px;
+  width: 25px;
+  height: 25px;
   stroke: currentColor;
   fill: none;
-  stroke-width: 1.5;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+.string-svg {
+  width: 27px;
+  height: 27px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
   color: currentColor;
@@ -294,6 +306,13 @@ button.active:hover:not(:disabled) { filter: brightness(1.08); }
   color: var(--text-secondary);
 }
 
+.collapse-sign {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  padding-left: 6px;
+}
+
 .note-group-card:hover .card-header-btn,
 .card-header-btn:not(.active):hover {
   background: transparent;
@@ -350,11 +369,18 @@ button.active:hover:not(:disabled) { filter: brightness(1.08); }
 
 .dtrack > button.text-pad {
   height: 38px;
-  padding: 0 10px;
+  padding: 0 8px;
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.dtrack > button.compact-pad {
+  height: 36px;
+  padding: 0 3px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .finger-btn { font-size: 13.5px; font-weight: 600; }

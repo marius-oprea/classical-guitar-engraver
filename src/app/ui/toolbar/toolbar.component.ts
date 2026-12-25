@@ -66,11 +66,11 @@ export class ToolbarComponent {
   readonly pitchSteps: PitchStep[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
   readonly octaveOptions: Array<{ value: number | null; label: string; title: string }> = [
-    { value: null, label: 'Auto', title: 'Auto Nearest Octave (Alt+0)' },
-    { value: 2, label: 'C2', title: 'Octave 2 — Low Bass E2–B2 (Alt+2)' },
-    { value: 3, label: 'C3', title: 'Octave 3 — Mid-Low C3–B3 (Alt+3)' },
-    { value: 4, label: 'C4', title: 'Octave 4 — Mid-High C4–B4 (Alt+4)' },
-    { value: 5, label: 'C5', title: 'Octave 5 — High C5–C6 (Alt+5)' },
+    { value: null, label: 'Auto', title: 'Auto Nearest Octave to Current Note (Alt+0)' },
+    { value: 2, label: 'Oct 2', title: 'Lock Octave 2 — Low Bass E2–B2 (Alt+2)' },
+    { value: 3, label: 'Oct 3', title: 'Lock Octave 3 — Mid-Low C3–B3 (Alt+3)' },
+    { value: 4, label: 'Oct 4', title: 'Lock Octave 4 — Mid-High C4–B4 (Alt+4)' },
+    { value: 5, label: 'Oct 5', title: 'Lock Octave 5 — High C5–C6 (Alt+5)' },
   ];
 
   constructor() {
