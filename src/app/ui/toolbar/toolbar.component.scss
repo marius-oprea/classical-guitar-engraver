@@ -174,11 +174,11 @@ button.active:hover:not(:disabled) { filter: brightness(1.08); }
 }
 
 .string-svg {
-  width: 27px;
-  height: 27px;
+  width: 26px;
+  height: 26px;
   stroke: currentColor;
   fill: none;
-  stroke-width: 1.65;
+  stroke-width: 1.25;
   stroke-linecap: round;
   stroke-linejoin: round;
   color: currentColor;
@@ -275,16 +275,21 @@ button.active:hover:not(:disabled) { filter: brightness(1.08); }
   padding: 0 11px 11px;
   background: transparent;
   border: none;
+  border-top: 1px solid var(--border-ui);
   border-bottom: 1px solid var(--border-ui);
+  margin-top: -1px;
   border-radius: 0;
   transition: background 0.14s ease;
+}
+
+.note-group-card:first-child {
+  border-top: none;
+  margin-top: 0;
 }
 
 .note-group-card:hover {
   background: rgba(122, 46, 46, 0.045);
 }
-
-.note-group-card:last-child { border-bottom: none; }
 
 .card-header-btn {
   display: flex;
