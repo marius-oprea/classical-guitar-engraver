@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { ScoreStore, DurationCode } from '../../state/score.store';
 import { FileSystemService } from '../../state/file-system.service';
 import { AudioPlaybackService } from '../../engine/audio-playback.service';
+import { CLASSICAL_CHORD_PRESETS } from '../../engine/guitar/chord-diagrams.util';
 import { GUITAR_TUNING_PRESETS, pitchToMidi } from '../../engine/guitar/fretboard.util';
 import {
   BarlineType,
+  ChordDiagramSpec,
   GuitarString,
   LeftHandFinger,
   MeasureNumberMode,
@@ -63,7 +65,7 @@ export class ToolbarComponent {
     { ratio: '5:4', label: '5', title: 'Quintuplet (5:4)' },
   ];
 
-  readonly pitchSteps: PitchStep[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  readonly pitchSteps: PitchStep[] = Array.of<PitchStep>('C', 'D', 'E', 'F', 'G', 'A', 'B');
 
   readonly octaveOptions: Array<{ value: number | null; label: string; title: string }> = [
     { value: null, label: 'Auto', title: 'Auto Nearest Octave to Current Note (Alt+0)' },
@@ -82,7 +84,7 @@ export class ToolbarComponent {
     });
   }
 
-  private static readonly NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  private static readonly NOTE_NAMES = Array.of('C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B');
 
   formatTuningNotes(midi: readonly number[]): string {
     return [...midi]
@@ -91,9 +93,9 @@ export class ToolbarComponent {
       .join(' ');
   }
 
-
-  readonly lhFingers: LeftHandFinger[] = Array.of(0, 1, 2, 3, 4);
-  readonly rhFingers: RightHandFinger[] = ['p', 'i', 'm', 'a', 'c'];
+  readonly lhFingers: LeftHandFinger[] = Array.of<LeftHandFinger>(0, 1, 2, 3, 4, 'T');
+  readonly rhFingers: RightHandFinger[] = Array.of<RightHandFinger>('p', 'i', 'm', 'a', 'c');
+  readonly chordPresets: readonly ChordDiagramSpec[] = CLASSICAL_CHORD_PRESETS;
 
   readonly stringMarks: Array<{ num: GuitarString; badge: string; note: string }> = [
     { num: 1, badge: '①', note: 'E4' },
@@ -122,11 +124,31 @@ export class ToolbarComponent {
     { label: 'tasto', title: 'Sul Tasto (Warm Over Fingerboard)' },
   ];
 
-  readonly positionMarks = ['Pos. I', 'Pos. II', 'Pos. III', 'Pos. IV', 'Pos. V', 'Pos. VII', 'Pos. IX', 'Pos. XII', 'Pos. XIV'];
-  readonly tempoPresets = ['Adagio', 'Andante', 'Moderato', 'Allegro', 'Rit.', 'A tempo'];
-  readonly dynamicPresets = ['pp', 'p', 'mp', 'mf', 'f', 'ff', 'sfz'];
-  readonly rehearsalMarks = ['A', 'B', 'C', 'D'];
-  readonly navigationMarks = ['D.C. al Fine', 'D.S. al Coda', 'Fine'];
+  readonly positionMarks = Array.of('Pos. I', 'Pos. II', 'Pos. III', 'Pos. IV', 'Pos. V', 'Pos. VII', 'Pos. IX', 'Pos. XII', 'Pos. XIV');
+  readonly tempoPresets = Array.of('Grave', 'Largo', 'Adagio', 'Andante', 'Moderato', 'Allegretto', 'Allegro', 'Vivace', 'Presto', 'accel.', 'rall.', 'A tempo');
+  readonly dynamicPresets = Array.of('ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'fp', 'sfz', 'cresc.', 'dim.');
+  readonly rehearsalMarks = Array.of('A', 'B', 'C', 'D');
+  readonly navigationMarks = Array.of('D.C. al Fine', 'D.S. al Coda', 'Fine');
+
+  readonly quickMeters: Array<{ label: string; beats: number; beatType: number; symbol?: 'common' | 'cut'; title: string }> = [
+    { label: '2/4', beats: 2, beatType: 4, title: '2/4 Time Signature' },
+    { label: '3/4', beats: 3, beatType: 4, title: '3/4 Waltz Time Signature' },
+    { label: '4/4', beats: 4, beatType: 4, title: '4/4 Time Signature' },
+    { label: '6/8', beats: 6, beatType: 8, title: '6/8 Compound Duple Time Signature' },
+    { label: 'C', beats: 4, beatType: 4, symbol: 'common', title: 'Common Time (C)' },
+    { label: '¢', beats: 2, beatType: 2, symbol: 'cut', title: 'Cut Time / Alla Breve (¢)' },
+  ];
+
+  readonly quickKeys: Array<{ label: string; fifths: number; title: string }> = [
+    { label: 'C / Am', fifths: 0, title: 'C Major / A Minor (0 accidentals)' },
+    { label: 'G / Em', fifths: 1, title: 'G Major / E Minor (1 sharp)' },
+    { label: 'D / Bm', fifths: 2, title: 'D Major / B Minor (2 sharps)' },
+    { label: 'A / F♯m', fifths: 3, title: 'A Major / F♯ Minor (3 sharps)' },
+    { label: 'E / C♯m', fifths: 4, title: 'E Major / C♯ Minor (4 sharps)' },
+    { label: 'F / Dm', fifths: -1, title: 'F Major / D Minor (1 flat)' },
+    { label: 'B♭ / Gm', fifths: -2, title: 'B♭ Major / G Minor (2 flats)' },
+    { label: 'E♭ / Cm', fifths: -3, title: 'E♭ Major / C Minor (3 flats)' },
+  ];
 
   readonly barlineOptions: Array<{ value: BarlineType; label: string; title: string }> = [
     { value: 'single', label: '|', title: 'Single Barline' },
@@ -220,3 +242,4 @@ export class ToolbarComponent {
     else if (format === 'PDF') this.fileSystem.printPdf();
   }
 }
+

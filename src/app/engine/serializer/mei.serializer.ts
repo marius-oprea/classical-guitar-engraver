@@ -23,6 +23,12 @@ const KEY_SIG_MEI: Record<string, string> = {
   Ab: '4f',
 };
 
+function fifthsToMei(fifths?: number): string | null {
+  if (fifths === undefined) return null;
+  if (fifths === 0) return '0';
+  return fifths > 0 ? `${fifths}s` : `${Math.abs(fifths)}f`;
+}
+
 function escapeXml(raw: string): string {
   return raw
     .replace(/&/g, '&amp;')
@@ -124,7 +130,15 @@ function renderStandardEvent(
   if (ev.dynamic) measureControls.push(`<dynam xml:id="dynam-${ev.id}" startid="#${anchorId}" place="below">${escapeXml(ev.dynamic)}</dynam>`);
   if (ev.hairpin) measureControls.push(`<hairpin startid="#${anchorId}" form="${ev.hairpin}" place="below"/>`);
   if (ev.fermata) measureControls.push(`<fermata startid="#${anchorId}" place="above"/>`);
-  if (ev.arpeggio) measureControls.push(`<arpeg plist="#${anchorId}"/>`);
+  if (ev.arpeggio || ev.arpeggioDir) {
+    const arpegTarget = ev.notes.length > 1 ? ev.id : anchorId;
+    const orderAttr = ev.arpeggioDir ? ` order="${ev.arpeggioDir}" arrow="true"` : '';
+    measureControls.push(`<arpeg plist="#${arpegTarget}"${orderAttr}/>`);
+  }
+  if (ev.octaveLine) {
+    const disPlace = ev.octaveLine === '8va' ? 'above' : 'below';
+    measureControls.push(`<octave dis="8" dis.place="${disPlace}" startid="#${anchorId}" tstamp2="0m+4" extender="true"/>`);
+  }
   if (ev.letRing) measureControls.push(`<dir startid="#${anchorId}" place="above"><rend fontstyle="italic">l.v.</rend></dir>`);
   if (ev.vibrato) measureControls.push(`<trill startid="#${anchorId}" place="above"/>`);
   if (ev.techniqueText) measureControls.push(`<dir startid="#${anchorId}" place="above">${escapeXml(ev.techniqueText)}</dir>`);
@@ -242,17 +256,30 @@ export function scoreToMei(score: Score): string {
     .map((m, idx) => {
       const leftAttr = m.leftBarline === 'rptstart' ? ' left="rptstart"' : '';
       const rightAttr = m.rightBarline && m.rightBarline !== 'single' ? ` right="${m.rightBarline}"` : '';
+      const sysBreak = m.systemBreak && idx > 0 ? '<sb/>' : '';
+      const pgBreak = m.pageBreak && idx > 0 ? '<pb/>' : '';
       const measureControls: string[] = [];
       const g1Xml = renderStaffForMeasure(m, m, score, 1, score.showTablature ? 2 : null, allNotesById, measureControls);
       const g2Xml =
         score.isDuet && m.guitar2
           ? renderStaffForMeasure(m, m.guitar2, score, score.showTablature ? 3 : 2, score.showTablature ? 4 : null, allNotesById, measureControls)
           : '';
-      if (m.tempoText) measureControls.push(`<tempo startid="#${m.voices.at(0)?.events.at(0)?.notes.at(0)?.id ?? m.voices.at(0)?.events.at(0)?.id ?? ''}" place="above">${escapeXml(m.tempoText)}</tempo>`);
+      const anchorNoteId = m.voices.at(0)?.events.at(0)?.notes.at(0)?.id ?? m.voices.at(0)?.events.at(0)?.id ?? '';
+      if (m.tempoText || m.tempoBpmMark) {
+        const tempoLabel = [m.tempoText, m.tempoBpmMark ? `(♩ = ${m.tempoBpmMark})` : ''].filter(Boolean).join(' ');
+        measureControls.push(`<tempo startid="#${anchorNoteId}" place="above">${escapeXml(tempoLabel)}</tempo>`);
+      }
       if (m.rehearsalMark) measureControls.push(`<reh place="above">${escapeXml(m.rehearsalMark)}</reh>`);
       if (m.navigationText) measureControls.push(`<dir place="above">${escapeXml(m.navigationText)}</dir>`);
+      const mKey = fifthsToMei(m.keySignature?.fifths);
+      const mTs = m.timeSignature;
+      const scoreDefChange =
+        idx > 0 && (mKey !== null || mTs)
+          ? `<scoreDef${mKey !== null ? ` keysig="${mKey}"` : ''}${mTs ? ` meter.count="${mTs.beats}" meter.unit="${mTs.beatType}"${mTs.symbol ? ` meter.sym="${mTs.symbol}"` : ''}` : ''}/>`
+          : '';
       const measureTag = `<measure n="${idx + 1}"${leftAttr}${rightAttr}>${g1Xml}${g2Xml}${measureControls.join('')}</measure>`;
-      return m.volta ? `<ending n="${m.volta}." label="${m.volta}." lendsym="angledown">${measureTag}</ending>` : measureTag;
+      const wrapped = m.volta ? `<ending n="${m.volta}." label="${m.volta}." lendsym="angledown">${measureTag}</ending>` : measureTag;
+      return `${pgBreak}${sysBreak}${scoreDefChange}${wrapped}`;
     })
     .join('');
 

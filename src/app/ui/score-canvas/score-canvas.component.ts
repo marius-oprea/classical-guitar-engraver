@@ -9,8 +9,9 @@ import {
   signal,
 } from '@angular/core';
 import { ScoreStore } from '../../state/score.store';
-import { VerovioService } from '../../engine/verovio.service';
+import { VerovioService, appendChordDiagramToSvg } from '../../engine/verovio.service';
 import { AudioPlaybackService, PlayheadFrame } from '../../engine/audio-playback.service';
+import { GuitarStaffData } from '../../engine/model/score.model';
 
 @Component({
   selector: 'app-score-canvas',
@@ -33,8 +34,9 @@ export class ScoreCanvasComponent implements AfterViewInit {
     effect(() => {
       const mei = this.store.meiXml();
       const mode = this.store.score().measureNumberMode ?? 'system';
+      const page = this.store.currentPage();
       if (this.viewReady) {
-        void this.renderScore(mei, mode);
+        void this.renderScore(mei, mode, page);
       }
     });
 
@@ -54,10 +56,10 @@ export class ScoreCanvasComponent implements AfterViewInit {
     this.viewReady = true;
     void this.renderScore(
       this.store.meiXml(),
-      this.store.score().measureNumberMode ?? 'system'
+      this.store.score().measureNumberMode ?? 'system',
+      this.store.currentPage()
     );
   }
-
 
   startEdit(field: 'title' | 'subtitle' | 'composer'): void {
     if (!this.store.writeMode()) return;
@@ -89,19 +91,63 @@ export class ScoreCanvasComponent implements AfterViewInit {
     this.editingField.set(null);
   }
 
-  private async renderScore(mei: string, mnumMode: 'system' | 'every' | 'none'): Promise<void> {
-    const svg = await this.verovio.renderMeiToSvg(mei, mnumMode);
-    if (!svg || !this.svgHost?.nativeElement) return;
+  private async renderScore(
+    mei: string,
+    mnumMode: 'system' | 'every' | 'none',
+    page: number
+  ): Promise<void> {
+    const result = await this.verovio.renderMeiToSvg(mei, mnumMode, page);
+    if (!result.svg || !this.svgHost?.nativeElement) return;
+
+    if (this.store.totalPages() !== result.pageCount) {
+      this.store.totalPages.set(result.pageCount);
+    }
+    if (this.store.currentPage() !== result.renderedPage) {
+      this.store.currentPage.set(result.renderedPage);
+    }
+
     const host = this.svgHost.nativeElement;
-    host.innerHTML = svg;
+    host.innerHTML = result.svg;
 
     const svgEl = host.querySelector('svg');
     if (svgEl) {
+      this.injectChordDiagrams(svgEl);
       this.injectHitTargets(svgEl);
       const playing = this.audio.isPlaying();
       const write = this.store.writeMode();
       const selId = playing ? this.audio.playbackCursorId() : write ? this.store.selectedElementId() : null;
       this.applySelectionHighlight(selId, write || playing);
+    }
+  }
+  private injectChordDiagrams(svgEl: SVGSVGElement): void {
+    const ns = svgEl.namespaceURI;
+    if (!ns) return;
+    const s = this.store.score();
+
+    for (const m of s.measures) {
+      const staves: GuitarStaffData[] = Array.of<GuitarStaffData>(m);
+      if (s.isDuet && m.guitar2) staves.push(m.guitar2);
+      for (const st of staves) {
+        for (const v of st.voices) {
+          for (const ev of v.events) {
+            if (!ev.chordDiagram || ev.isRest) continue;
+            const targetId = ev.notes.length > 1 ? ev.id : (ev.notes.at(0)?.id ?? ev.id);
+            const targetEl = svgEl.querySelector<SVGGraphicsElement>(`[id="${targetId}"]`);
+            if (!targetEl) continue;
+
+            try {
+              const evBox = targetEl.getBBox();
+              const staffEl = targetEl.closest('.staff') as SVGGraphicsElement | null;
+              const { top } = this.getStaffLinesBounds(staffEl, evBox);
+              const centerX = evBox.x + evBox.width / 2;
+              const container = targetEl.closest('.measure') ?? svgEl;
+              appendChordDiagramToSvg(ns, container, ev.chordDiagram, centerX, top - 16);
+            } catch {
+              // Ignore elements outside active page
+            }
+          }
+        }
+      }
     }
   }
 

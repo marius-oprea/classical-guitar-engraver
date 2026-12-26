@@ -1,7 +1,7 @@
 ﻿export type PitchStep = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B';
 export type Accidental = -2 | -1 | 0 | 1 | 2;
 export type GuitarString = 1 | 2 | 3 | 4 | 5 | 6;
-export type LeftHandFinger = 0 | 1 | 2 | 3 | 4;
+export type LeftHandFinger = 0 | 1 | 2 | 3 | 4 | 'T';
 export type RightHandFinger = 'p' | 'i' | 'm' | 'a' | 'c';
 export type BarlineType = 'single' | 'dbl' | 'end' | 'rptstart' | 'rptend' | 'rptboth';
 export type PageNumberPosition = 'top-right' | 'bottom-center' | 'bottom-right' | 'hidden';
@@ -9,6 +9,14 @@ export type MeasureNumberMode = 'system' | 'every' | 'none';
 export type ArticulationType = 'stacc' | 'acc' | 'ten' | 'marc' | 'snap';
 export type OrnamentType = 'trill' | 'mordent' | 'turn';
 export type TupletRatio = '3:2' | '5:4' | '6:4';
+
+export interface ChordDiagramSpec {
+  name: string;
+  baseFret: number;
+  frets: [number | 'x', number | 'x', number | 'x', number | 'x', number | 'x', number | 'x'];
+  fingers?: [number, number, number, number, number, number];
+  barreFret?: number;
+}
 
 export interface Pitch {
   step: PitchStep;
@@ -45,6 +53,7 @@ export interface SlurAnnotation {
   endEventId: string;
   type?: 'hammer-on' | 'pull-off' | 'legato';
 }
+
 export interface ChordEvent {
   id: string;
   duration: '1' | '2' | '4' | '8' | '16' | '32' | '64';
@@ -59,6 +68,9 @@ export interface ChordEvent {
   ornament?: OrnamentType;
   fermata?: boolean;
   arpeggio?: boolean;
+  arpeggioDir?: 'up' | 'down';
+  chordDiagram?: ChordDiagramSpec;
+  octaveLine?: '8va' | '8vb';
   tremolo?: '1' | '2' | '3';
   letRing?: boolean;
   vibrato?: boolean;
@@ -79,13 +91,17 @@ export interface GuitarStaffData {
 
 export interface Measure extends GuitarStaffData {
   number: number;
-  timeSignature?: { beats: number; beatType: number };
+  timeSignature?: { beats: number; beatType: number; symbol?: 'common' | 'cut' };
+  keySignature?: { fifths: number };
   leftBarline?: BarlineType;
   rightBarline?: BarlineType;
   volta?: 1 | 2;
   tempoText?: string;
+  tempoBpmMark?: number;
   rehearsalMark?: string;
   navigationText?: string;
+  systemBreak?: boolean;
+  pageBreak?: boolean;
   guitar2?: GuitarStaffData;
 }
 
