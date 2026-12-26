@@ -169,8 +169,12 @@ button.active:hover:not(:disabled) { filter: brightness(1.08); }
   stroke-width: 1.35;
   stroke-linecap: round;
   stroke-linejoin: round;
-  color: #4f4943;
+  color: currentColor;
   flex-shrink: 0;
+}
+
+:host-context(:root:not([data-theme='rosewood']):not([data-theme='slate'])) button:not(.active) .rhythm-svg {
+  color: #4f4943;
 }
 
 button.active .rhythm-svg {
@@ -188,7 +192,6 @@ button.active .rhythm-svg {
   color: currentColor;
   flex-shrink: 0;
 }
-
 .sym { font-size: 13px; font-weight: 600; line-height: 1; }
 .sym-acc { font-size: 20px; font-weight: 500; line-height: 1; font-family: 'Georgia', 'Times New Roman', serif; }
 
@@ -474,4 +477,3 @@ button.active .tuning-name { font-weight: 500; }
   font-size: 11px;
   font-weight: 600;
 }
-
