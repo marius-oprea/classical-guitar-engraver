@@ -17,7 +17,7 @@ import {
   TupletRatio,
 } from '../../engine/model/score.model';
 
-export type InspectorCategory = 'guitar' | 'articulations' | 'measures' | 'layout' | null;
+export type InspectorCategory = 'guitar' | 'articulations' | 'measures' | 'concert' | 'layout' | null;
 
 @Component({
   selector: 'app-toolbar',
@@ -39,6 +39,7 @@ export class ToolbarComponent {
   readonly themeMenuOpen = signal(false);
   readonly audioSettingsOpen = signal(false);
   readonly collapsedCards = signal<Record<string, boolean>>({});
+  readonly customChordOpen = signal(false);
 
   readonly isPlaying = this.audio.isPlaying;
   readonly tempoBpm = this.audio.tempoBpm;
@@ -93,7 +94,7 @@ export class ToolbarComponent {
       .join(' ');
   }
 
-  readonly lhFingers: LeftHandFinger[] = Array.of<LeftHandFinger>(0, 1, 2, 3, 4, 'T');
+  readonly lhFingers: LeftHandFinger[] = Array.of<LeftHandFinger>(0, 1, 2, 3, 4);
   readonly rhFingers: RightHandFinger[] = Array.of<RightHandFinger>('p', 'i', 'm', 'a', 'c');
   readonly chordPresets: readonly ChordDiagramSpec[] = CLASSICAL_CHORD_PRESETS;
 
@@ -125,8 +126,10 @@ export class ToolbarComponent {
   ];
 
   readonly positionMarks = Array.of('Pos. I', 'Pos. II', 'Pos. III', 'Pos. IV', 'Pos. V', 'Pos. VII', 'Pos. IX', 'Pos. XII', 'Pos. XIV');
-  readonly tempoPresets = Array.of('Grave', 'Largo', 'Adagio', 'Andante', 'Moderato', 'Allegretto', 'Allegro', 'Vivace', 'Presto', 'accel.', 'rall.', 'A tempo');
-  readonly dynamicPresets = Array.of('ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'fp', 'sfz', 'cresc.', 'dim.');
+  readonly tempoPresets = Array.of('Adagio', 'Andante', 'Moderato', 'Allegro', 'Rit.', 'A tempo');
+  readonly extendedTempos = Array.of('Grave', 'Largo', 'Allegretto', 'Vivace', 'Presto', 'accel.', 'rall.', 'tempo primo');
+  readonly dynamicPresets = Array.of('pp', 'p', 'mp', 'mf', 'f', 'ff', 'sfz');
+  readonly extendedDynamics = Array.of('ppp', 'fff', 'fp', 'cresc.', 'dim.', 'morendo');
   readonly rehearsalMarks = Array.of('A', 'B', 'C', 'D');
   readonly navigationMarks = Array.of('D.C. al Fine', 'D.S. al Coda', 'Fine');
 
@@ -228,6 +231,11 @@ export class ToolbarComponent {
   setReferencePitch(hz: number): void { this.audio.referencePitchHz.set(hz); }
   selectTuningPreset(id: string): void { const preset = this.tuningPresets.find((t) => t.id === id); if (preset) this.store.setTuning(preset.midi); }
   saveProject(): void { this.fileSystem.saveProjectJson(); }
+
+  submitCustomChord(name: string, baseFret: string, frets: string, fingers: string): void {
+    this.store.createCustomChordDiagram(name, Number(baseFret) || 1, frets, fingers);
+    this.customChordOpen.set(false);
+  }
 
   async onFileSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;

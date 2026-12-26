@@ -70,6 +70,7 @@ function decomposeBeatsToRests(quarterBeats: number): ChordEvent[] {
   }
   return rests;
 }
+
 function normalizeVoiceToMeter(voice: Voice, ts?: { beats: number; beatType: number }): void {
   const maxBeats = getMaxQuarterBeats(ts);
   const kept: ChordEvent[] = Array.of<ChordEvent>();
@@ -130,6 +131,7 @@ function createInitialScore(): Score {
     showTablature: false,
     showTabStems: false,
     showStringNumbers: false,
+    showScordaturaBadge: false,
     isDuet: false,
     tuning: [...STANDARD_TUNING_MIDI] as [number, number, number, number, number, number],
     measures: Array.of<Measure>({
@@ -141,6 +143,7 @@ function createInitialScore(): Score {
     }),
   };
 }
+
 @Injectable({ providedIn: 'root' })
 export class ScoreStore {
   readonly score = signal<Score>(this.loadInitialScore());
@@ -158,6 +161,7 @@ export class ScoreStore {
   readonly helpOpen = signal(false);
   readonly currentPage = signal<number>(1);
   readonly totalPages = signal<number>(1);
+  readonly zoomPercent = signal<number>(100);
 
   private undoStack: Score[] = Array.of<Score>();
   private redoStack: Score[] = Array.of<Score>();
@@ -208,6 +212,7 @@ export class ScoreStore {
     }
     return { pitchLabel: 'Ready', string: null, fret: null };
   });
+
   private loadInitialScore(): Score {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -254,13 +259,11 @@ export class ScoreStore {
     return getMaxQuarterBeats(ts);
   }
 
-  prevPage(): void {
-    this.currentPage.update((p) => Math.max(1, p - 1));
-  }
-
-  nextPage(): void {
-    this.currentPage.update((p) => Math.min(this.totalPages(), p + 1));
-  }
+  prevPage(): void { this.currentPage.update((p) => Math.max(1, p - 1)); }
+  nextPage(): void { this.currentPage.update((p) => Math.min(this.totalPages(), p + 1)); }
+  zoomIn(): void { this.zoomPercent.update((z) => Math.min(150, z + 10)); }
+  zoomOut(): void { this.zoomPercent.update((z) => Math.max(70, z - 10)); }
+  resetZoom(): void { this.zoomPercent.set(100); }
 
   toggleWriteMode(): void {
     this.writeMode.update((v) => !v);
@@ -270,6 +273,7 @@ export class ScoreStore {
   toggleHelp(): void {
     this.helpOpen.update((v) => !v);
   }
+
   setDuration(dur: DurationCode): void {
     this.activeDuration.set(dur);
     const maxBeats = this.getCurrentBarMaxBeats();
@@ -362,18 +366,13 @@ export class ScoreStore {
       }
     });
   }
-  setPreferredOctave(oct: number | null): void {
-    this.preferredOctave.set(oct);
-  }
 
+  setPreferredOctave(oct: number | null): void { this.preferredOctave.set(oct); }
   setVoice(voiceNumber: 1 | 2): void {
     this.caret.update((c) => ({ ...c, voiceNumber, eventIndex: 0 }));
     this.syncSelectionToCaret();
   }
-
-  cycleVoice(): void {
-    this.setVoice(this.caret().voiceNumber === 1 ? 2 : 1);
-  }
+  cycleVoice(): void { this.setVoice(this.caret().voiceNumber === 1 ? 2 : 1); }
 
   private isPitchPlayableOnGuitar(p: Pitch): boolean {
     const tuning = this.score().tuning ?? STANDARD_TUNING_MIDI;
@@ -469,6 +468,7 @@ export class ScoreStore {
     this.caret.set(nextCaret);
     this.selectedElementId.set(nextSelectedId);
   }
+
   insertRest(): void {
     if (!this.writeMode()) return;
     const c = this.caret();
@@ -478,16 +478,20 @@ export class ScoreStore {
       const m = draft.measures.at(c.measureIndex);
       if (!m) return;
       const ts = m.timeSignature ?? draft.measures.at(0)?.timeSignature ?? { beats: 4, beatType: 4 };
+      const maxBeats = getMaxQuarterBeats(ts);
       const st = this.getStaffData(m, c.guitarIndex);
       const v = st.voices.find((vo) => vo.voiceNumber === c.voiceNumber);
       if (!v) return;
 
       const dur = this.activeDuration();
+      const baseBeats = 4 / Number(dur);
+      const effectiveDots: 1 | undefined =
+        this.activeDots() === 1 && baseBeats * 1.5 <= maxBeats + 0.001 ? 1 : undefined;
       const targetEv = v.events.at(c.eventIndex);
       if (targetEv) {
         targetEv.isRest = true;
         targetEv.duration = dur;
-        targetEv.dots = undefined;
+        targetEv.dots = effectiveDots;
         targetEv.notes = Array.of<GuitarNote>();
       }
       normalizeVoiceToMeter(v, ts);
@@ -563,9 +567,8 @@ export class ScoreStore {
     }
   }
 
-  selectAnnotation(id: string): void {
-    this.selectedAnnotationId.set(id);
-  }
+  selectAnnotation(id: string): void { this.selectedAnnotationId.set(id); }
+
   private deleteSelectedAnnotation(): boolean {
     const annId = this.selectedAnnotationId();
     if (!annId) return false;
@@ -697,6 +700,7 @@ export class ScoreStore {
       }
     });
   }
+
   deleteSelected(stepBackIfEmpty = false): void {
     if (!this.writeMode()) return;
     if (this.deleteSelectedAnnotation()) return;
@@ -805,6 +809,7 @@ export class ScoreStore {
     this.caret.set({ measureIndex: nextIdx, voiceNumber: c.voiceNumber, eventIndex: 0 });
     this.syncSelectionToCaret();
   }
+
   setRightBarline(barline: BarlineType): void {
     if (!this.writeMode()) return;
     const c = this.caret();
@@ -828,7 +833,6 @@ export class ScoreStore {
       if (m) m.volta = m.volta === ending ? undefined : ending;
     });
   }
-
   toggleDuet(): void {
     this.commit((draft) => {
       draft.isDuet = !draft.isDuet;
@@ -873,7 +877,7 @@ export class ScoreStore {
     });
   }
 
-  toggleHarmonic(kind: 'natural' | 'artificial' = 'natural'): void {
+  toggleHarmonic(kind: 'natural' | 'artificial' | 'touch4' = 'natural'): void {
     if (!this.writeMode()) return;
     const targetId = this.selectedElementId();
     if (!targetId) return;
@@ -901,63 +905,110 @@ export class ScoreStore {
     });
   }
 
-  toggleOctaveLine(kind: '8va' | '8vb'): void {
+  createCustomChordDiagram(name: string, baseFret: number, fretsRaw: string, fingersRaw?: string): void {
     if (!this.writeMode()) return;
-    this.mutateSelectedEvent((ev) => {
-      ev.octaveLine = ev.octaveLine === kind ? undefined : kind;
-    });
+    const tokens = fretsRaw.trim().split(new RegExp('[\\s,]+')).slice(0, 6);
+    while (tokens.length < 6) tokens.push('x');
+    const frets = tokens.map((t) => (t.toLowerCase() === 'x' ? 'x' : Math.max(0, Math.min(19, Number(t) || 0)))) as ChordDiagramSpec['frets'];
+    const fTokens = (fingersRaw ?? '').trim().split(new RegExp('[\\s,]+')).slice(0, 6);
+    while (fTokens.length < 6) fTokens.push('0');
+    const fingers = fTokens.map((t) => Math.max(0, Math.min(4, Number(t) || 0))) as [number, number, number, number, number, number];
+    const spec: ChordDiagramSpec = {
+      name: name.trim() || 'Custom',
+      baseFret: Math.max(1, Math.min(15, Math.floor(baseFret) || 1)),
+      frets,
+      fingers,
+    };
+    this.mutateSelectedEvent((ev) => { ev.chordDiagram = spec; });
+  }
+
+  toggleOctaveLine(kind: '8va' | '8vb' | '15ma'): void {
+    if (!this.writeMode()) return;
+    this.mutateSelectedEvent((ev) => { ev.octaveLine = ev.octaveLine === kind ? undefined : kind; });
   }
 
   toggleArpeggioDir(dir: 'up' | 'down'): void {
     if (!this.writeMode()) return;
     this.mutateSelectedEvent((ev) => {
       ev.arpeggioDir = ev.arpeggioDir === dir ? undefined : dir;
-      if (ev.arpeggioDir) ev.arpeggio = undefined;
+      if (ev.arpeggioDir) { ev.arpeggio = undefined; ev.nonArpeggiato = undefined; }
     });
   }
+
+  toggleNonArpeggiato(): void {
+    if (!this.writeMode()) return;
+    this.mutateSelectedEvent((ev) => {
+      ev.nonArpeggiato = !ev.nonArpeggiato;
+      if (ev.nonArpeggiato) { ev.arpeggio = undefined; ev.arpeggioDir = undefined; }
+    });
+  }
+
+  toggleStrumDir(dir: 'up' | 'down'): void {
+    if (!this.writeMode()) return;
+    this.mutateSelectedEvent((ev) => { ev.strumDir = ev.strumDir === dir ? undefined : dir; });
+  }
+
+  toggleGolpeSymbol(): void { this.mutateSelectedEvent((ev) => { ev.golpeSymbol = !ev.golpeSymbol; }); }
+  toggleOpenStringCircle(): void { this.mutateSelectedEvent((ev) => { const n = ev.notes.at(0); if (n) n.openStringCircle = !n.openStringCircle; }); }
+  toggleDeadNote(): void { this.mutateSelectedEvent((ev) => { const n = ev.notes.at(0); if (n) n.deadNote = !n.deadNote; }); }
+  toggleWavyGliss(): void { this.mutateSelectedEvent((ev) => { const n = ev.notes.at(0); if (n) n.wavyGliss = !n.wavyGliss; }); }
+  toggleStringExtender(): void { this.mutateSelectedEvent((ev) => { const n = ev.notes.at(0); if (n) { n.showString = true; n.stringExtender = !n.stringExtender; } }); }
+  toggleCautionaryFinger(): void { this.mutateSelectedEvent((ev) => { const n = ev.notes.at(0); if (n && n.lhFinger !== undefined) n.cautionaryFinger = !n.cautionaryFinger; }); }
+  setRightHandAlternate(label: string): void { this.mutateSelectedEvent((ev) => { const n = ev.notes.at(0); if (n) n.rhAlternate = n.rhAlternate === label ? undefined : label; }); }
+  toggleSegno(): void {
+    if (!this.writeMode()) return;
+    const mIdx = this.caret().measureIndex;
+    this.commit((draft) => { const m = draft.measures.at(mIdx); if (m) m.segno = !m.segno; });
+  }
+
+  toggleCoda(): void {
+    if (!this.writeMode()) return;
+    const mIdx = this.caret().measureIndex;
+    this.commit((draft) => { const m = draft.measures.at(mIdx); if (m) m.coda = !m.coda; });
+  }
+
+  toggleToCoda(): void {
+    if (!this.writeMode()) return;
+    const mIdx = this.caret().measureIndex;
+    this.commit((draft) => { const m = draft.measures.at(mIdx); if (m) m.toCoda = !m.toCoda; });
+  }
+
+  setMeasureMetricModulation(mod: string): void {
+    if (!this.writeMode()) return;
+    const mIdx = this.caret().measureIndex;
+    this.commit((draft) => { const m = draft.measures.at(mIdx); if (m) m.metricModulation = m.metricModulation === mod ? undefined : mod; });
+  }
+
+  toggleScordaturaBadge(): void { this.commit((draft) => { draft.showScordaturaBadge = !draft.showScordaturaBadge; }); }
+
   setMeasureTempoBpmMark(bpm: number): void {
     if (!this.writeMode()) return;
     const mIdx = this.caret().measureIndex;
-    this.commit((draft) => {
-      const m = draft.measures.at(mIdx);
-      if (m) m.tempoBpmMark = m.tempoBpmMark === bpm ? undefined : bpm;
-    });
+    this.commit((draft) => { const m = draft.measures.at(mIdx); if (m) m.tempoBpmMark = m.tempoBpmMark === bpm ? undefined : bpm; });
   }
 
   setQuickTimeSignature(beats: number, beatType: number, symbol?: 'common' | 'cut'): void {
     if (!this.writeMode()) return;
     const mIdx = this.caret().measureIndex;
-    this.commit((draft) => {
-      const m = draft.measures.at(mIdx);
-      if (m) m.timeSignature = { beats, beatType, symbol };
-    });
+    this.commit((draft) => { const m = draft.measures.at(mIdx); if (m) m.timeSignature = { beats, beatType, symbol }; });
   }
 
   setQuickKeySignature(fifths: number): void {
     if (!this.writeMode()) return;
     const mIdx = this.caret().measureIndex;
-    this.commit((draft) => {
-      const m = draft.measures.at(mIdx);
-      if (m) m.keySignature = { fifths };
-    });
+    this.commit((draft) => { const m = draft.measures.at(mIdx); if (m) m.keySignature = { fifths }; });
   }
 
   toggleSystemBreak(): void {
     if (!this.writeMode()) return;
     const mIdx = this.caret().measureIndex;
-    this.commit((draft) => {
-      const m = draft.measures.at(mIdx);
-      if (m) m.systemBreak = !m.systemBreak;
-    });
+    this.commit((draft) => { const m = draft.measures.at(mIdx); if (m) m.systemBreak = !m.systemBreak; });
   }
 
   togglePageBreak(): void {
     if (!this.writeMode()) return;
     const mIdx = this.caret().measureIndex;
-    this.commit((draft) => {
-      const m = draft.measures.at(mIdx);
-      if (m) m.pageBreak = !m.pageBreak;
-    });
+    this.commit((draft) => { const m = draft.measures.at(mIdx); if (m) m.pageBreak = !m.pageBreak; });
   }
 
   private mutateSelectedEvent(mutator: (ev: ChordEvent, m: Measure) => void): void {
@@ -977,7 +1028,7 @@ export class ScoreStore {
   toggleArticulation(art: ArticulationType): void { this.mutateSelectedEvent((ev) => { ev.articulation = ev.articulation === art ? undefined : art; }); }
   toggleOrnament(orn: OrnamentType): void { this.mutateSelectedEvent((ev) => { ev.ornament = ev.ornament === orn ? undefined : orn; }); }
   toggleFermata(): void { this.mutateSelectedEvent((ev) => { ev.fermata = !ev.fermata; }); }
-  toggleArpeggio(): void { this.mutateSelectedEvent((ev) => { ev.arpeggio = !ev.arpeggio; if (ev.arpeggio) ev.arpeggioDir = undefined; }); }
+  toggleArpeggio(): void { this.mutateSelectedEvent((ev) => { ev.arpeggio = !ev.arpeggio; if (ev.arpeggio) { ev.arpeggioDir = undefined; ev.nonArpeggiato = undefined; } }); }
   toggleTremolo(slashes: '1' | '2' | '3' = '3'): void { this.mutateSelectedEvent((ev) => { ev.tremolo = ev.tremolo === slashes ? undefined : slashes; }); }
   toggleGraceNote(): void { this.mutateSelectedEvent((ev) => { ev.isGrace = !ev.isGrace; }); }
   toggleLetRing(): void { this.mutateSelectedEvent((ev) => { ev.letRing = !ev.letRing; }); }
@@ -1067,6 +1118,8 @@ export class ScoreStore {
     const fretTok = parts.at(0)?.toUpperCase() ?? 'V';
     const fret = romanMap[fretTok] ?? Math.max(1, Math.min(19, Number(fretTok) || 5));
     const span = Math.max(1, Number(parts.at(1)) || 1);
+    const topStrRaw = Number(parts.at(2));
+    const topString = topStrRaw >= 2 && topStrRaw <= 5 ? (topStrRaw as GuitarString) : undefined;
 
     this.commit((draft) => {
       const m = draft.measures.at(c.measureIndex);
@@ -1079,7 +1132,7 @@ export class ScoreStore {
       if (!startEv || !endEv) return;
       const startId = startEv.notes.at(0)?.id ?? startEv.id;
       const endId = endEv.notes.at(0)?.id ?? endEv.id;
-      st.barres.push({ id: createId('barre'), fret, type: isHalf ? 'half' : 'full', startEventId: startId, endEventId: endId });
+      st.barres.push({ id: createId('barre'), fret, type: isHalf ? 'half' : 'full', startEventId: startId, endEventId: endId, topString });
     });
   }
 
@@ -1090,6 +1143,7 @@ export class ScoreStore {
     const cleaned = raw.trim();
     if (cleaned) this.setEventDynamic(cleaned);
   }
+
   shiftSelectedString(delta: -1 | 1): void {
     const targetId = this.selectedElementId();
     if (!targetId) return;

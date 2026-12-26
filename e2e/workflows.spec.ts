@@ -628,68 +628,73 @@ test.describe('Classical Guitar Engraver - Multi-Flow Editing & Stress Suite', (
     await expect(statusBar).toContainText('Voice V2');
   });
 
-  test('Flow 33: SVG Fretboard Chord Diagrams render above notes and clear cleanly', async ({ page }) => {
+  test('Flow 33: SVG Fretboard Chord Diagrams and Custom Chord Grid Builder render above notes and clear cleanly', async ({ page }) => {
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
 
-    const emBtn = page.getByRole('button', { name: 'Em', exact: true });
-    if (!(await emBtn.isVisible())) {
-      await page.getByTitle('Classical Guitar Techniques, Fingering, Barre & Strings').click();
-    }
-    await emBtn.click();
+    await page.getByTitle('Concert Guitar Suite: Chord Grids, Harmonics, Rasgueado, Ottava & Breaks').click();
+    await page.getByRole('button', { name: 'Em', exact: true }).click();
 
     const svg = page.locator('.svg-host > svg');
     await expect(svg.locator('.chord-diagram-group')).toHaveCount(1);
     await expect(svg.locator('.chord-diagram-group')).toContainText('Em');
 
-    await page.getByRole('button', { name: 'Clear Chord Grid' }).click();
+    await page.getByRole('button', { name: '+ Custom Grid' }).click();
+    await page.getByRole('button', { name: 'Stamp Custom Chord' }).click();
+    await expect(svg.locator('.chord-diagram-group')).toContainText('Am(add9)');
+
+    await page.getByRole('button', { name: 'Clear Grid' }).click();
     await expect(svg.locator('.chord-diagram-group')).toHaveCount(0);
   });
 
-  test('Flow 34: Multi-Page Pagination controls appear on multi-page scores and navigate pages', async ({ page }) => {
+  test('Flow 34: Multi-Page Pagination bar below sheet page navigates pages and Status Bar Zoom scales sheet', async ({ page }) => {
     await page.keyboard.press('n');
-    await page.getByTitle('Measures, Barlines, Dynamics & Rehearsal Marks').click();
+    await page.getByTitle('Concert Guitar Suite: Chord Grids, Harmonics, Rasgueado, Ottava & Breaks').click();
     await page.getByRole('button', { name: 'Page Break' }).click();
     await page.keyboard.press('e');
 
-    const statusBar = page.locator('.engraver-statusbar');
-    await expect(statusBar).toContainText('Page 1 / 2');
+    const pager = page.locator('.page-pagination-bar');
+    await expect(pager).toBeVisible();
+    await expect(pager).toContainText('Page 1 / 2');
 
-    await statusBar.getByRole('button', { name: '›' }).click();
-    await expect(statusBar).toContainText('Page 2 / 2');
+    await pager.getByRole('button', { name: '›' }).click();
+    await expect(pager).toContainText('Page 2 / 2');
 
-    await statusBar.getByRole('button', { name: '‹' }).click();
-    await expect(statusBar).toContainText('Page 1 / 2');
+    await pager.getByRole('button', { name: '‹' }).click();
+    await expect(pager).toContainText('Page 1 / 2');
+
+    const zoomGroup = page.locator('.status-zoom');
+    await expect(zoomGroup).toContainText('100%');
+    await zoomGroup.getByTitle('Zoom In').click();
+    await expect(zoomGroup).toContainText('110%');
+    await zoomGroup.getByTitle('Reset Zoom to 100%').click();
+    await expect(zoomGroup).toContainText('100%');
   });
 
-  test('Flow 35: Advanced Classical Guitar tools (LH Thumb T, 8va/8vb, Arp ↑/↓, BPM stamp, 1-click Meters/Keys)', async ({ page }) => {
+  test('Flow 35: Cumulative Concert Guitar tools (LH Thumb T, 8va/15ma, Arp ↑, Segno/Coda, BPM stamp & Scordatura)', async ({ page }) => {
     await page.keyboard.press('5');
     await page.keyboard.press('e');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Shift+G');
 
-    const thumbBtn = page.getByTitle('Left-Hand Finger T');
-    if (!(await thumbBtn.isVisible())) {
-      await page.getByTitle('Classical Guitar Techniques, Fingering, Barre & Strings').click();
-    }
-    await thumbBtn.click();
+    await page.getByTitle('Concert Guitar Suite: Chord Grids, Harmonics, Rasgueado, Ottava & Breaks').click();
+    await page.getByTitle('Left-Hand Thumb (T)').click();
     await page.getByTitle('Ottava Alta Spanner (8va---┐)').click();
     await page.getByTitle('Upward Arpeggio Sweep (↑)').click();
+    await page.getByTitle('Segno Sign (𝄋)').click();
+    await page.getByTitle('Stamp Metronome Mark ♩ = 96').click();
 
     const svg = page.locator('.svg-host > svg');
     await expect(svg.locator('.fing')).toContainText('T');
     await expect(svg.locator('.octave')).toHaveCount(1);
     await expect(svg.locator('.arpeg')).toHaveCount(1);
-
-    await page.getByTitle('Articulations, Ornaments, Tremolo & Tempo').click();
-    await page.getByTitle('Stamp Metronome Mark ♩ = 96').click();
     await expect(svg.locator('.tempo')).toContainText('96');
 
-    await page.getByTitle('Measures, Barlines, Dynamics & Rehearsal Marks').click();
-    await page.getByTitle('3/4 Waltz Time Signature').click();
-    await page.getByTitle('G Major / E Minor (1 sharp)').click();
-    await expect(svg).toBeVisible();
+    await page.getByTitle('Measure Numbers, Page Numbers & Guitar Tunings').click();
+    await page.getByTitle('Drop D (D A D G B E)').click();
+    await page.getByTitle('Show Scordatura Tuning Header Badge (e.g. ⑥ = D)').click();
+    await expect(svg).toContainText('⑥ = D');
   });
 });
 

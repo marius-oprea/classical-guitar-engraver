@@ -1,65 +1,93 @@
 <main class="engraving-viewport" (click)="onCanvasBackgroundClick($event)">
-  <article class="sheet-page">
-    <header class="page-header">
-      <div class="title-row">
-        @if (editingField() === 'title') {
-          <input
-            class="title-input"
-            [value]="store.score().title"
-            (blur)="commitTitle(titleBox.value)"
-            (keydown.enter)="commitTitle(titleBox.value)"
-            (keydown.escape)="editingField.set(null)"
-            #titleBox
-          />
-        } @else {
-          <button type="button" class="title-btn" [disabled]="!store.writeMode()" (click)="startEdit('title')">
-            {{ store.score().title }}
-          </button>
-        }
-      </div>
-
-      <div class="subtitle-row">
-        @if (editingField() === 'subtitle') {
-          <input
-            class="subtitle-input"
-            [value]="store.score().subtitle ?? ''"
-            placeholder="Subtitle / Opus"
-            (blur)="commitSubtitle(subBox.value)"
-            (keydown.enter)="commitSubtitle(subBox.value)"
-            (keydown.escape)="editingField.set(null)"
-            #subBox
-          />
-        } @else {
-          <button type="button" class="subtitle-btn" [disabled]="!store.writeMode()" (click)="startEdit('subtitle')">
-            {{ store.score().subtitle || '+ Add Subtitle / Opus' }}
-          </button>
-        }
-      </div>
-
-      <div class="composer-row">
-        @if (editingField() === 'composer') {
-          <input
-            class="composer-input"
-            [value]="store.score().composer ?? ''"
-            placeholder="Composer"
-            (blur)="commitComposer(compBox.value)"
-            (keydown.enter)="commitComposer(compBox.value)"
-            (keydown.escape)="editingField.set(null)"
-            #compBox
-          />
-        } @else {
-          <button type="button" class="composer-btn" [disabled]="!store.writeMode()" (click)="startEdit('composer')">
-            {{ store.score().composer || 'Composer' }}
-          </button>
-        }
-      </div>
-    </header>
-
+  <div class="sheet-stage">
     <div
-      class="svg-host"
-      [class.interactive-mode]="store.writeMode() && !audio.isPlaying()"
-      #svgHost
-      (click)="onSvgClick($event)"
-    ></div>
-  </article>
+      class="sheet-page"
+      [style.zoom]="store.zoomPercent() / 100"
+      (click)="onSvgClick($event)">
+      <div class="page-header">
+        <div class="title-row">
+          @if (editingField() === 'title') {
+            <input
+              #titleInp
+              type="text"
+              class="title-input"
+              [value]="store.score().title"
+              (blur)="commitTitle(titleInp.value)"
+              (keydown.enter)="commitTitle(titleInp.value)"
+              (keydown.escape)="editingField.set(null)"
+            />
+          } @else {
+            <button
+              type="button"
+              class="title-btn"
+              [disabled]="!store.writeMode()"
+              (click)="startEdit('title')"
+              title="Click to edit piece title">
+              {{ store.score().title }}
+            </button>
+          }
+        </div>
+
+        <div class="subtitle-row">
+          @if (editingField() === 'subtitle') {
+            <input
+              #subInp
+              type="text"
+              class="subtitle-input"
+              [value]="store.score().subtitle ?? ''"
+              (blur)="commitSubtitle(subInp.value)"
+              (keydown.enter)="commitSubtitle(subInp.value)"
+              (keydown.escape)="editingField.set(null)"
+            />
+          } @else {
+            <button
+              type="button"
+              class="subtitle-btn"
+              [disabled]="!store.writeMode()"
+              (click)="startEdit('subtitle')"
+              title="Click to edit subtitle or opus">
+              {{ store.score().subtitle || '+ Add Subtitle / Opus' }}
+            </button>
+          }
+        </div>
+
+        <div class="composer-row">
+          @if (editingField() === 'composer') {
+            <input
+              #compInp
+              type="text"
+              class="composer-input"
+              [value]="store.score().composer ?? ''"
+              (blur)="commitComposer(compInp.value)"
+              (keydown.enter)="commitComposer(compInp.value)"
+              (keydown.escape)="editingField.set(null)"
+            />
+          } @else {
+            <button
+              type="button"
+              class="composer-btn"
+              [disabled]="!store.writeMode()"
+              (click)="startEdit('composer')"
+              title="Click to edit composer / arranger">
+              {{ store.score().composer || 'Composer' }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div
+        #svgHost
+        class="svg-host"
+        [class.interactive-mode]="store.writeMode() && !audio.isPlaying()">
+      </div>
+    </div>
+
+    @if (store.totalPages() > 1) {
+      <nav class="page-pagination-bar" aria-label="Score Page Navigation">
+        <button type="button" class="page-nav-btn" [disabled]="store.currentPage() <= 1" (click)="store.prevPage()" title="Previous Page">‹</button>
+        <span class="page-nav-label">Page {{ store.currentPage() }} / {{ store.totalPages() }}</span>
+        <button type="button" class="page-nav-btn" [disabled]="store.currentPage() >= store.totalPages()" (click)="store.nextPage()" title="Next Page">›</button>
+      </nav>
+    }
+  </div>
 </main>

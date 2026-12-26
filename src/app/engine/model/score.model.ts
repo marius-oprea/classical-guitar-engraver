@@ -30,12 +30,18 @@ export interface GuitarNote {
   string?: GuitarString;
   fret?: number;
   showString?: boolean;
+  stringExtender?: boolean;
+  openStringCircle?: boolean;
   lhFinger?: LeftHandFinger;
+  cautionaryFinger?: boolean;
   rhFinger?: RightHandFinger;
+  rhAlternate?: string;
   guideFinger?: boolean;
-  harmonic?: 'natural' | 'artificial';
+  harmonic?: 'natural' | 'artificial' | 'touch4';
+  deadNote?: boolean;
   tieToNext?: boolean;
   glissToNext?: boolean;
+  wavyGliss?: boolean;
 }
 
 export interface BarreAnnotation {
@@ -69,8 +75,11 @@ export interface ChordEvent {
   fermata?: boolean;
   arpeggio?: boolean;
   arpeggioDir?: 'up' | 'down';
+  nonArpeggiato?: boolean;
+  strumDir?: 'up' | 'down';
+  golpeSymbol?: boolean;
   chordDiagram?: ChordDiagramSpec;
-  octaveLine?: '8va' | '8vb';
+  octaveLine?: '8va' | '8vb' | '15ma';
   tremolo?: '1' | '2' | '3';
   letRing?: boolean;
   vibrato?: boolean;
@@ -98,8 +107,12 @@ export interface Measure extends GuitarStaffData {
   volta?: 1 | 2;
   tempoText?: string;
   tempoBpmMark?: number;
+  metricModulation?: string;
   rehearsalMark?: string;
   navigationText?: string;
+  segno?: boolean;
+  coda?: boolean;
+  toCoda?: boolean;
   systemBreak?: boolean;
   pageBreak?: boolean;
   guitar2?: GuitarStaffData;
@@ -117,6 +130,7 @@ export interface Score {
   showTablature: boolean;
   showTabStems?: boolean;
   showStringNumbers?: boolean;
+  showScordaturaBadge?: boolean;
   isDuet?: boolean;
   tuning: [number, number, number, number, number, number];
   measures: Measure[];

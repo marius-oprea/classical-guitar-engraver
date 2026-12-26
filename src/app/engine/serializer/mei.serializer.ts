@@ -58,13 +58,28 @@ function toRoman(num: number): string {
   return 'I';
 }
 
+function formatScordaturaLabel(tuning: readonly number[]): string {
+  const diffs: string[] = Array.of<string>();
+  const strBadges = Array.of('①', '②', '③', '④', '⑤', '⑥');
+  const noteNames = Array.of('C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B');
+  for (let i = 0; i < 6; i++) {
+    const cur = tuning.at(i) ?? STANDARD_TUNING_MIDI.at(i)!;
+    const std = STANDARD_TUNING_MIDI.at(i)!;
+    if (cur !== std) {
+      const name = noteNames.at(((cur % 12) + 12) % 12) ?? '';
+      diffs.push(`${strBadges.at(i)} = ${name}`);
+    }
+  }
+  return diffs.join(', ');
+}
+
 function renderStandardNote(n: GuitarNote, ev: ChordEvent): string {
   const isChordMember = ev.notes.length > 1;
   const durAttr = isChordMember ? '' : ` dur="${ev.duration}"`;
   const dotsAttr = !isChordMember && ev.dots ? ` dots="${ev.dots}"` : '';
   const graceAttr = !isChordMember && ev.isGrace ? ' grace="acc"' : '';
   const tremAttr = !isChordMember && ev.tremolo ? ` stem.mod="${ev.tremolo}slash"` : '';
-  const headAttr = n.harmonic ? ' head.shape="diamond"' : '';
+  const headAttr = n.deadNote ? ' head.shape="x"' : n.harmonic ? ' head.shape="diamond"' : '';
   const accAttr =
     n.pitch.alter === 2 ? ' accid="ss"' :
     n.pitch.alter === 1 ? ' accid="s"' :
@@ -97,28 +112,40 @@ function renderStandardEvent(
   for (const n of ev.notes) {
     if (n.lhFinger !== undefined) {
       const prefix = n.guideFinger ? '-' : '';
-      measureControls.push(`<fing startid="#${n.id}" place="above">${prefix}${n.lhFinger}</fing>`);
+      const rawFinger = `${prefix}${n.lhFinger}`;
+      const fingerLabel = n.cautionaryFinger ? `(${rawFinger})` : rawFinger;
+      measureControls.push(`<fing startid="#${n.id}" place="above">${fingerLabel}</fing>`);
     }
-    if (n.rhFinger) {
+    if (n.rhAlternate) {
+      measureControls.push(`<dir startid="#${n.id}" place="above"><rend fontstyle="italic">${escapeXml(n.rhAlternate)}</rend></dir>`);
+    } else if (n.rhFinger) {
       measureControls.push(`<dir startid="#${n.id}" place="above"><rend fontstyle="italic">${n.rhFinger}</rend></dir>`);
     }
     const showStr = n.showString ?? (score.showStringNumbers && n.string !== undefined && n.fret !== undefined && n.fret > 0);
     if (showStr && n.string) {
       const strCircle = Array.of('①', '②', '③', '④', '⑤', '⑥').at(n.string - 1) ?? '';
       if (strCircle) {
-        measureControls.push(`<dir xml:id="str-${n.id}" startid="#${n.id}" place="above"><rend fontstyle="normal" fontweight="bold">${strCircle}</rend></dir>`);
+        const extAttr = n.stringExtender ? ' tstamp2="0m+4" extender="true"' : '';
+        measureControls.push(`<dir xml:id="str-${n.id}" startid="#${n.id}"${extAttr} place="above"><rend fontstyle="normal" fontweight="bold">${strCircle}</rend></dir>`);
       }
+    }
+    if (n.openStringCircle) {
+      measureControls.push(`<dir startid="#${n.id}" place="above">○</dir>`);
     }
     if (n.harmonic === 'artificial') {
       measureControls.push(`<dir startid="#${n.id}" place="above">harm. 8va</dir>`);
+    } else if (n.harmonic === 'touch4') {
+      measureControls.push(`<dir startid="#${n.id}" place="above">harm. ◇+4</dir>`);
     }
     if (n.tieToNext) measureControls.push(`<tie startid="#${n.id}"/>`);
-    if (n.glissToNext) measureControls.push(`<gliss startid="#${n.id}"/>`);
+    if (n.wavyGliss) measureControls.push(`<gliss startid="#${n.id}" lform="wavy"/>`);
+    else if (n.glissToNext) measureControls.push(`<gliss startid="#${n.id}"/>`);
   }
 
   for (const b of barresStartingHere) {
-    const label = b.type === 'half' ? `½B ${toRoman(b.fret)}` : `B ${toRoman(b.fret)}`;
-    const endAttr = b.endEventId && b.endEventId !== b.startEventId ? ` endid="#${b.endEventId}"` : '';
+    const spanTag = b.topString ? `(${b.topString})` : '';
+    const label = b.type === 'half' ? `½B ${toRoman(b.fret)}${spanTag}` : `B ${toRoman(b.fret)}${spanTag}`;
+    const endAttr = b.endEventId && b.endEventId !== b.startEventId ? ` endid="#${b.endEventId}"` : ' tstamp2="0m+4"';
     measureControls.push(`<dir xml:id="${b.id}" startid="#${anchorId}"${endAttr} place="above" extender="true">${label}</dir>`);
   }
 
@@ -130,14 +157,24 @@ function renderStandardEvent(
   if (ev.dynamic) measureControls.push(`<dynam xml:id="dynam-${ev.id}" startid="#${anchorId}" place="below">${escapeXml(ev.dynamic)}</dynam>`);
   if (ev.hairpin) measureControls.push(`<hairpin startid="#${anchorId}" form="${ev.hairpin}" place="below"/>`);
   if (ev.fermata) measureControls.push(`<fermata startid="#${anchorId}" place="above"/>`);
-  if (ev.arpeggio || ev.arpeggioDir) {
+  if (ev.nonArpeggiato) {
+    const arpegTarget = ev.notes.length > 1 ? ev.id : anchorId;
+    measureControls.push(`<arpeg plist="#${arpegTarget}" form="nonarp"/>`);
+  } else if (ev.arpeggio || ev.arpeggioDir) {
     const arpegTarget = ev.notes.length > 1 ? ev.id : anchorId;
     const orderAttr = ev.arpeggioDir ? ` order="${ev.arpeggioDir}" arrow="true"` : '';
     measureControls.push(`<arpeg plist="#${arpegTarget}"${orderAttr}/>`);
   }
+  if (ev.strumDir) {
+    measureControls.push(`<dir startid="#${anchorId}" place="above"><rend fontweight="bold">${ev.strumDir === 'up' ? '↑' : '↓'}</rend></dir>`);
+  }
+  if (ev.golpeSymbol) {
+    measureControls.push(`<dir startid="#${anchorId}" place="above">⊕</dir>`);
+  }
   if (ev.octaveLine) {
-    const disPlace = ev.octaveLine === '8va' ? 'above' : 'below';
-    measureControls.push(`<octave dis="8" dis.place="${disPlace}" startid="#${anchorId}" tstamp2="0m+4" extender="true"/>`);
+    const dis = ev.octaveLine === '15ma' ? '15' : '8';
+    const disPlace = ev.octaveLine === '8vb' ? 'below' : 'above';
+    measureControls.push(`<octave dis="${dis}" dis.place="${disPlace}" startid="#${anchorId}" tstamp2="0m+4" extender="true"/>`);
   }
   if (ev.letRing) measureControls.push(`<dir startid="#${anchorId}" place="above"><rend fontstyle="italic">l.v.</rend></dir>`);
   if (ev.vibrato) measureControls.push(`<trill startid="#${anchorId}" place="above"/>`);
@@ -154,7 +191,6 @@ function renderStandardEvent(
 
   return `${tupletOpen}${chordXml}${tupletClose}`;
 }
-
 function renderTabEvent(ev: ChordEvent, staffN: number): string {
   if (ev.isRest) {
     const dotsAttr = ev.dots ? ` dots="${ev.dots}"` : '';
@@ -164,7 +200,7 @@ function renderTabEvent(ev: ChordEvent, staffN: number): string {
   const notesXml = ev.notes
     .map((n) => {
       const course = n.string ?? 1;
-      const fret = n.fret ?? 0;
+      const fret = n.deadNote ? 'x' : (n.fret ?? 0);
       return `<note xml:id="tab-${staffN}-${n.id}" tab.course="${course}" tab.fret="${fret}"/>`;
     })
     .join('');
@@ -252,24 +288,32 @@ export function scoreToMei(score: Score): string {
     }
   }
 
+  const scordaturaText = score.showScordaturaBadge ? formatScordaturaLabel(tuning) : '';
+
   const measuresXml = score.measures
     .map((m, idx) => {
       const leftAttr = m.leftBarline === 'rptstart' ? ' left="rptstart"' : '';
       const rightAttr = m.rightBarline && m.rightBarline !== 'single' ? ` right="${m.rightBarline}"` : '';
       const sysBreak = m.systemBreak && idx > 0 ? '<sb/>' : '';
       const pgBreak = m.pageBreak && idx > 0 ? '<pb/>' : '';
-      const measureControls: string[] = [];
+      const measureControls: string[] = Array.of<string>();
       const g1Xml = renderStaffForMeasure(m, m, score, 1, score.showTablature ? 2 : null, allNotesById, measureControls);
       const g2Xml =
         score.isDuet && m.guitar2
           ? renderStaffForMeasure(m, m.guitar2, score, score.showTablature ? 3 : 2, score.showTablature ? 4 : null, allNotesById, measureControls)
           : '';
       const anchorNoteId = m.voices.at(0)?.events.at(0)?.notes.at(0)?.id ?? m.voices.at(0)?.events.at(0)?.id ?? '';
-      if (m.tempoText || m.tempoBpmMark) {
-        const tempoLabel = [m.tempoText, m.tempoBpmMark ? `(♩ = ${m.tempoBpmMark})` : ''].filter(Boolean).join(' ');
+      if (idx === 0 && scordaturaText) {
+        measureControls.push(`<dir startid="#${anchorNoteId}" place="above"><rend fontweight="bold">${escapeXml(scordaturaText)}</rend></dir>`);
+      }
+      if (m.tempoText || m.tempoBpmMark || m.metricModulation) {
+        const tempoLabel = [m.tempoText, m.tempoBpmMark ? `(♩ = ${m.tempoBpmMark})` : '', m.metricModulation].filter(Boolean).join(' ');
         measureControls.push(`<tempo startid="#${anchorNoteId}" place="above">${escapeXml(tempoLabel)}</tempo>`);
       }
       if (m.rehearsalMark) measureControls.push(`<reh place="above">${escapeXml(m.rehearsalMark)}</reh>`);
+      if (m.segno) measureControls.push(`<segno place="above"/>`);
+      if (m.coda) measureControls.push(`<coda place="above"/>`);
+      if (m.toCoda) measureControls.push(`<dir place="above">To Coda</dir>`);
       if (m.navigationText) measureControls.push(`<dir place="above">${escapeXml(m.navigationText)}</dir>`);
       const mKey = fifthsToMei(m.keySignature?.fifths);
       const mTs = m.timeSignature;
